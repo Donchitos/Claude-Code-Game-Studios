@@ -1,0 +1,1155 @@
+<!doctype html>
+<!-- PROTOTYPE - NOT FOR PRODUCTION -->
+<!-- Question: Czy swipe'owanie prawdziwych lokali z miasta, przefiltrowanych pod towarzystwo i kolejkę, prowadzi do decyzji gdzie jemy szybciej i przyjemniej niż Google Maps? -->
+<!-- Date: 2026-12-07 -->
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f3a2e">
+<title>Co na ząb?</title>
+<link rel="stylesheet" href="vendor/leaflet.css">
+<style>
+  :root {
+    --bg: #1f3a2e; --bg2: #18302520; --ink: #1d2a23; --muted: #6b7a72; --card: #fbfaf6;
+    --red: #e2463d; --green: #2fb36a; --gold: #f2b632; --line: #e6e3da; --doodle: #dfe5e1;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  body {
+    background-color: var(--bg); color: var(--ink);
+    font: 16px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-variant-numeric: tabular-nums;
+  }
+  button { font: inherit; cursor: pointer; border: 0; background: none; color: inherit; }
+  .ic { display: block; flex: none; }
+  #app { position: relative; max-width: 480px; height: 100%; margin: 0 auto; display: flex; flex-direction: column; }
+  .hidden { display: none !important; }
+
+  /* ---------- onboarding ---------- */
+  #onboard { flex: 1; display: flex; flex-direction: column; padding: 22px 22px 26px; color: #fff; overflow: auto; }
+  .ob-top { display: flex; align-items: center; justify-content: space-between; min-height: 40px; }
+  .ob-back { display: flex; align-items: center; gap: 6px; color: #d9e4dd; padding: 6px 8px; border-radius: 10px; }
+  .ob-dots { display: flex; gap: 6px; }
+  .ob-dots i { width: 22px; height: 6px; border-radius: 3px; background: #ffffff33; }
+  .ob-dots i.on { background: #fff; }
+  .logo { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 28px 0 22px; }
+  .logo-mark { width: 96px; height: 96px; border-radius: 28px; background: var(--card); color: var(--bg);
+    display: grid; place-items: center; box-shadow: 0 10px 30px #0006; transform: rotate(-6deg); }
+  .logo h1 { margin: 8px 0 0; font-size: 40px; letter-spacing: -0.5px; }
+  .logo p { margin: 0; color: #cfe0d6; }
+  .ob-step h2 { font-size: 28px; margin: 18px 0 6px; }
+  .ob-step .sub { color: #cfe0d6; margin: 0 0 18px; }
+  .field { display: flex; align-items: center; gap: 10px; background: var(--card); color: var(--ink);
+    border-radius: 16px; padding: 4px 14px; box-shadow: 0 6px 20px #0004; }
+  .field input { flex: 1; border: 0; outline: 0; font: inherit; font-size: 20px; padding: 14px 0; background: none; color: var(--ink); min-width: 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .chip { padding: 8px 14px; border-radius: 999px; background: #ffffff1f; color: #fff; border: 1px solid #ffffff33; }
+  .chip:hover { background: #ffffff33; }
+  .tiles { display: grid; gap: 12px; }
+  .tiles.three { grid-template-columns: 1fr; }
+  .tile { display: flex; align-items: center; gap: 16px; padding: 16px 18px; border-radius: 18px; background: var(--card);
+    color: var(--ink); text-align: left; box-shadow: 0 6px 18px #0003; border: 3px solid transparent; transition: transform .12s; }
+  .tile:active { transform: scale(.98); }
+  .tile .t-ic { width: 58px; height: 58px; border-radius: 16px; display: grid; place-items: center; background: #eef3ef; color: var(--bg); }
+  .tile b { display: block; font-size: 20px; }
+  .tile span { color: var(--muted); font-size: 15px; }
+  .tile.sel { border-color: var(--green); }
+  .foodgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .food { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 4px 10px; border-radius: 16px;
+    background: #ffffff14; color: #f1f5f2; border: 2px solid #ffffff2a; font-size: 15px; }
+  .food.sel { background: var(--card); color: var(--ink); border-color: var(--green); }
+  .food.sel .ic { color: var(--fc); }
+  .food.any { grid-column: span 3; flex-direction: row; justify-content: center; }
+  .ob-spacer { flex: 1; min-height: 18px; }
+  .primary { width: 100%; padding: 17px; border-radius: 16px; background: var(--green); color: #fff; font-size: 19px; font-weight: 700;
+    box-shadow: 0 6px 18px #0004; }
+  .primary:disabled { opacity: .45; }
+  .ghost { width: 100%; padding: 14px; border-radius: 14px; color: #d9e4dd; }
+  .shake { animation: shake .35s; }
+  @keyframes shake { 25% { transform: translateX(-8px) } 75% { transform: translateX(8px) } }
+
+  /* ---------- loading ---------- */
+  #loading { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; color: #fff; text-align: center; padding: 30px; }
+  #loading .spin { color: #fff; animation: dig 1s ease-in-out infinite; }
+  @keyframes dig { 0%,100% { transform: translateY(-10px) rotate(-12deg) } 50% { transform: translateY(8px) rotate(8deg) } }
+  #loading p { font-size: 20px; margin: 0; }
+  #loading small { color: #cfe0d6; font-size: 15px; }
+
+  /* ---------- main ---------- */
+  #main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+  .topbar { display: flex; align-items: center; gap: 10px; padding: 12px 14px 8px; color: #fff; }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 19px; }
+  .brand .m { width: 34px; height: 34px; border-radius: 10px; background: var(--card); color: var(--bg); display: grid; place-items: center; transform: rotate(-6deg); }
+  .prefs { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; justify-content: flex-end; padding: 6px 10px; border-radius: 999px;
+    background: #ffffff18; color: #eef4f0; font-size: 14px; white-space: nowrap; overflow: hidden; }
+  .prefs span { overflow: hidden; text-overflow: ellipsis; }
+  .iconbtn { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; color: #e9f1ec; background: #ffffff14; }
+  .tab { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .banner { margin: 0 14px 8px; padding: 9px 12px; border-radius: 12px; background: #f2b63226; color: #ffe7a8; font-size: 14px; }
+
+  /* deck */
+  .deck { position: relative; flex: 1; min-height: 0; margin: 4px 14px 0; }
+  .card { position: absolute; inset: 0; background: var(--card); border-radius: 22px; overflow: hidden; box-shadow: 0 14px 34px #0007;
+    display: flex; flex-direction: column; touch-action: pan-y; user-select: none; will-change: transform; }
+  .card.back { transform: scale(.94) translateY(14px); filter: brightness(.9); }
+  .card.fly { transition: transform var(--fly, .32s) ease-in, opacity var(--fly, .32s); }
+  .card.snap { transition: transform .22s cubic-bezier(.3,1.6,.5,1); }
+  .ph { position: relative; height: 44%; min-height: 170px; flex: none; overflow: hidden; background: #ccc; cursor: pointer; }
+  .frame { position: absolute; inset: 0; display: none; }
+  .frame.on { display: block; }
+  .frame img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+  .illu { width: 100%; height: 100%; display: grid; place-items: center; color: #fff; position: relative; }
+  .illu .pat { position: absolute; inset: 0; opacity: .5; }
+  .illu .big { position: relative; filter: drop-shadow(0 6px 10px #0003); }
+  .ph-dots { position: absolute; top: 8px; left: 10px; right: 10px; display: flex; gap: 4px; z-index: 2; }
+  .ph-dots i { flex: 1; height: 4px; border-radius: 2px; background: #ffffff66; }
+  .ph-dots i.on { background: #fff; }
+  .ph-tag { position: absolute; left: 12px; bottom: 12px; z-index: 2; display: flex; align-items: center; gap: 6px; padding: 5px 10px;
+    border-radius: 999px; background: #000000a0; color: #fff; font-size: 14px; }
+  .ph-count { position: absolute; right: 12px; bottom: 12px; z-index: 2; display: flex; align-items: center; gap: 5px; padding: 5px 9px;
+    border-radius: 999px; background: #000000a0; color: #fff; font-size: 14px; }
+  .stamp { position: absolute; top: 34px; z-index: 3; padding: 4px 14px; border: 5px solid; border-radius: 12px; font-size: 38px; font-weight: 900;
+    letter-spacing: 2px; opacity: 0; background: #ffffffcc; }
+  .stamp.nope { right: 18px; color: var(--red); transform: rotate(14deg); }
+  .stamp.yum { left: 18px; color: var(--green); transform: rotate(-14deg); }
+  .info { flex: 1; overflow: auto; padding: 14px 16px 18px; }
+  .info h3 { margin: 0; font-size: 24px; line-height: 1.15; }
+  .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 6px 0 4px; color: var(--muted); font-size: 15px; }
+  .q { display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px 2px 6px; border-radius: 999px; font-size: 14px; font-weight: 600; }
+  .q.low { background: #2fb36a1f; color: #1d7c47; }
+  .q.mid { background: #f2b63233; color: #8a6200; }
+  .q.high { background: #e2463d1f; color: #b3261e; }
+  .hours { color: var(--muted); font-size: 14px; margin-top: 2px; }
+  .rate { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+  .rate:first-of-type { margin-top: 8px; }
+  .rate .src { width: 92px; flex: none; font-weight: 700; font-size: 15px; }
+  .rate .src small { display: block; font-weight: 400; color: var(--muted); font-size: 14px; }
+  .rate .num { font-weight: 800; font-size: 18px; }
+  .rate .cnt { color: var(--muted); font-size: 14px; }
+  .stars { position: relative; display: inline-flex; color: #d9d6cc; }
+  .stars .fill { position: absolute; inset: 0; display: inline-flex; overflow: hidden; color: var(--gold); white-space: nowrap; }
+  .revs h4 { margin: 10px 0 6px; font-size: 15px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); }
+  .rev { padding: 9px 11px; border-radius: 12px; background: #f1efe7; margin-bottom: 7px; }
+  .rev .who { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); }
+  .rev .who b { color: var(--ink); font-size: 15px; }
+  .rev .who .me { color: #fff; background: var(--green); padding: 0 7px; border-radius: 6px; font-size: 14px; }
+  .rev p { margin: 4px 0 0; font-size: 15px; }
+  .empty-revs { color: var(--muted); font-size: 15px; }
+
+  .actions { display: flex; justify-content: center; align-items: center; gap: 46px; padding: 14px 0 10px; }
+  .act { width: 74px; height: 74px; border-radius: 50%; display: grid; place-items: center; background: var(--card); box-shadow: 0 8px 20px #0006;
+    transition: transform .1s; }
+  .act:active { transform: scale(.9); }
+  .act.no { color: var(--red); border: 3px solid var(--red); }
+  .act.yes { color: #fff; background: var(--green); border: 3px solid #fff; }
+  .hint { text-align: center; color: #cfe0d6; font-size: 14px; padding-bottom: 4px; }
+
+  .end { position: absolute; inset: 0; border-radius: 22px; border: 2px dashed #ffffff44; color: #fff; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 12px; padding: 24px; text-align: center; }
+  .end h3 { margin: 0; font-size: 24px; }
+  .end p { margin: 0; color: #cfe0d6; }
+  .end .b { width: 100%; max-width: 320px; padding: 13px; border-radius: 14px; background: var(--card); color: var(--ink); font-weight: 700; }
+  .end .b.alt { background: #ffffff18; color: #fff; font-weight: 500; }
+
+  /* map */
+  #mapwrap { flex: 1; margin: 4px 14px 0; border-radius: 22px; overflow: hidden; position: relative; background: #d8ddd5; box-shadow: 0 14px 34px #0007; }
+  #map { position: absolute; inset: 0; }
+  .map-empty { position: absolute; left: 14px; right: 14px; top: 14px; z-index: 500; padding: 12px; border-radius: 14px; background: var(--card); font-size: 15px; box-shadow: 0 4px 14px #0003; }
+  .pin { color: var(--red); filter: drop-shadow(0 3px 3px #0005); }
+  .leaflet-popup-content { margin: 12px 14px; font: 15px/1.35 system-ui, sans-serif; }
+  .pop b { font-size: 17px; display: block; }
+  .pop .row { display: flex; gap: 8px; margin-top: 10px; }
+  .pbtn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 11px; border-radius: 10px; background: var(--green); color: #fff !important;
+    text-decoration: none; font-weight: 700; font-size: 14px; }
+  .pbtn.alt { background: #eef0ea; color: var(--ink) !important; }
+
+  /* lists */
+  .scroll { flex: 1; overflow: auto; padding: 4px 14px 14px; }
+  .h2 { color: #fff; font-size: 24px; margin: 6px 2px 12px; font-weight: 800; }
+  .m-item { background: var(--card); border-radius: 18px; padding: 12px; margin-bottom: 12px; box-shadow: 0 6px 18px #0004; }
+  .m-head { display: flex; gap: 12px; align-items: center; }
+  .m-thumb { width: 62px; height: 62px; border-radius: 14px; flex: none; overflow: hidden; display: grid; place-items: center; color: #fff; }
+  .m-thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .m-head b { font-size: 18px; display: block; }
+  .m-head small { color: var(--muted); font-size: 14px; }
+  .m-done { display: inline-flex; align-items: center; gap: 6px; margin-top: 3px; font-size: 14px; color: #1d7c47; font-weight: 600; }
+  .m-btns { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .sb { display: inline-flex; align-items: center; gap: 6px; padding: 9px 12px; border-radius: 12px; background: #eef0ea; font-weight: 600; font-size: 15px; color: var(--ink); text-decoration: none; }
+  .sb.eat { background: var(--green); color: #fff; }
+  .sb.del { margin-left: auto; color: var(--muted); background: none; padding: 9px 6px; }
+  .empty { color: #d9e4dd; text-align: center; padding: 40px 20px; }
+  .empty .ic { margin: 0 auto 12px; color: #ffffff88; }
+
+  /* profile */
+  .pcard { background: var(--card); border-radius: 20px; padding: 16px; margin-bottom: 14px; box-shadow: 0 6px 18px #0004; }
+  .lvl-top { display: flex; align-items: center; gap: 14px; }
+  .badge { width: 74px; height: 74px; border-radius: 22px; display: grid; place-items: center; color: #fff; flex: none; }
+  .lvl-top b { font-size: 24px; display: block; }
+  .lvl-top small { color: var(--muted); font-size: 15px; }
+  .bar { height: 12px; border-radius: 6px; background: #e8e5dc; margin: 14px 0 6px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--green), #8bd36a); border-radius: 6px; }
+  .bar-txt { font-size: 14px; color: var(--muted); }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; text-align: center; }
+  .stats b { display: block; font-size: 24px; }
+  .stats span { font-size: 14px; color: var(--muted); }
+  .lvls .l { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); }
+  .lvls .l:first-child { border-top: 0; }
+  .lvls .l .badge { width: 44px; height: 44px; border-radius: 13px; }
+  .lvls .l.locked { opacity: .45; }
+  .lvls .l b { display: block; font-size: 16px; }
+  .lvls .l small { color: var(--muted); font-size: 14px; }
+  .lvls .l .now { margin-left: auto; font-size: 14px; font-weight: 700; color: #1d7c47; }
+  .row2 { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .row2 b { font-size: 18px; }
+  .pcard h4 { margin: 0 0 8px; font-size: 15px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); }
+
+  /* nav */
+  .nav { display: flex; background: #142a20; padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); margin-top: 10px; }
+  .nav button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; color: #9fb7a9; font-size: 14px; position: relative; }
+  .nav button.on { color: #fff; }
+  .nav .cnt { position: absolute; top: 2px; left: 55%; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--red); color: #fff;
+    font-size: 14px; font-weight: 700; line-height: 20px; }
+
+  /* overlays */
+  .overlay { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; background: #0b1a13e6; padding: 20px; }
+  .match { text-align: center; color: #fff; width: 100%; max-width: 420px; }
+  .match h2 { font-size: 52px; margin: 0; font-style: italic; letter-spacing: -1px; color: #fff; text-shadow: 0 4px 0 var(--green); animation: pop .5s cubic-bezier(.3,1.7,.5,1); }
+  .match p { color: #cfe0d6; margin: 6px 0 22px; }
+  @keyframes pop { from { transform: scale(.3) rotate(-10deg); opacity: 0 } }
+  .mcard { position: relative; width: 210px; height: 240px; margin: 34px auto 26px; border-radius: 20px; overflow: hidden; background: var(--card);
+    box-shadow: 0 12px 30px #0008; animation: pop .5s .05s both; color: var(--ink); }
+  .mcard .illu { height: 160px; }
+  .mcard b { display: block; padding: 12px 10px 0; font-size: 18px; }
+  .stab { position: absolute; left: 50%; top: -70px; margin-left: -34px; color: #fff; z-index: 3; animation: stab .55s .3s cubic-bezier(.6,-0.4,.7,1.4) both;
+    filter: drop-shadow(0 6px 6px #0007); }
+  @keyframes stab { from { transform: translateY(-140px) rotate(-25deg); opacity: 0 } to { transform: translateY(0) rotate(-12deg); opacity: 1 } }
+  .mbtns { display: grid; gap: 10px; }
+  .mbtns a, .mbtns button { display: flex; justify-content: center; align-items: center; gap: 8px; padding: 14px; border-radius: 14px; font-weight: 700; text-decoration: none; }
+  .mbtns .p { background: var(--green); color: #fff; }
+  .mbtns .s { background: var(--card); color: var(--ink); }
+  .mbtns .t { color: #d9e4dd; font-weight: 500; }
+
+  .sheet { width: 100%; max-width: 460px; max-height: 100%; overflow: auto; background: var(--card); border-radius: 22px; padding: 20px; position: relative; }
+  .sheet h3 { margin: 0 32px 4px 0; font-size: 23px; }
+  .sheet .sub { color: var(--muted); margin: 0 0 14px; }
+  .close { position: absolute; top: 14px; right: 14px; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; color: var(--muted); background: #eef0ea; }
+  .pick { display: flex; justify-content: center; gap: 6px; margin: 8px 0 16px; }
+  .pick button { color: #d9d6cc; padding: 2px; }
+  .pick button.on { color: var(--gold); }
+  .pick-l { text-align: center; color: var(--muted); font-size: 15px; margin-top: -8px; min-height: 20px; }
+  textarea { width: 100%; min-height: 90px; border-radius: 14px; border: 2px solid var(--line); padding: 12px; font: inherit; resize: vertical; background: #fff; color: var(--ink); }
+  textarea:focus { outline: none; border-color: var(--green); }
+  .thumbs { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+  .thumbs .t { position: relative; width: 78px; height: 78px; border-radius: 12px; overflow: hidden; }
+  .thumbs .t img { width: 100%; height: 100%; object-fit: cover; }
+  .thumbs .t button { position: absolute; top: 3px; right: 3px; width: 24px; height: 24px; border-radius: 8px; background: #000a; color: #fff; display: grid; place-items: center; }
+  .addph { width: 78px; height: 78px; border-radius: 12px; border: 2px dashed #b9c4bc; color: var(--muted); display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 2px; font-size: 14px; cursor: pointer; }
+  .addph input { display: none; }
+  .sheet .primary:disabled { background: #a9b6ae; }
+  .preview { position: relative; width: 100%; max-width: 420px; height: min(680px, 92%); }
+
+  .toast { position: fixed; left: 50%; bottom: 96px; z-index: 2000; transform: translateX(-50%); display: flex; align-items: center; gap: 10px;
+    padding: 12px 16px; border-radius: 14px; background: #101d17; color: #fff; box-shadow: 0 8px 24px #0008; font-weight: 600; max-width: 92%;
+    animation: tin .3s; }
+  @keyframes tin { from { transform: translate(-50%, 20px); opacity: 0 } }
+
+  /* figures (check scene) */
+  #figures { position: fixed; inset: 0; overflow: auto; padding: 18px; color: #fff; z-index: 3000; background-color: var(--bg); }
+  #figures h2 { margin: 6px 0 10px; font-size: 20px; }
+  .figgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; margin-bottom: 18px; }
+  .fig { background: var(--card); color: var(--ink); border-radius: 14px; padding: 10px; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 14px; text-align: center; }
+</style>
+</head>
+<body>
+<div id="app">
+  <section id="onboard"></section>
+  <section id="loading" class="hidden"></section>
+  <section id="main" class="hidden">
+    <header class="topbar">
+      <div class="brand"><div class="m" id="brandMark"></div></div>
+      <button class="prefs" id="prefsBtn" title="Zmień ustawienia"></button>
+      <button class="iconbtn" id="muteBtn" title="Dźwięk (M)"></button>
+    </header>
+    <div class="tab" id="tab-swipe">
+      <div class="banner hidden" id="banner"></div>
+      <div class="deck" id="deck"></div>
+      <div class="actions">
+        <button class="act no" id="btnNo" title="Odrzuć (←)"></button>
+        <button class="act yes" id="btnYes" title="Biorę! (→)"></button>
+      </div>
+      <div class="hint">Przeciągnij kartę lub użyj strzałek ← →  ·  tapnij zdjęcie</div>
+    </div>
+    <div class="tab hidden" id="tab-map">
+      <div id="mapwrap"><div id="map"></div><div class="map-empty hidden" id="mapEmpty"></div></div>
+    </div>
+    <div class="tab hidden" id="tab-matches"><div class="scroll" id="matchList"></div></div>
+    <div class="tab hidden" id="tab-profile"><div class="scroll" id="profile"></div></div>
+    <nav class="nav" id="nav"></nav>
+  </section>
+</div>
+<div id="overlay" class="overlay hidden"></div>
+<div id="figures" class="hidden"></div>
+
+<script src="vendor/leaflet.js"></script>
+<script src="config.js"></script>
+<script>
+'use strict';
+// "Co na ząb?" — Tinder-style swiping for places to eat, built on OpenStreetMap.
+// The starter's check hooks are kept: the fixed step, the clock hook, window.game and the
+// scene names (title = onboarding, play = the swipe deck, figures = every drawn icon).
+
+// ---- Built to be checked ----------------------------------------------------------------
+const params = new URLSearchParams(location.search);
+const tune = new Proxy({}, { get: (_, k) => CONFIG[k].value }); // live: tune.x is CONFIG.x.value
+const STEP = 1 / 60;
+const TITLE = 'Co na ząb?';
+const clock = window.GAME_CLOCK || { now: () => performance.now() / 1000 };
+let seed;
+function rng() { // mulberry32; every random call of the app reads this, never Math.random
+  seed = (seed + 0x6D2B79F5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), seed | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+/** Stable 0..1 number from a string: simulated data stays the same for the same place. */
+function hash01(str) {
+  let h = 2166136261 ^ CONFIG.seed;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  h ^= h >>> 13; h = Math.imul(h, 0x5bd1e995); h ^= h >>> 15;
+  return (h >>> 0) / 4294967296;
+}
+const events = [];
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function plural(n, one, few, many) {
+  if (n === 1) return one;
+  const d = n % 10, dd = n % 100;
+  return d >= 2 && d <= 4 && (dd < 12 || dd > 14) ? few : many;
+}
+
+// ---- Icons: every figure drawn as line art, never emoji ----------------------------------
+const ICONS = {
+  pizza: '<path d="M7 11 Q24 2 41 11 L24 45 Z"/><path d="M7 11 Q24 2 41 11" stroke-width="5"/><circle cx="20" cy="18" r="3.2"/><circle cx="29" cy="21" r="3"/><circle cx="23" cy="30" r="2.6"/>',
+  burger: '<path d="M8 21 Q8 7 24 7 Q40 7 40 21 Z"/><path d="M17 13 l1.5 -1 M24 11 l1.5 -1 M30 14 l1.5 -1"/><path d="M6 26 q3 -3 6 0 t6 0 t6 0 t6 0 t6 0 t6 0"/><path d="M9 29 h30 a3 3 0 0 1 0 6 h-30 a3 3 0 0 1 0 -6z"/><path d="M8 38 h32 q-1 5 -6 5 h-20 q-5 0 -6 -5z"/>',
+  sushi: '<ellipse cx="24" cy="15" rx="15" ry="6"/><ellipse cx="24" cy="15" rx="7" ry="2.8"/><path d="M9 15 v16 M39 15 v16"/><path d="M9 31 a15 6 0 0 0 30 0"/><path d="M14 22 v8 M20 23 v8 M28 23 v8 M34 22 v8" stroke-width="1.6"/>',
+  kebab: '<path d="M11 11 Q24 4 37 11 L28 43 Q24 46 20 43 Z"/><path d="M13 11 l3 -4 l3 4 l3 -4 l3 4 l3 -4 l3 4 l3 -4 l3 4"/><path d="M15 22 L34 17 M18 32 L31 28"/>',
+  polish: '<path d="M5 32 C8 15 40 15 43 32 C34 37 14 37 5 32 Z"/><path d="M9 25 l-3 -2 M14 21 l-2 -3 M20 19 l-1 -3.5 M28 19 l1 -3.5 M34 21 l2 -3 M39 25 l3 -2" stroke-width="2"/><path d="M10 30 Q24 25 38 30" stroke-width="1.8"/>',
+  asian: '<path d="M5 25 h38 a19 16 0 0 1 -38 0z"/><path d="M17 41 h14"/><path d="M10 25 q3 -6 6 0 q3 -6 6 0 q3 -6 6 0 q3 -6 6 0"/><path d="M27 19 L41 3 M32 21 L45 7"/>',
+  vege: '<path d="M9 39 Q7 10 40 8 Q39 40 9 39 Z"/><path d="M9 39 L31 17 M18 30 l-1 -8 M24 24 l7 1 M23 25 l-1 -9"/>',
+  coffee: '<path d="M8 20 h24 v9 a10 10 0 0 1 -10 10 h-4 a10 10 0 0 1 -10 -10z"/><path d="M32 23 a5.5 5.5 0 0 1 0 11"/><path d="M4 43 h32"/><path d="M15 6 q3 4 0 8 M23 6 q3 4 0 8"/><path d="M37 13 l7 -2 v6 l-7 2z"/>',
+  icecream: '<path d="M15 24 L24 45 L33 24"/><path d="M18 30 l10 6 M30 30 l-10 6" stroke-width="1.6"/><path d="M13 24 a11 11 0 1 1 22 0 q-3 -2 -5.5 0 t-5.5 0 t-5.5 0 t-5.5 0z"/><path d="M26 6 q2 -3 5 -3"/>',
+  steak: '<path d="M8 26 Q5 11 22 9 Q39 7 41 22 Q43 37 26 39 Q11 41 8 26 Z"/><path d="M19 17 L28 30" stroke-width="4"/><path d="M17 15 a3 3 0 1 1 3 3 M30 32 a3 3 0 1 1 -3 -3"/><path d="M13 30 q3 -2 6 0 M31 16 q3 2 5 0" stroke-width="1.6"/>',
+  other: '<path d="M8 32 a16 16 0 0 1 32 0 Z"/><path d="M4 36 h40"/><path d="M24 12 v4"/><path d="M21 12 h6"/>',
+  pasta: '<path d="M24 26 V45"/><path d="M18 4 v10 a6 6 0 0 0 12 0 v-10 M22 4 v10 M26 4 v10"/><path d="M12 24 a12 6 0 1 0 24 0 a10 5 0 1 0 -20 0 a7 3.5 0 1 0 14 0"/>',
+  solo: '<path d="M24 7 a7 7 0 1 1 -0.01 0"/><path d="M10 43 q0 -17 14 -17 q14 0 14 17"/><path d="M34 12 h8 M38 8 v8" stroke-width="1.8"/>',
+  date: '<path d="M7 9 h12 q0 13 -6 13 q-6 0 -6 -13z"/><path d="M13 22 v14 M8 37 h10"/><path d="M29 9 h12 q0 13 -6 13 q-6 0 -6 -13z"/><path d="M35 22 v14 M30 37 h10"/><path d="M24 7 c-2 -3 -6 -1 -4 2 l4 4 l4 -4 c2 -3 -2 -5 -4 -2z" stroke-width="1.8"/>',
+  family: '<path d="M17 5 a6 6 0 1 1 -0.01 0"/><path d="M6 43 q0 -19 11 -19 q11 0 11 19"/><path d="M36 20 a4.5 4.5 0 1 1 -0.01 0"/><path d="M28 43 q0 -13 8 -13 q8 0 8 13"/>',
+  wait: '<path d="M13 5 h22 M13 43 h22"/><path d="M16 5 q0 13 8 19 q-8 6 -8 19 M32 5 q0 13 -8 19 q8 6 8 19"/><path d="M20 38 q4 -4 8 0" stroke-width="1.8"/>',
+  quick: '<path d="M27 3 L11 27 h11 l-4 18 L37 19 h-11 z"/>',
+  cards: '<rect x="7" y="9" width="22" height="30" rx="4" transform="rotate(-12 18 24)"/><rect x="19" y="8" width="22" height="30" rx="4"/>',
+  map: '<path d="M5 12 l12 -5 l14 5 l12 -5 v29 l-12 5 l-14 -5 l-12 5z"/><path d="M17 7 v29 M31 12 v29"/>',
+  heart: '<path d="M24 41 C10 31 5 23 5 16 a9.5 9.5 0 0 1 19 -3 a9.5 9.5 0 0 1 19 3 c0 7 -5 15 -19 25z"/>',
+  user: '<path d="M24 6 a8 8 0 1 1 -0.01 0"/><path d="M8 43 q0 -16 16 -16 q16 0 16 16"/>',
+  x: '<path d="M13 13 L35 35 M35 13 L13 35" stroke-width="5"/>',
+  fork: '<path d="M24 24 V44" stroke-width="4.5"/><path d="M15 4 v11 a9 9 0 0 0 18 0 v-11" stroke-width="3.5"/><path d="M21 4 v12 M27 4 v12" stroke-width="3.5"/>',
+  star: '<path d="M24 4 l6 13 l14 2 l-10 10 l2.5 14 L24 36 l-12.5 7 L14 29 L4 19 l14 -2 z"/>',
+  pin: '<path d="M24 45 C13 31 8 24 8 17 a16 16 0 0 1 32 0 c0 7 -5 14 -16 28z" fill="currentColor" stroke="#fff" stroke-width="2.5"/><path d="M19 9 v6 a5 5 0 0 0 10 0 v-6 M22.5 9 v6 M25.5 9 v6 M24 20 v8" stroke="#fff" stroke-width="2"/>',
+  camera: '<path d="M5 15 h9 l4 -6 h12 l4 6 h9 v25 h-38z"/><path d="M24 19 a8 8 0 1 1 -0.01 0"/>',
+  out: '<path d="M27 7 h14 v14 M41 7 L21 27"/><path d="M35 29 v12 H7 V13 h12"/>',
+  back: '<path d="M30 8 L14 24 L30 40" stroke-width="4"/>',
+  sound: '<path d="M6 18 h8 l10 -9 v30 l-10 -9 h-8z"/><path d="M31 17 q5 7 0 14 M36 12 q9 12 0 24"/>',
+  mute: '<path d="M6 18 h8 l10 -9 v30 l-10 -9 h-8z"/><path d="M32 18 l11 12 M43 18 l-11 12"/>',
+  trash: '<path d="M8 12 h32 M19 12 v-5 h10 v5 M12 12 l2 30 h20 l2 -30"/>',
+  search: '<path d="M21 6 a14 14 0 1 1 -0.01 0"/><path d="M31 31 L43 43" stroke-width="4"/>',
+  // level badges
+  lv1: '<path d="M24 9 a15 15 0 1 1 -0.01 0"/><path d="M24 15 a9 9 0 1 1 -0.01 0" stroke-width="1.8"/><path d="M4 8 v10 a3 3 0 0 0 3 3 v20 M10 8 v10 a3 3 0 0 1 -3 3 M7 8 v8" stroke-width="2"/><path d="M42 8 q-5 6 -3 15 h3 v18" stroke-width="2"/>',
+  lv2: '<path d="M20 6 a13 13 0 1 1 -0.01 0"/><path d="M29 29 L42 42" stroke-width="5"/><path d="M14 17 a7 7 0 0 1 7 -6" stroke-width="2"/>',
+  lv3: '<path d="M13 28 a8 8 0 0 1 2 -15 a9 9 0 0 1 18 0 a8 8 0 0 1 2 15 v11 h-22 z"/><path d="M13 33 h22 M20 28 v6 M28 28 v6" stroke-width="2"/>',
+  lv4: '<path d="M14 5 h16 q1 16 -8 17 q-9 -1 -8 -17z"/><path d="M22 22 v15 M15 41 h14"/><path d="M15 13 h14" stroke-width="1.8"/><path d="M38 6 l1.5 4 l4 1.5 l-4 1.5 l-1.5 4 l-1.5 -4 l-4 -1.5 l4 -1.5z" stroke-width="1.6"/>',
+  lv5: '<path d="M6 32 L8 11 L17 21 L24 7 L31 21 L40 11 L42 32 Z"/><path d="M6 39 h36"/><path d="M24 20 l2 4 h4 l-3 3 l1 4 l-4 -2 l-4 2 l1 -4 l-3 -3 h4z" stroke-width="1.6"/>',
+};
+function svg(name, size = 24, extra = '') {
+  return `<svg class="ic" viewBox="0 0 48 48" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" ${extra}>${ICONS[name]}</svg>`;
+}
+
+// Food categories the user can crave, with their colours and OSM matching rules.
+const FOODS = [
+  { id: 'pizza', name: 'Pizza', color: '#e2703a', cuisine: ['pizza', 'italian'], re: /pizz|trattoria|osteria/i },
+  { id: 'burger', name: 'Burger', color: '#c07d2a', cuisine: ['burger', 'american', 'hot_dog'], re: /burger/i },
+  { id: 'sushi', name: 'Sushi', color: '#2f86b0', cuisine: ['sushi', 'japanese', 'poke'], re: /sushi|japo|ramen/i },
+  { id: 'kebab', name: 'Kebab', color: '#b25a33', cuisine: ['kebab', 'turkish', 'doner', 'lebanese', 'arab', 'middle_eastern', 'falafel', 'greek'], re: /keba|kebap|d[öo]ner|falafel/i },
+  { id: 'polish', name: 'Pierogi i polskie', color: '#a2434e', cuisine: ['polish', 'regional', 'pierogi', 'ukrainian', 'czech', 'slovak'], re: /pierog|bar mleczny|karczma|gospoda|polsk|zajazd/i },
+  { id: 'asian', name: 'Azjatyckie', color: '#d04a36', cuisine: ['chinese', 'vietnamese', 'thai', 'asian', 'indian', 'korean', 'ramen', 'noodle', 'nepalese', 'pakistani', 'indonesian'], re: /ramen|pho|wok|thai|chin|indi|bao|curry|viet/i },
+  { id: 'vege', name: 'Wege', color: '#4b9846', cuisine: ['vegetarian', 'vegan', 'salad', 'healthy'], re: /vegan|wege|vege|green|sałat/i },
+  { id: 'coffee', name: 'Kawa i ciasto', color: '#7a5236', cuisine: ['coffee_shop', 'cake', 'pastry', 'dessert', 'bakery', 'breakfast', 'crepe', 'donut', 'pancake'], re: /kawiar|caf[eé]|coffee|kawa|cukier|ciast|nale[sś]n/i },
+  { id: 'icecream', name: 'Lody', color: '#d8709e', cuisine: ['ice_cream', 'frozen_yogurt', 'gelato'], re: /lod[yz]i|lody|gelat|ice ?cream/i },
+  { id: 'steak', name: 'Steki i grill', color: '#8e3b2e', cuisine: ['steak_house', 'grill', 'barbecue', 'bbq', 'argentinian', 'steak', 'brazilian'], re: /stek|steak|grill|bbq|churrasc/i },
+];
+const FOOD = Object.fromEntries(FOODS.map(f => [f.id, f]));
+FOOD.other = { id: 'other', name: 'Kuchnia różna', color: '#4f7666' };
+const COMPANY = {
+  solo: { name: 'Sam', sub: 'Szybko, bez ceregieli', icon: 'solo' },
+  date: { name: 'Randka', sub: 'Klimat, wino, świece', icon: 'date' },
+  family: { name: 'Rodzina', sub: 'Miejsce dla dzieci, bez barów', icon: 'family' },
+};
+const KIND = { restaurant: 'Restauracja', fast_food: 'Szybkie jedzenie', cafe: 'Kawiarnia', bar: 'Bar', pub: 'Pub', ice_cream: 'Lodziarnia', biergarten: 'Ogródek piwny' };
+const LEVELS = [
+  { name: 'Głodomór', sub: 'Dopiero zaczynasz przygodę', icon: 'lv1', color: '#7d8b84', key: null },
+  { name: 'Odkrywca smaków', sub: 'Znasz już kilka dobrych miejsc', icon: 'lv2', color: '#3a8fb7', key: 'level_2' },
+  { name: 'Smakosz', sub: 'Wiesz, gdzie zjeść porządnie', icon: 'lv3', color: '#4b9846', key: 'level_3' },
+  { name: 'Znawca smaków', sub: 'Ludzie pytają Cię o polecenia', icon: 'lv4', color: '#a2434e', key: 'level_4' },
+  { name: 'Lokalny krytyk', sub: 'Twoja opinia ustawia kolejki', icon: 'lv5', color: '#c08a12', key: 'level_5' },
+];
+const CITIES = { 'warszawa': [52.2297, 21.0122], 'kraków': [50.0614, 19.9372], 'gdańsk': [54.352, 18.6466], 'wrocław': [51.1079, 17.0385],
+  'poznań': [52.4064, 16.9252], 'łódź': [51.7592, 19.456], 'katowice': [50.2649, 19.0238], 'lublin': [51.2465, 22.5684] };
+
+// ---- Doodle background: forks, pasta, pizza and friends in light grey ---------------------
+(function doodles() {
+  const items = [['pizza', 14, 18, -18, .9], ['fork', 120, 6, 22, .8], ['pasta', 196, 70, -8, .9], ['vege', 70, 96, 30, .7], ['coffee', 18, 170, 8, .8],
+    ['burger', 132, 150, -12, .8], ['icecream', 210, 190, 16, .7], ['fork', 80, 214, -40, .7], ['pizza', 236, 6, 140, .6], ['asian', 160, 230, 6, .7]];
+  const g = items.map(([n, x, y, r, s]) => `<g transform="translate(${x} ${y}) rotate(${r} 24 24) scale(${s})">${ICONS[n]}</g>`).join('');
+  const tile = `<svg xmlns="http://www.w3.org/2000/svg" width="270" height="290" viewBox="0 0 270 290"><g fill="none" stroke="#dfe5e1" stroke-opacity=".17" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${g}</g></svg>`;
+  const url = `url("data:image/svg+xml,${encodeURIComponent(tile)}")`;
+  document.body.style.backgroundImage = url;
+  $('#figures').style.backgroundImage = url;
+  window.PATTERN = `url("data:image/svg+xml,${encodeURIComponent(tile.replace('#dfe5e1', '#ffffff').replace('.17', '.22'))}")`;
+})();
+
+// ---- Storage ------------------------------------------------------------------------------
+const KEY = 'conazab.v1';
+const blank = () => ({ city: '', geo: null, prefs: { company: null, wait: null, cravings: [] }, matches: [], reviews: {}, stats: { swipes: 0, likes: 0 }, muted: false });
+let store = blank();
+try { store = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY) || 'null') || {}); } catch (e) { /* first run */ }
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(store)); return true; }
+  catch (e) { toast('Brak miejsca w pamięci przeglądarki'); return false; }
+}
+function photoGet(id) { try { return localStorage.getItem('conazab.ph.' + id); } catch (e) { return null; } }
+function photoPut(id, data) { localStorage.setItem('conazab.ph.' + id, data); }
+function photoDel(id) { try { localStorage.removeItem('conazab.ph.' + id); } catch (e) { /* gone */ } }
+
+// ---- Audio: tiny tones, mute on M or the speaker button -------------------------------------
+let audio = null, muted = !!store.muted;
+function startAudio() {
+  if (!audio) {
+    try {
+      const ac = window.GAME_AUDIO || new (window.AudioContext || window.webkitAudioContext)();
+      const out = ac.createGain(); out.gain.value = muted ? 0 : tune.volume; out.connect(ac.destination); audio = { ac, out };
+    } catch (e) { return; }
+  }
+  if (audio.ac.state === 'suspended') audio.ac.resume();
+}
+function setMuted(m) { muted = m; store.muted = m; save(); if (audio) audio.out.gain.value = m ? 0 : tune.volume; $('#muteBtn').innerHTML = svg(m ? 'mute' : 'sound', 22); }
+addEventListener('tune', () => setMuted(muted));
+function tone(freq, dur, type = 'sine', vol = 0.25, delay = 0) {
+  if (!audio || muted) return;
+  const t = audio.ac.currentTime + delay, o = audio.ac.createOscillator(), g = audio.ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g).connect(audio.out); o.start(t); o.stop(t + dur);
+}
+const sfx = {
+  nope: () => tone(220, .14, 'triangle', .2),
+  yum: () => { tone(523, .12, 'sine', .22); tone(784, .22, 'sine', .22, .1); },
+  level: () => { [523, 659, 784, 1046].forEach((f, i) => tone(f, .2, 'triangle', .18, i * .09)); },
+  tap: () => tone(660, .05, 'sine', .1),
+};
+
+// ---- Input: keys go through the fixed step ------------------------------------------------
+const down = new Set(), hit = new Set();
+const pressed = code => hit.has(code);
+addEventListener('keydown', e => {
+  startAudio();
+  const typing = /INPUT|TEXTAREA/.test(document.activeElement?.tagName || '');
+  if (typing && e.code !== 'Enter' && e.code !== 'Escape') return;
+  if (!e.repeat) { down.add(e.code); hit.add(e.code); }
+  if (!typing && (e.code === 'Space' || e.code.startsWith('Arrow'))) e.preventDefault();
+});
+addEventListener('keyup', e => down.delete(e.code));
+addEventListener('pointerdown', () => startAudio());
+addEventListener('blur', () => down.clear());
+
+// ---- App state ----------------------------------------------------------------------------
+let scene;           // 'title' (onboarding), 'loading', 'play' (swipe), 'map', 'matches', 'profile', 'figures'
+let state;           // what a check can read
+let obStep = 0;      // onboarding step
+let raw = [];        // every place found for the city
+let deck = [];       // current cards, best first
+let rejected = new Set();
+let sample = false;  // true when OSM could not be reached and sample places stand in
+let busy = false;    // a card is flying
+let overlayKind = null;
+function reset() {
+  seed = Number(params.get('seed')) || CONFIG.seed;
+  state = { t: 0, deckLeft: 0, matches: store.matches.length, sample: false, gained: '' };
+}
+
+// ---- Onboarding ---------------------------------------------------------------------------
+function show(id) {
+  ['#onboard', '#loading', '#main'].forEach(s => $(s).classList.toggle('hidden', s !== id));
+}
+function obDots(n) { return `<div class="ob-dots">${[0, 1, 2, 3].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</div>`; }
+function obTop(n) {
+  return `<div class="ob-top">${n > 0 ? `<button class="ob-back" data-ob="back">${svg('back', 18)} Wstecz</button>` : '<span></span>'}${obDots(n)}</div>`;
+}
+function renderOnboard() {
+  scene = 'title';
+  show('#onboard');
+  const el = $('#onboard'), p = store.prefs;
+  if (obStep === 0) {
+    el.innerHTML = `${obTop(0)}
+      <div class="logo"><div class="logo-mark">${svg('fork', 62)}</div><h1>${TITLE}</h1><p>Swipe'uj knajpy, aż trafisz na match.</p></div>
+      <div class="ob-step"><h2>Gdzie dziś jesz?</h2><p class="sub">Wpisz swoje miasto — poszukamy lokali w okolicy centrum.</p>
+      <label class="field">${svg('search', 22)}<input id="cityIn" placeholder="np. Kraków" autocomplete="off" value="${esc(store.city)}"></label>
+      <div class="chips">${Object.keys(CITIES).map(c => `<button class="chip" data-city="${c}">${c[0].toUpperCase() + c.slice(1)}</button>`).join('')}</div></div>
+      <div class="ob-spacer"></div><button class="primary" data-ob="next">Dalej</button>`;
+  } else if (obStep === 1) {
+    el.innerHTML = `${obTop(1)}<div class="ob-step"><h2>Z kim idziesz?</h2><p class="sub">${esc(store.city)} · dobierzemy klimat lokalu.</p>
+      <div class="tiles">${Object.entries(COMPANY).map(([k, c]) => `<button class="tile ${p.company === k ? 'sel' : ''}" data-company="${k}">
+      <div class="t-ic">${svg(c.icon, 38)}</div><div><b>${c.name}</b><span>${c.sub}</span></div></button>`).join('')}</div></div>
+      <div class="ob-spacer"></div><button class="ghost" data-ob="city">Zmień miasto</button>`;
+  } else if (obStep === 2) {
+    el.innerHTML = `${obTop(2)}<div class="ob-step"><h2>Możesz poczekać w kolejce?</h2><p class="sub">Popularne miejsca bywają oblężone.</p>
+      <div class="tiles"><button class="tile ${p.wait === true ? 'sel' : ''}" data-wait="1"><div class="t-ic">${svg('wait', 38)}</div><div><b>Tak, mogę poczekać</b><span>Dobre jedzenie jest warte kolejki</span></div></button>
+      <button class="tile ${p.wait === false ? 'sel' : ''}" data-wait="0"><div class="t-ic">${svg('quick', 38)}</div><div><b>Nie, jestem głodny</b><span>Pomiń miejsca, gdzie zwykle są kolejki</span></div></button></div></div>`;
+  } else {
+    const any = !p.cravings.length;
+    el.innerHTML = `${obTop(3)}<div class="ob-step"><h2>Na co masz ochotę?</h2><p class="sub">Wybierz jedno lub kilka.</p>
+      <div class="foodgrid">${FOODS.map(f => `<button class="food ${p.cravings.includes(f.id) ? 'sel' : ''}" style="--fc:${f.color}" data-food="${f.id}">${svg(f.id, 40)}<span>${f.name}</span></button>`).join('')}
+      <button class="food any ${any ? 'sel' : ''}" data-food="any" style="--fc:#2fb36a">${svg('other', 26)}<span>Zaskocz mnie — wszystko</span></button></div></div>
+      <div class="ob-spacer"></div><button class="primary" data-ob="go">Szukaj knajp</button>`;
+  }
+  const inp = $('#cityIn');
+  if (inp && !matchMedia('(pointer:coarse)').matches) inp.focus();
+}
+function obNext() {
+  if (obStep === 0) {
+    const v = ($('#cityIn')?.value || '').trim();
+    if (!v) { $('.field').classList.remove('shake'); void $('.field').offsetWidth; $('.field').classList.add('shake'); return; }
+    if (v.toLowerCase() !== (store.city || '').toLowerCase()) store.geo = null;
+    store.city = v; save(); obStep = 1;
+  } else if (obStep === 1) { if (!store.prefs.company) return; obStep = 2; }
+  else if (obStep === 2) { if (store.prefs.wait == null) return; obStep = 3; }
+  else { save(); search(); return; }
+  sfx.tap(); renderOnboard();
+}
+$('#onboard').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const p = store.prefs;
+  if (b.dataset.city) { const c = b.dataset.city; $('#cityIn').value = c[0].toUpperCase() + c.slice(1); obNext(); return; }
+  if (b.dataset.company) { p.company = b.dataset.company; save(); obNext(); return; }
+  if (b.dataset.wait) { p.wait = b.dataset.wait === '1'; save(); obNext(); return; }
+  if (b.dataset.food) {
+    const f = b.dataset.food;
+    if (f === 'any') p.cravings = [];
+    else p.cravings = p.cravings.includes(f) ? p.cravings.filter(x => x !== f) : [...p.cravings, f];
+    save(); sfx.tap(); renderOnboard(); return;
+  }
+  const a = b.dataset.ob;
+  if (a === 'back') { obStep = Math.max(0, obStep - 1); renderOnboard(); }
+  else if (a === 'city') { obStep = 0; renderOnboard(); }
+  else if (a === 'next' || a === 'go') obNext();
+});
+
+// ---- Search: OpenStreetMap (Nominatim + Overpass), sample places when offline ---------------
+function fetchT(url, opt = {}) {
+  const ctl = new AbortController();
+  const id = setTimeout(() => ctl.abort(), tune.net_timeout * 1000);
+  return fetch(url, { ...opt, signal: ctl.signal }).finally(() => clearTimeout(id));
+}
+async function geocode(city) {
+  const r = await fetchT(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=pl&q=${encodeURIComponent(city)}`);
+  const j = await r.json();
+  if (!j.length) throw new Error('nocity');
+  return { lat: +j[0].lat, lon: +j[0].lon, name: (j[0].name || city) };
+}
+async function overpass(geo) {
+  const R = Math.round(tune.search_radius), A = '^(restaurant|fast_food|cafe|bar|pub|ice_cream|biergarten)$';
+  const q = `[out:json][timeout:25];(node["amenity"~"${A}"]["name"](around:${R},${geo.lat},${geo.lon});way["amenity"~"${A}"]["name"](around:${R},${geo.lat},${geo.lon}););out center tags ${Math.round(tune.max_places)};`;
+  for (const host of ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter']) {
+    try {
+      const r = await fetchT(host, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
+      if (!r.ok) continue;
+      const j = await r.json();
+      return j.elements;
+    } catch (e) { /* try the next mirror */ }
+  }
+  throw new Error('overpass');
+}
+function dist(a, b) { // metres
+  const R = 6371000, toR = Math.PI / 180, dLat = (b.lat - a.lat) * toR, dLon = (b.lon - a.lon) * toR;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * toR) * Math.cos(b.lat * toR) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+/** Turn one OSM element into a place card's data. */
+function fromOSM(el, geo) {
+  const t = el.tags || {}, lat = el.lat ?? el.center?.lat, lon = el.lon ?? el.center?.lon;
+  if (!t.name || lat == null) return null;
+  const cuis = (t.cuisine || '').toLowerCase().split(/[;,]\s*/).filter(Boolean);
+  const cats = new Set();
+  for (const f of FOODS) if (cuis.some(c => f.cuisine.includes(c)) || f.re.test(t.name)) cats.add(f.id);
+  if (t.amenity === 'cafe' && !cats.size) cats.add('coffee');
+  if (t.amenity === 'ice_cream') cats.add('icecream');
+  if (/yes|only/.test(t['diet:vegan'] || '') || /only/.test(t['diet:vegetarian'] || '')) cats.add('vege');
+  return {
+    id: `${el.type}/${el.id}`, name: t.name, amenity: t.amenity, lat, lon, cuisine: cuis, cats: [...cats],
+    kind: /bistro/i.test(t.name) ? 'Bistro' : (KIND[t.amenity] || 'Lokal'),
+    hours: t.opening_hours || '', street: [t['addr:street'], t['addr:housenumber']].filter(Boolean).join(' '),
+    tags: { outdoor: t.outdoor_seating === 'yes', kids: t.highchair === 'yes' || t.changing_table === 'yes' || t.kids_area === 'yes' || t['kids_area'] === 'indoor',
+      wine: /wine|wino|vino|enoteka/i.test(t.name + ' ' + (t.cuisine || '') + ' ' + (t.drink || '') + ' ' + (t['drink:wine'] || '')),
+      takeaway: /yes|only/.test(t.takeaway || ''), brand: !!(t.brand || t['brand:wikidata']), famous: !!(t.wikidata || t.wikipedia), wheel: t.wheelchair === 'yes' },
+    d: Math.round(dist(geo, { lat, lon })),
+  };
+}
+const SAMPLE_NAMES = {
+  pizza: ['Pizzeria Forno Verde', 'Piec na Rogu', 'Trattoria Sole'], burger: ['Burgerownia Pod Kopcem', 'Krowa i Bułka', 'Smash Bros Grill'],
+  sushi: ['Sushi Kaito', 'Maki Maki', 'Ramen Koji'], kebab: ['Kebab u Mehmeta', 'Falafel Habibi', 'Döner Plac'],
+  polish: ['Bar Mleczny Pod Lipą', 'Pierogarnia Babci Zosi', 'Karczma Złoty Kłos'], asian: ['Pho Hanoi', 'Wok & Roll', 'Curry House Bombaj'],
+  vege: ['Zielona Miska', 'Wege Bistro Rzodkiewka', 'Vegan Gang'], coffee: ['Kawiarnia Ziarenko', 'Cukiernia Pączek', 'Café Rynek'],
+  icecream: ['Lodziarnia Mroźna', 'Gelato Bianco', 'Lody Tradycyjne'], steak: ['Stek i Ogień', 'Grill Bar Rożen', 'Steakhouse Ranczo'],
+};
+function samplePlaces(geo) {
+  seed = Math.floor(hash01(store.city.toLowerCase()) * 1e9) || 1;
+  const out = [], amen = { coffee: 'cafe', icecream: 'ice_cream', kebab: 'fast_food', burger: 'fast_food' };
+  for (const [cat, names] of Object.entries(SAMPLE_NAMES)) names.forEach((n, i) => {
+    const a = rng() * Math.PI * 2, r = 150 + rng() * tune.search_radius * 0.8;
+    const lat = geo.lat + (r * Math.cos(a)) / 111320, lon = geo.lon + (r * Math.sin(a)) / (111320 * Math.cos(geo.lat * Math.PI / 180));
+    const amenity = /bar mleczny/i.test(n) ? 'restaurant' : amen[cat] || (i === 2 && cat === 'steak' ? 'restaurant' : 'restaurant');
+    out.push(fromOSM({ type: 'sample', id: `${cat}${i}`, lat, lon, tags: { name: n, amenity, cuisine: FOOD[cat].cuisine[0], outdoor_seating: rng() < .5 ? 'yes' : 'no', highchair: rng() < .4 ? 'yes' : 'no' } }, geo));
+  });
+  ['Winiarnia Pod Dzwonem', 'Bar Na Stojaka', 'Pub Stara Piwnica', 'Enoteka Vino Rosso'].forEach((n, i) => {
+    const a = rng() * Math.PI * 2, r = 100 + rng() * 1500;
+    out.push(fromOSM({ type: 'sample', id: `bar${i}`, lat: geo.lat + r * Math.cos(a) / 111320, lon: geo.lon + r * Math.sin(a) / 70000,
+      tags: { name: n, amenity: i === 2 ? 'pub' : 'bar', cuisine: i % 3 === 0 ? 'wine' : '' } }, geo));
+  });
+  return out;
+}
+async function search() {
+  scene = 'loading'; show('#loading');
+  $('#loading').innerHTML = `<div class="spin">${svg('fork', 84)}</div><p>Szukam knajp: ${esc(store.city)}…</p><small>Przeszukuję OpenStreetMap</small>`;
+  sample = false;
+  let geo = store.geo;
+  try {
+    if (!geo) { geo = await geocode(store.city); store.geo = geo; save(); }
+    const els = await overpass(geo);
+    raw = els.map(e => fromOSM(e, geo)).filter(Boolean);
+    if (raw.length < 5) throw new Error('few');
+  } catch (e) {
+    if (e.message === 'nocity') { toast(`Nie znam miasta „${store.city}” — sprawdź pisownię`); obStep = 0; renderOnboard(); return; }
+    sample = true;
+    const known = CITIES[store.city.toLowerCase()];
+    geo = geo || (known ? { lat: known[0], lon: known[1], name: store.city } : { lat: CITIES['kraków'][0], lon: CITIES['kraków'][1], name: store.city });
+    store.geo = store.geo || (known ? geo : null);
+    raw = samplePlaces(geo);
+  }
+  state.sample = sample;
+  rejected = new Set();
+  buildDeck();
+  openMain('swipe');
+}
+
+// ---- Scoring: company, queue and cravings -------------------------------------------------
+/** Usual wait in minutes: a simulated stand-in until real busy-times data exists. */
+function waitOf(p) {
+  const base = { fast_food: 7, cafe: 5, ice_cream: 9, restaurant: 9, bar: 3, pub: 4, biergarten: 4 }[p.amenity] ?? 6;
+  let w = base + hash01(p.id + 'q') * 16;
+  if (p.tags.brand || p.tags.famous) w += tune.queue_popular_bonus;
+  if (p.d < tune.queue_center_radius) w += tune.queue_popular_bonus * 0.6;
+  if (p.cats.includes('sushi') || p.cats.includes('icecream')) w += 4;
+  return Math.round(w);
+}
+function scorePlace(p, prefs) {
+  const c = prefs.company, M = tune.company_match, B = tune.company_tag_bonus;
+  let s = 0;
+  if (c === 'family') {
+    if (['bar', 'pub', 'biergarten'].includes(p.amenity)) return null;
+    if (p.amenity === 'restaurant') s += M; if (p.amenity === 'ice_cream') s += M; if (p.amenity === 'fast_food') s += M * .4; if (p.amenity === 'cafe') s += M * .5;
+    if (p.tags.kids) s += B * 1.5; if (p.cats.includes('pizza')) s += B; if (p.tags.wheel) s += B * .3;
+  } else if (c === 'date') {
+    if (p.amenity === 'restaurant') s += M; if (p.amenity === 'bar') s += M * .8; if (p.amenity === 'cafe') s += M * .3; if (p.amenity === 'fast_food') s -= M;
+    if (p.tags.wine) s += B * 1.5; if (p.tags.outdoor) s += B;
+    if (p.cuisine.some(x => ['italian', 'french', 'japanese', 'steak_house', 'wine', 'mediterranean', 'spanish', 'georgian'].includes(x))) s += B;
+    if (p.tags.brand) s -= B;
+  } else {
+    if (['fast_food', 'cafe', 'bar'].includes(p.amenity)) s += M; if (p.amenity === 'pub') s += M * .7; if (p.amenity === 'restaurant') s += M * .3;
+    if (p.kind === 'Bistro' || /bar mleczny/i.test(p.name)) s += M; if (p.tags.takeaway) s += B;
+  }
+  if (prefs.cravings.length) {
+    if (!p.cats.some(x => prefs.cravings.includes(x))) return null;
+    s += tune.craving_match;
+  } else if (!p.cats.length && ['bar', 'pub', 'biergarten'].includes(p.amenity) && c !== 'date' && c !== 'solo') return null;
+  p.wait = waitOf(p);
+  if (prefs.wait === false && p.wait > tune.queue_limit) return null;
+  s -= p.d / 2000; // a little closer is a little better
+  return s;
+}
+function buildDeck() {
+  seed = (Number(params.get('seed')) || CONFIG.seed) + store.stats.swipes;
+  const matched = new Set(store.matches.map(m => m.id));
+  deck = raw.map(p => ({ p, s: scorePlace(p, store.prefs) }))
+    .filter(x => x.s !== null && !matched.has(x.p.id) && !rejected.has(x.p.id))
+    .map(x => ({ ...x, s: x.s + rng() * tune.shuffle }))
+    .sort((a, b) => b.s - a.s).slice(0, Math.round(tune.deck_size)).map(x => x.p);
+}
+
+// ---- Simulated ratings and other users' reviews (stand-ins) --------------------------------
+const NAMES = ['Ola', 'Kuba', 'Marta', 'Paweł', 'Zuza', 'Bartek', 'Ania', 'Michał', 'Kasia', 'Tomek', 'Ewa', 'Wojtek', 'Natalia', 'Igor'];
+const TEXTS = {
+  5: ['Petarda! Wracam w przyszłym tygodniu.', 'Najlepsze w mieście, serio.', 'Porcje ogromne, obsługa przemiła.', 'Idealne miejsce, polecam każdemu głodnemu.'],
+  4: ['Bardzo dobre, tylko trochę głośno.', 'Smacznie i szybko, cena w porządku.', 'Fajny klimat, jedzenie na plus.', 'Dobre, ale czekaliśmy dłuższą chwilę.'],
+  3: ['Poprawnie, bez fajerwerków.', 'Było OK, ale spodziewałem się więcej.', 'Średnio, choć lokalizacja super.'],
+};
+function googleOf(p) {
+  const h = hash01(p.id + 'g'), v = tune.google_min + h * (tune.google_max - tune.google_min);
+  return { v: Math.round(v * 10) / 10, n: Math.round(15 + hash01(p.id + 'n') ** 2 * 1800) };
+}
+function sampleReviews(p) {
+  const n = Math.floor(hash01(p.id + 'r') * (tune.sample_reviews + 1));
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const h = hash01(p.id + 'r' + i), st = h < .5 ? 5 : h < .85 ? 4 : 3, list = TEXTS[st];
+    out.push({ who: NAMES[Math.floor(hash01(p.id + 'w' + i) * NAMES.length)], stars: st, text: list[Math.floor(hash01(p.id + 't' + i) * list.length)],
+      date: Date.now() - Math.floor(2 + hash01(p.id + 'd' + i) * 120) * 86400000 });
+  }
+  return out;
+}
+function allReviews(p) {
+  const mine = (store.reviews[p.id] || []).map(r => ({ ...r, who: 'Ty', me: true }));
+  return [...mine, ...sampleReviews(p)].sort((a, b) => b.date - a.date);
+}
+function myPhotos(p) { return (store.reviews[p.id] || []).slice().reverse().flatMap(r => r.photos || []); }
+function ago(t) {
+  const d = Math.floor((Date.now() - t) / 86400000);
+  if (d <= 0) return 'dziś'; if (d === 1) return 'wczoraj'; if (d < 7) return `${d} dni temu`;
+  if (d < 31) { const w = Math.round(d / 7); return `${w} ${plural(w, 'tydzień', 'tygodnie', 'tygodni')} temu`; }
+  const m = Math.round(d / 30); return `${m} ${plural(m, 'miesiąc', 'miesiące', 'miesięcy')} temu`;
+}
+function starsHTML(v, size = 18) {
+  const row = Array.from({ length: 5 }, () => `<svg class="ic" viewBox="0 0 48 48" width="${size}" height="${size}" fill="currentColor">${ICONS.star}</svg>`).join('');
+  return `<span class="stars">${row}<span class="fill" style="width:${Math.max(0, Math.min(1, v / 5)) * 100}%">${row}</span></span>`;
+}
+function kmTxt(d) { return d < 1000 ? `${Math.round(d / 10) * 10} m` : `${(d / 1000).toFixed(1).replace('.', ',')} km`; }
+function catOf(p) { return FOOD[(store.prefs.cravings.find(c => p.cats.includes(c))) || p.cats[0] || 'other']; }
+function gmaps(p) { return `https://www.google.com/maps/search/?api=1&query=${p.lat}%2C${p.lon}`; }
+function illu(p, size = 120) {
+  const f = catOf(p);
+  return `<div class="illu" style="background:radial-gradient(circle at 30% 20%, ${f.color}, ${f.color}cc 60%, #00000055)"><div class="pat" style="background-image:${window.PATTERN}"></div><div class="big">${svg(f.id, size, 'stroke-width="2.2"')}</div></div>`;
+}
+
+// ---- Cards --------------------------------------------------------------------------------
+function cardHTML(p, back = false) {
+  const g = googleOf(p), revs = allReviews(p), photos = myPhotos(p);
+  const app = revs.length ? revs.reduce((a, r) => a + r.stars, 0) / revs.length : 0;
+  const w = p.wait ?? waitOf(p), qc = w <= 8 ? 'low' : w <= tune.queue_limit ? 'mid' : 'high';
+  const frames = [`<div class="frame on">${illu(p, 130)}</div>`, ...photos.map(id => `<div class="frame"><img alt="Zdjęcie posiłku" src="${photoGet(id) || ''}"></div>`)];
+  return `<div class="card ${back ? 'back' : ''}" data-id="${esc(p.id)}" data-ph="0" data-n="${frames.length}">
+    <div class="ph">${frames.length > 1 ? `<div class="ph-dots">${frames.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : ''}
+      ${frames.join('')}
+      <div class="ph-tag">${svg(catOf(p).id, 16)} ${esc(catOf(p).name)}</div>
+      ${photos.length ? `<div class="ph-count">${svg('camera', 16)} ${photos.length}</div>` : ''}
+      <div class="stamp nope">NOPE</div><div class="stamp yum">MNIAM</div></div>
+    <div class="info"><h3>${esc(p.name)}</h3>
+      <div class="meta"><span>${esc(p.kind)}</span><span>· ${kmTxt(p.d)} od centrum</span><span class="q ${qc}">${svg(qc === 'high' ? 'wait' : 'quick', 14)} kolejka ~${w} min</span></div>
+      ${p.street || p.hours ? `<div class="hours">${esc([p.street, p.hours].filter(Boolean).join(' · '))}</div>` : ''}
+      <div class="rate"><div class="src">Google<small>szacunkowo</small></div>${starsHTML(g.v)}<span class="num">${g.v.toFixed(1).replace('.', ',')}</span><span class="cnt">${g.n} ${plural(g.n, 'opinia', 'opinie', 'opinii')}</span></div>
+      <div class="rate"><div class="src">Co na ząb?<small>użytkownicy</small></div>${revs.length ? `${starsHTML(app)}<span class="num">${app.toFixed(1).replace('.', ',')}</span><span class="cnt">${revs.length} ${plural(revs.length, 'opinia', 'opinie', 'opinii')}</span>` : '<span class="cnt">Brak ocen — bądź pierwszy!</span>'}</div>
+      <div class="revs"><h4>Ostatnie opinie</h4>${revs.slice(0, 3).map(r => `<div class="rev"><div class="who"><b>${esc(r.who)}</b>${r.me ? '<span class="me">Ty</span>' : ''}${starsHTML(r.stars, 14)}<span>${ago(r.date)}</span></div>${r.text ? `<p>${esc(r.text)}</p>` : ''}</div>`).join('') || '<div class="empty-revs">Nikt jeszcze nie ocenił tego miejsca.</div>'}</div>
+    </div></div>`;
+}
+function renderDeck() {
+  const el = $('#deck');
+  state.deckLeft = deck.length;
+  const b = $('#banner');
+  b.classList.toggle('hidden', !sample);
+  b.textContent = 'Brak połączenia z OpenStreetMap — pokazuję przykładowe lokale. Spróbuj ponownie później.';
+  if (!deck.length) { el.innerHTML = endHTML(); return; }
+  el.innerHTML = (deck[1] ? cardHTML(deck[1], true) : '') + cardHTML(deck[0]);
+  bindCard(el.lastElementChild);
+}
+function endHTML() {
+  const p = store.prefs;
+  return `<div class="end">${svg('cards', 56)}<h3>${raw.length ? 'To już wszystkie karty' : 'Nic nie znaleźliśmy'}</h3><p>Poluzuj filtry, a znajdziemy więcej miejsc.</p>
+    ${p.wait === false ? '<button class="b" data-end="wait">Pokaż też lokale z kolejką</button>' : ''}
+    ${p.cravings.length ? '<button class="b" data-end="all">Wszystkie kuchnie</button>' : ''}
+    ${rejected.size ? '<button class="b alt" data-end="again">Pokaż odrzucone jeszcze raz</button>' : ''}
+    <button class="b alt" data-end="prefs">Zmień ustawienia</button></div>`;
+}
+$('#deck').addEventListener('click', e => {
+  const b = e.target.closest('[data-end]'); if (!b) return;
+  const a = b.dataset.end;
+  if (a === 'wait') store.prefs.wait = true;
+  if (a === 'all') store.prefs.cravings = [];
+  if (a === 'again') rejected = new Set();
+  if (a === 'prefs') { obStep = 1; renderOnboard(); return; }
+  save(); buildDeck(); renderDeck(); renderTop();
+});
+function setPhoto(card, i) {
+  const n = +card.dataset.n; if (n < 2) return;
+  i = (i + n) % n; card.dataset.ph = i;
+  card.querySelectorAll('.frame').forEach((f, k) => f.classList.toggle('on', k === i));
+  card.querySelectorAll('.ph-dots i').forEach((f, k) => f.classList.toggle('on', k === i));
+}
+function bindCard(card) {
+  let d = null;
+  const stamps = () => [card.querySelector('.stamp.nope'), card.querySelector('.stamp.yum')];
+  card.addEventListener('pointerdown', e => {
+    if (busy || (e.button && e.button !== 0)) return;
+    d = { x0: e.clientX, y0: e.clientY, dx: 0, dy: 0, on: false, inPh: !!e.target.closest('.ph') };
+  });
+  card.addEventListener('pointermove', e => {
+    if (!d) return;
+    d.dx = e.clientX - d.x0; d.dy = e.clientY - d.y0;
+    if (!d.on) {
+      if (Math.abs(d.dx) > 8 && Math.abs(d.dx) > Math.abs(d.dy)) { d.on = true; try { card.setPointerCapture(e.pointerId); } catch (x) { /* fine */ } }
+      else if (Math.abs(d.dy) > 10 && !d.inPh) { d = null; return; }
+      else return;
+    }
+    card.style.transform = `translate(${d.dx}px, ${d.dy * .25}px) rotate(${d.dx * tune.swipe_tilt}deg)`;
+    const [n, y] = stamps(), k = Math.min(1, Math.abs(d.dx) / tune.swipe_threshold);
+    n.style.opacity = d.dx < 0 ? k : 0; y.style.opacity = d.dx > 0 ? k : 0;
+  });
+  const end = e => {
+    if (!d) return;
+    const dd = d; d = null;
+    if (dd.on) {
+      if (Math.abs(dd.dx) > tune.swipe_threshold) decide(dd.dx > 0 ? 'right' : 'left', dd.dy * .25);
+      else {
+        card.classList.add('snap'); card.style.transform = ''; stamps().forEach(s => s.style.opacity = 0);
+        setTimeout(() => card.classList.remove('snap'), 250);
+      }
+    } else if (dd.inPh && Math.abs(dd.dx) < 6 && Math.abs(dd.dy) < 6 && e.type === 'pointerup') {
+      const r = card.querySelector('.ph').getBoundingClientRect();
+      setPhoto(card, +card.dataset.ph + (e.clientX - r.left < r.width / 2 ? -1 : 1));
+    }
+  };
+  card.addEventListener('pointerup', end);
+  card.addEventListener('pointercancel', end);
+}
+function decide(dir, dy = 0) {
+  if (busy || !deck.length || overlayKind) return;
+  const card = $('#deck .card:not(.back)'); if (!card) return;
+  busy = true;
+  const p = deck[0];
+  const [n, y] = [card.querySelector('.stamp.nope'), card.querySelector('.stamp.yum')];
+  (dir === 'right' ? y : n).style.opacity = 1;
+  card.style.setProperty('--fly', tune.fly_time + 's');
+  card.classList.add('fly');
+  const sx = dir === 'right' ? 1 : -1;
+  card.style.transform = `translate(${sx * (innerWidth + 300)}px, ${dy - 40}px) rotate(${sx * 28}deg)`;
+  store.stats.swipes++;
+  events.push({ type: dir === 'right' ? 'match' : 'nope', id: p.id });
+  if (dir === 'right') { sfx.yum(); addMatch(p); } else { sfx.nope(); rejected.add(p.id); }
+  save();
+  setTimeout(() => {
+    deck.shift(); busy = false; renderDeck();
+    if (dir === 'right') showMatch(p);
+  }, tune.fly_time * 1000);
+}
+$('#btnNo').innerHTML = svg('x', 34);
+$('#btnYes').innerHTML = svg('fork', 40);
+$('#btnNo').addEventListener('click', () => decide('left'));
+$('#btnYes').addEventListener('click', () => decide('right'));
+
+// ---- Matches, points and levels -----------------------------------------------------------
+function addMatch(p) {
+  if (store.matches.some(m => m.id === p.id)) return;
+  const before = levelIdx();
+  const { wait, ...keep } = p;
+  store.matches.unshift({ ...keep, wait, city: store.city, at: Date.now() });
+  store.stats.likes++;
+  state.matches = store.matches.length;
+  save(); renderNav(); addMarker(store.matches[0]);
+  levelCheck(before);
+}
+function points() {
+  const revs = Object.values(store.reviews).flat();
+  const photos = revs.reduce((a, r) => a + (r.photos?.length || 0), 0);
+  return { pts: store.matches.length * tune.pts_match + revs.length * tune.pts_review + photos * tune.pts_photo, revs: revs.length, photos };
+}
+function levelIdx(pts = points().pts) { let i = 0; LEVELS.forEach((l, k) => { if (l.key && pts >= tune[l.key]) i = k; }); return i; }
+function levelCheck(before) {
+  const now = levelIdx();
+  if (now > before) { sfx.level(); toast(`Nowy poziom: ${LEVELS[now].name}!`, LEVELS[now].icon); }
+}
+function showMatch(p) {
+  overlayKind = 'match';
+  const o = $('#overlay');
+  o.innerHTML = `<div class="match"><h2>Smacznego!</h2><p>Masz match — ${esc(p.name)} jest już na Twojej mapie.</p>
+    <div class="mcard"><div class="stab">${svg('fork', 68)}</div>${illu(p, 90)}<b>${esc(p.name)}</b><small style="color:#6b7a72">${esc(p.kind)} · ${kmTxt(p.d)}</small></div>
+    <div class="mbtns"><a class="p" href="${gmaps(p)}" target="_blank" rel="noopener">${svg('out', 20)} Prowadź w Google Maps</a>
+    <button class="s" data-go="map">${svg('map', 20)} Pokaż na mapie</button><button class="t" data-go="swipe">Swipe'uj dalej</button></div></div>`;
+  o.classList.remove('hidden');
+  o.onclick = e => {
+    const b = e.target.closest('[data-go]'); if (!b) return;
+    closeOverlay();
+    if (b.dataset.go === 'map') { openTab('map'); focusMarker(p.id); }
+  };
+}
+function closeOverlay() { overlayKind = null; $('#overlay').classList.add('hidden'); $('#overlay').innerHTML = ''; }
+
+// ---- Map (Leaflet + OpenStreetMap tiles) ---------------------------------------------------
+let map = null; const markers = {};
+function pinIcon() { return window.L && L.divIcon({ className: '', html: `<div class="pin">${svg('pin', 40)}</div>`, iconSize: [40, 40], iconAnchor: [20, 38], popupAnchor: [0, -34] }); }
+function popupHTML(m) {
+  return `<div class="pop"><b>${esc(m.name)}</b>${esc(m.kind)} · ${kmTxt(m.d)} od centrum<div class="row">
+    <a class="pbtn" href="${gmaps(m)}" target="_blank" rel="noopener">${svg('out', 16)} Google Maps</a>
+    <a class="pbtn alt" href="#" data-eat="${esc(m.id)}">Zjadłem!</a></div></div>`;
+}
+function ensureMap() {
+  if (map || !window.L) return;
+  const g = store.geo || { lat: CITIES['kraków'][0], lon: CITIES['kraków'][1] };
+  map = L.map('map', { zoomControl: true }).setView([g.lat, g.lon], 14);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(map);
+  store.matches.forEach(addMarker);
+  $('#map').addEventListener('click', e => {
+    const a = e.target.closest('[data-eat]'); if (!a) return;
+    e.preventDefault(); openEat(a.dataset.eat);
+  });
+}
+function addMarker(m) {
+  if (!map || markers[m.id]) return;
+  markers[m.id] = L.marker([m.lat, m.lon], { icon: pinIcon() }).addTo(map).bindPopup(popupHTML(m));
+}
+function focusMarker(id) {
+  const mk = markers[id]; if (!mk) return;
+  map.setView(mk.getLatLng(), 16); mk.openPopup();
+}
+function renderMap() {
+  if (!window.L) { $('#mapEmpty').classList.remove('hidden'); $('#mapEmpty').textContent = 'Mapa nie mogła się załadować.'; return; }
+  ensureMap();
+  setTimeout(() => map.invalidateSize(), 30);
+  const here = store.matches.filter(m => !m.city || m.city === store.city);
+  const e = $('#mapEmpty');
+  e.classList.toggle('hidden', here.length > 0);
+  e.innerHTML = `Brak pinezek w tym mieście. Przesuń kartę w prawo (zielony widelec), a lokal pojawi się tutaj.`;
+  if (here.length > 1) map.fitBounds(L.latLngBounds(here.map(m => [m.lat, m.lon])).pad(0.2));
+  else if (here.length === 1) map.setView([here[0].lat, here[0].lon], 15);
+}
+
+// ---- Matches list -------------------------------------------------------------------------
+function thumb(m) {
+  const ph = myPhotos(m)[0], f = catOf(m);
+  return `<div class="m-thumb" style="background:${f.color}">${ph ? `<img alt="" src="${photoGet(ph) || ''}">` : svg(f.id, 40)}</div>`;
+}
+function renderMatches() {
+  const el = $('#matchList');
+  if (!store.matches.length) {
+    el.innerHTML = `<div class="h2">Moje matche</div><div class="empty">${svg('heart', 64)}Jeszcze nic. Przesuń kartę w prawo, a lokal trafi tutaj i na mapę.</div>`;
+    return;
+  }
+  el.innerHTML = `<div class="h2">Moje matche</div>` + store.matches.map(m => {
+    const revs = store.reviews[m.id] || [], last = revs[revs.length - 1];
+    return `<div class="m-item"><div class="m-head" data-view="${esc(m.id)}">${thumb(m)}<div><b>${esc(m.name)}</b><small>${esc(m.kind)} · ${esc(m.city || '')} · ${kmTxt(m.d)}</small>
+      ${last ? `<div class="m-done">${starsHTML(last.stars, 14)} Zjedzone ${ago(last.date)}</div>` : ''}</div></div>
+      <div class="m-btns"><button class="sb eat" data-eat="${esc(m.id)}">${svg('fork', 18)} ${last ? 'Oceń ponownie' : 'Zjadłem!'}</button>
+      <button class="sb" data-map="${esc(m.id)}">${svg('map', 18)} Mapa</button>
+      <a class="sb" href="${gmaps(m)}" target="_blank" rel="noopener">${svg('out', 18)} Google</a>
+      <button class="sb del" data-del="${esc(m.id)}" title="Usuń z matchy">${svg('trash', 18)}</button></div></div>`;
+  }).join('');
+}
+$('#matchList').addEventListener('click', e => {
+  const b = e.target.closest('[data-eat],[data-map],[data-del],[data-view]'); if (!b) return;
+  if (b.dataset.eat) openEat(b.dataset.eat);
+  else if (b.dataset.map) { openTab('map'); focusMarker(b.dataset.map); }
+  else if (b.dataset.view) openPreview(b.dataset.view);
+  else if (b.dataset.del) {
+    const m = store.matches.find(x => x.id === b.dataset.del);
+    if (!m || !confirm(`Usunąć „${m.name}” z matchy?`)) return;
+    store.matches = store.matches.filter(x => x.id !== m.id);
+    if (markers[m.id]) { markers[m.id].remove(); delete markers[m.id]; }
+    state.matches = store.matches.length; save(); renderMatches(); renderNav();
+  }
+});
+function openPreview(id) {
+  const m = store.matches.find(x => x.id === id); if (!m) return;
+  overlayKind = 'preview';
+  const o = $('#overlay');
+  o.innerHTML = `<div class="preview">${cardHTML(m)}<button class="close" style="z-index:5;background:#fff" data-x>${svg('x', 18)}</button></div>`;
+  o.classList.remove('hidden');
+  const card = o.querySelector('.card');
+  card.querySelector('.ph').addEventListener('click', e => {
+    const r = e.currentTarget.getBoundingClientRect();
+    setPhoto(card, +card.dataset.ph + (e.clientX - r.left < r.width / 2 ? -1 : 1));
+  });
+  o.onclick = e => { if (e.target === o || e.target.closest('[data-x]')) closeOverlay(); };
+}
+
+// ---- "Zjadłem!": stars, review and meal photos --------------------------------------------
+function openEat(id) {
+  const m = store.matches.find(x => x.id === id); if (!m) return;
+  if (map) map.closePopup();
+  overlayKind = 'eat';
+  const draft = { stars: 0, photos: [] };
+  const o = $('#overlay');
+  const LBL = ['', 'Słabo', 'Tak sobie', 'Dobrze', 'Bardzo dobrze', 'Rewelacja!'];
+  const paint = () => {
+    o.innerHTML = `<div class="sheet"><button class="close" data-x>${svg('x', 18)}</button><h3>Jak było w ${esc(m.name)}?</h3>
+      <p class="sub">Twoja ocena i zdjęcia trafią na kartę lokalu.</p>
+      <div class="pick">${[1, 2, 3, 4, 5].map(i => `<button data-star="${i}" class="${i <= draft.stars ? 'on' : ''}"><svg class="ic" viewBox="0 0 48 48" width="44" height="44" fill="currentColor">${ICONS.star}</svg></button>`).join('')}</div>
+      <div class="pick-l">${LBL[draft.stars]}</div>
+      <textarea id="revTxt" maxlength="400" placeholder="Co zamówiłeś? Jak smakowało?">${esc(draft.text || '')}</textarea>
+      <div class="thumbs">${draft.photos.map((p, i) => `<div class="t"><img alt="" src="${p}"><button data-rm="${i}">${svg('x', 12)}</button></div>`).join('')}
+      ${draft.photos.length < tune.photos_per_review ? `<label class="addph">${svg('camera', 26)}Dodaj zdjęcie<input type="file" accept="image/*" multiple id="phIn"></label>` : ''}</div>
+      <button class="primary" data-save ${draft.stars ? '' : 'disabled'}>Zapisz ocenę</button></div>`;
+    o.querySelector('#phIn')?.addEventListener('change', async e => {
+      draft.text = $('#revTxt').value;
+      for (const f of [...e.target.files].slice(0, tune.photos_per_review - draft.photos.length)) {
+        try { draft.photos.push(await shrink(f)); } catch (x) { toast('Nie udało się wczytać zdjęcia'); }
+      }
+      paint();
+    });
+  };
+  paint();
+  o.classList.remove('hidden');
+  o.onclick = e => {
+    if (e.target === o || e.target.closest('[data-x]')) { closeOverlay(); return; }
+    const s = e.target.closest('[data-star]');
+    if (s) { draft.text = $('#revTxt').value; draft.stars = +s.dataset.star; sfx.tap(); paint(); return; }
+    const r = e.target.closest('[data-rm]');
+    if (r) { draft.text = $('#revTxt').value; draft.photos.splice(+r.dataset.rm, 1); paint(); return; }
+    if (e.target.closest('[data-save]') && draft.stars) {
+      const before = levelIdx(), ids = [];
+      try {
+        draft.photos.forEach((data, i) => { const pid = `${Date.now().toString(36)}${i}${Math.floor(rng() * 1e6).toString(36)}`; photoPut(pid, data); ids.push(pid); });
+      } catch (x) { ids.forEach(photoDel); toast('Za mało miejsca na zdjęcia — zapisuję bez nich'); ids.length = 0; }
+      (store.reviews[m.id] = store.reviews[m.id] || []).push({ stars: draft.stars, text: $('#revTxt').value.trim(), date: Date.now(), photos: ids });
+      save(); closeOverlay();
+      const gain = tune.pts_review + ids.length * tune.pts_photo;
+      toast(`Dzięki! +${gain} pkt${ids.length ? ` · ${ids.length} ${plural(ids.length, 'zdjęcie', 'zdjęcia', 'zdjęć')} na karcie` : ''}`, 'star');
+      setTimeout(() => levelCheck(before), 1400);
+      events.push({ type: 'review', id: m.id, stars: draft.stars, photos: ids.length });
+      refresh();
+    }
+  };
+}
+/** Resize a photo to tune.photo_max_px and JPEG-compress it for localStorage. */
+function shrink(file) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, tune.photo_max_px / Math.max(img.width, img.height));
+      const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', tune.photo_quality));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('img')); };
+    img.src = url;
+  });
+}
+
+// ---- Profile ------------------------------------------------------------------------------
+function renderProfile() {
+  const { pts, revs, photos } = points(), li = levelIdx(pts), L0 = LEVELS[li], nx = LEVELS[li + 1];
+  const lo = L0.key ? tune[L0.key] : 0, hi = nx ? tune[nx.key] : lo;
+  const pct = nx ? Math.round((pts - lo) / Math.max(1, hi - lo) * 100) : 100;
+  $('#profile').innerHTML = `<div class="h2">Profil</div>
+    <div class="pcard"><div class="lvl-top"><div class="badge" style="background:${L0.color}">${svg(L0.icon, 46)}</div><div><small>Twój poziom</small><b>${L0.name}</b><small>${pts} pkt · ${L0.sub}</small></div></div>
+      <div class="bar"><i style="width:${pct}%"></i></div><div class="bar-txt">${nx ? `Jeszcze ${hi - pts} pkt do poziomu <b>${nx.name}</b>` : 'Najwyższy poziom — miasto należy do Ciebie!'}</div></div>
+    <div class="pcard"><div class="stats"><div><b>${store.stats.swipes}</b><span>swipe'ów</span></div><div><b>${store.matches.length}</b><span>matchy</span></div><div><b>${revs}</b><span>ocen</span></div><div><b>${photos}</b><span>zdjęć</span></div></div></div>
+    <div class="pcard"><h4>Moje miasto</h4><div class="row2"><b>${esc(store.city)}</b><button class="sb" data-p="city">${svg('map', 18)} Zmień miasto</button></div></div>
+    <div class="pcard"><h4>Jak zdobywać punkty</h4><div class="bar-txt">Match: +${tune.pts_match} · Ocena po zjedzeniu: +${tune.pts_review} · Każde zdjęcie posiłku: +${tune.pts_photo}</div></div>
+    <div class="pcard"><h4>Poziomy znajomości</h4><div class="lvls">${LEVELS.map((l, i) => `<div class="l ${i > li ? 'locked' : ''}"><div class="badge" style="background:${l.color}">${svg(l.icon, 28)}</div>
+      <div><b>${l.name}</b><small>${l.key ? `od ${tune[l.key]} pkt` : 'start'} · ${l.sub}</small></div>${i === li ? '<span class="now">Ty</span>' : ''}</div>`).join('')}</div></div>
+    <div class="pcard"><div class="row2"><span class="bar-txt">Dane są zapisane tylko w tej przeglądarce.</span><button class="sb" data-p="wipe">${svg('trash', 18)} Wyczyść</button></div></div>`;
+}
+$('#profile').addEventListener('click', e => {
+  const b = e.target.closest('[data-p]'); if (!b) return;
+  if (b.dataset.p === 'city') { obStep = 0; renderOnboard(); }
+  if (b.dataset.p === 'wipe' && confirm('Usunąć wszystkie matche, oceny i zdjęcia?')) {
+    Object.values(store.reviews).flat().forEach(r => (r.photos || []).forEach(photoDel));
+    store = blank(); save(); location.reload();
+  }
+});
+
+// ---- Main shell: top bar, tabs, nav -------------------------------------------------------
+const TABS = [['swipe', 'cards', 'Swipe'], ['map', 'map', 'Mapa'], ['matches', 'heart', 'Matche'], ['profile', 'user', 'Profil']];
+let tabNow = 'swipe';
+function renderTop() {
+  const p = store.prefs, cr = p.cravings.length ? p.cravings.map(c => FOOD[c].name).join(', ') : 'wszystko';
+  $('#prefsBtn').innerHTML = `${svg(COMPANY[p.company]?.icon || 'solo', 18)}<span>${esc(store.city)} · ${COMPANY[p.company]?.name || ''} · ${p.wait ? 'z kolejką' : 'bez kolejki'} · ${esc(cr)}</span>`;
+}
+function renderNav() {
+  const todo = store.matches.filter(m => !(store.reviews[m.id] || []).length).length;
+  $('#nav').innerHTML = TABS.map(([id, ic, name]) => `<button class="${tabNow === id ? 'on' : ''}" data-tab="${id}">${svg(ic, 26)}${name}${id === 'matches' && todo ? `<span class="cnt">${todo}</span>` : ''}</button>`).join('');
+}
+$('#nav').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) { sfx.tap(); openTab(b.dataset.tab); } });
+$('#prefsBtn').addEventListener('click', () => { obStep = 1; renderOnboard(); });
+$('#muteBtn').addEventListener('click', () => setMuted(!muted));
+$('#brandMark').innerHTML = svg('fork', 24);
+document.querySelector('.brand').insertAdjacentHTML('beforeend', '<span>Co na ząb?</span>');
+function openMain(tab) { show('#main'); renderTop(); openTab(tab); }
+function openTab(t) {
+  tabNow = t; scene = t === 'swipe' ? 'play' : t;
+  TABS.forEach(([id]) => $('#tab-' + id).classList.toggle('hidden', id !== t));
+  renderNav();
+  if (t === 'swipe') renderDeck();
+  if (t === 'map') renderMap();
+  if (t === 'matches') renderMatches();
+  if (t === 'profile') renderProfile();
+}
+function refresh() { renderNav(); if (tabNow === 'matches') renderMatches(); if (tabNow === 'profile') renderProfile(); if (tabNow === 'swipe') renderDeck(); }
+let toastT;
+function toast(msg, icon) {
+  document.querySelector('.toast')?.remove();
+  const t = document.createElement('div'); t.className = 'toast';
+  t.innerHTML = `${icon ? svg(icon, 22) : ''}<span>${esc(msg)}</span>`;
+  document.body.appendChild(t); clearTimeout(toastT); toastT = setTimeout(() => t.remove(), 2600);
+}
+
+// ---- Figures scene: every drawn icon, its name under it ----------------------------------
+function renderFigures() {
+  const group = (title, list) => `<h2>${title}</h2><div class="figgrid">${list.map(([ic, n, col]) => `<div class="fig"><span style="color:${col || '#1f3a2e'}">${svg(ic, 56)}</span>${n}</div>`).join('')}</div>`;
+  $('#figures').innerHTML = group('Jedzenie', [...FOODS.map(f => [f.id, f.name, f.color]), ['other', 'Kuchnia różna'], ['pasta', 'Makaron (doodle)']])
+    + group('Towarzystwo i kolejka', [['solo', 'Sam'], ['date', 'Randka'], ['family', 'Rodzina'], ['wait', 'Mogę czekać'], ['quick', 'Bez kolejki']])
+    + group('Przyciski i nawigacja', [['x', 'Odrzuć', '#e2463d'], ['fork', 'Biorę!', '#2fb36a'], ['cards', 'Swipe'], ['map', 'Mapa'], ['heart', 'Matche'], ['user', 'Profil'], ['pin', 'Pinezka', '#e2463d'], ['camera', 'Zdjęcie'], ['star', 'Gwiazdka', '#f2b632']])
+    + group('Poziomy', LEVELS.map(l => [l.icon, l.name, l.color]));
+  $('#figures').classList.remove('hidden');
+}
+
+// ---- Fixed step: keys drive the app ---------------------------------------------------------
+function step() {
+  if (pressed('KeyM')) { setMuted(!muted); hit.delete('KeyM'); }
+  state.t += STEP;
+  if (pressed('Escape') && overlayKind) closeOverlay();
+  else if (scene === 'title') {
+    if (pressed('Enter')) { if (obStep === 3) { save(); search(); } else if (obStep === 0) obNext(); }
+  } else if (scene === 'play') {
+    if (overlayKind === 'match' && (pressed('Enter') || pressed('Space') || pressed('ArrowRight') || pressed('ArrowLeft'))) closeOverlay();
+    else if (!overlayKind) {
+      if (pressed('ArrowLeft')) decide('left');
+      if (pressed('ArrowRight')) decide('right');
+      if (pressed('Space') || pressed('ArrowUp')) { const c = $('#deck .card:not(.back)'); if (c) setPhoto(c, +c.dataset.ph + 1); }
+    }
+  }
+  hit.clear();
+}
+let last, acc = 0;
+function tick() {
+  const now = clock.now();
+  acc += Math.min(now - last, 0.25); last = now;
+  while (acc >= STEP) { step(); acc -= STEP; }
+}
+function frame() { tick(); requestAnimationFrame(frame); }
+function timer() { if (document.visibilityState === 'visible' && clock.now() - last > 0.1) tick(); }
+
+window.game = {
+  get scene() { return scene; },
+  get state() { return state; },
+  press(code) { hit.add(code); },
+  hold(code, on) { on ? down.add(code) : down.delete(code); },
+  get events() { return events; },
+  step(n = 1) { for (let i = 0; i < n; i++) step(); },
+};
+
+reset();
+setMuted(muted);
+if (params.get('scene') === 'figures') { scene = 'figures'; renderFigures(); }
+else if (store.city && store.prefs.company) { obStep = 1; renderOnboard(); }
+else { obStep = 0; renderOnboard(); }
+last = clock.now();
+if (params.get('manual') !== '1') { requestAnimationFrame(frame); setInterval(timer, 50); }
+</script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+L1	pass	evidence/play.png	dark green bg with light-grey food doodles, centred card, red X left, green fork right; SVG icons; match fork-stab at index.html:876
+L2	pass	index.html:794	drag swipe with stamps, tap-through photos (index.html:788), match screen (index.html:876), Google Maps links
+L3	pass	evidence/play.png	portrait app column with bottom tab bar Swipe/Mapa/Matche/Profil
+F1	pass	evidence/title.png	city step with chips; company, queue and craving grid steps at index.html:497
+F2	pass	index.html:568	Nominatim + Overpass with mirror, cuisine/amenity mapping; sample fallback seen in evidence/play.png (sandbox has no network) - live OSM fetch not seen here
+F3	pass	index.html:663	company scoring (family drops bars), queue filter drops waits above queue_limit at index.html:684
+F4	pass	index.html:830	drag + buttons + arrow keys, NOPE/MNIAM stamps, Smacznego overlay; tap photos with dots index.html:788
+F5	pass	evidence/play.png	illustration, name, type, distance, queue chip, Google (szacunkowo), Co na ząb? rating, latest reviews
+F6	pass	index.html:900	Leaflet with OSM tiles and fork pins, popup with Google Maps link; tiles blocked in sandbox so map not shot
+F7	pass	index.html:980	stars, review, photo picker resized to photo_max_px (index.html:1028), photos become extra card frames (index.html:722)
+F8	pass	index.html:1043	city change, stats, 5 levels with progress bar
+S1	pass	index.html:568	search by city via OSM
+S2	pass	index.html:663	sam/randka/rodzina scoring
+S3	pass	index.html:684	queue filter
+S4	pass	index.html:794	swipe
+S5	pass	index.html:900	map and Google Maps link
+S6	pass	index.html:980	rating and meal photos after eating
+S7	pass	index.html:1043	profile with levels
+S8	pass	index.html:704	simulated Google rating, labelled szacunkowo
+S9	pass	index.html:708	seeded sample reviews from other users mixed with yours
+M1	pass	evidence/title.png	welcome with doodles, title, city field, Dalej
+M2	pass	index.html:497	three steps: company tiles, queue tiles, multi-select food grid
+M3	pass	evidence/play.png	Szukam knajp: <city> loading screen then the first card
+M4	pass	index.html:830	left swipe flies with NOPE stamp; right shows Smacznego with Google Maps button and adds a pin (index.html:876)
+M5	not_assessed	index.html:876	whether the first match feels like a payoff is for your play
+C1	pass	index.html:663	no difficulty: an app
+C2	pass	index.html:771	empty deck offers: allow queues, all cuisines, show rejected, change settings
+C3	pass	index.html:766	sample places with a banner when Overpass fails; seen in evidence/play.png
+C4	pass	index.html:613	guessed marker line; sample fallback built

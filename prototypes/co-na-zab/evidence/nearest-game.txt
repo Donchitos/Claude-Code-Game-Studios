@@ -1,0 +1,1 @@
+Nearest game: Tinder (swipe na kartach); this one differs in that the cards are real OSM restaurants pre-filtered by company, queue tolerance and cravings, a right swipe drops a pin on a map instead of opening a chat, and the card grows with meal photos users add after eating, feeding a food-critic level in the profile.

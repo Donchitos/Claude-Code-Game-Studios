@@ -1,0 +1,160 @@
+# The one-shot's small check (check-run/1).
+# Written by one-shot-check.sh --record: the results are /prototype's reading of
+# evidence/self-check.tsv; never edited by hand.
+kind: check-run/1
+engine: web
+browser: "HeadlessChrome/158.0.0.0"
+time: "2026-12-07 12:58:51"
+checks:
+  - id: boots
+    result: pass
+    evidence:
+      - "evidence/self-check.tsv"
+  - id: shot
+    result: pass
+    evidence:
+      - "evidence/play.png"
+  - id: outlines
+    result: pass
+    evidence:
+      - "evidence/figures.png"
+  - id: brief-words
+    result: pass
+    evidence:
+      - "evidence/brief-words.tsv"
+  - id: emoji
+    result: pass
+    evidence:
+      - "evidence/self-check.tsv"
+  - id: nearest-game
+    result: pass
+    evidence:
+      - "evidence/nearest-game.txt"
+brief_checklist:
+  - id: L1
+    result: pass
+    evidence: "evidence/play.png"
+    item: "Look: mobilny pionowy ekran; tło ciemna zieleń (#1f3a2e) z powtarzalnym wzorem jasnoszarych doodli (widelce, makaron nawinięty na widelec, trójkąty pizzy, listki, filiżanki); na środku jasna, zaokrąglona karta-prostokąt ze zdjęciem/ilustracją, nazwą, odległością i ocenami; na dole czerwony okrągły przycisk z krzyżykiem po lewej i zielony z widelcem po prawej; ikony jedzenia rysowane liniowo w SVG, nie emoji; przy matchu pełnoekranowe „Smacznego!” z widelcem wbijającym się w kartę *(signature detail: guessed)*; every figure drawn, no emoji, no plain circles."
+  - id: L2
+    result: pass
+    evidence: "index.html:794"
+    item: "References: Tinder (swipe, stos kart, tap przełączający zdjęcia, ekran matcha); Google Maps (odnośnik z lokalizacją)."
+  - id: L3
+    result: pass
+    evidence: "evidence/play.png"
+    item: "View: 2D · Camera: pojedynczy pionowy ekran aplikacji z dolnym paskiem zakładek (Swipe, Mapa, Matche, Profil) *(guessed)*"
+  - id: F1
+    result: pass
+    evidence: "evidence/title.png"
+    item: "Onboarding: miasto, potem Sam / Randka / Rodzina, potem kolejka Tak/Nie, potem siatka ikon SVG jedzenia (pizza, burger, sushi, kebab, pierogi/polskie, azjatyckie, wege, kawa i ciasto, lody, steki)"
+  - id: F2
+    result: pass
+    evidence: "index.html:568"
+    item: "Wyszukiwanie prawdziwych lokali z OpenStreetMap (Nominatim i Overpass) z mapowaniem tagów cuisine/amenity na ikony; przy błędzie przykładowe lokale"
+  - id: F3
+    result: pass
+    evidence: "index.html:663"
+    item: "Punktacja i filtry: towarzystwo (randka, rodzina, sam według typu lokalu) i kolejka (lokale „z kolejkami” odpadają przy „nie czekam”)"
+  - id: F4
+    result: pass
+    evidence: "index.html:830"
+    item: "Stos kart ze swipe'em (przeciąganie, przyciski krzyżyk i widelec, stemple NOPE i MNIAM, ekran „Smacznego!”); tap przełącza zdjęcia z kropkami na górze"
+  - id: F5
+    result: pass
+    evidence: "evidence/play.png"
+    item: "Karta: ilustracja, nazwa, typ, odległość, szacowana kolejka, potem ocena Google (symulowana, oznaczona), potem ocena użytkowników Co na ząb?, potem 3 ostatnie opinie"
+  - id: F6
+    result: pass
+    evidence: "index.html:900"
+    item: "Mapa (Leaflet i OSM) z pinezkami matchów oraz przyciskiem „Otwórz w Google Maps”"
+  - id: F7
+    result: pass
+    evidence: "index.html:980"
+    item: "Moje matche z „Zjadłem!”: gwiazdki, opinia, zdjęcia posiłku (zapisywane w przeglądarce, zmniejszane), dokładane jako kolejne fotki karty"
+  - id: F8
+    result: pass
+    evidence: "index.html:1043"
+    item: "Profil: miasto (zmiana), statystyki, poziomy (Głodomór, Odkrywca smaków, Smakosz, Znawca smaków, Lokalny krytyk) z paskiem postępu *(names guessed)*"
+  - id: S1
+    result: pass
+    evidence: "index.html:568"
+    item: "wyszukiwanie lokali w mieście · in the slice"
+  - id: S2
+    result: pass
+    evidence: "index.html:663"
+    item: "filtr towarzystwa (sam/randka/rodzina) · in the slice"
+  - id: S3
+    result: pass
+    evidence: "index.html:684"
+    item: "filtr kolejki · in the slice"
+  - id: S4
+    result: pass
+    evidence: "index.html:794"
+    item: "swipe · in the slice"
+  - id: S5
+    result: pass
+    evidence: "index.html:900"
+    item: "mapa i link do Google Maps · in the slice"
+  - id: S6
+    result: pass
+    evidence: "index.html:980"
+    item: "ocena i zdjęcia po zjedzeniu · in the slice"
+  - id: S7
+    result: pass
+    evidence: "index.html:1043"
+    item: "profil z poziomami · in the slice"
+  - id: S8
+    result: pass
+    evidence: "index.html:704"
+    item: "oceny Google · thin stand-in *(guessed)*"
+  - id: S9
+    result: pass
+    evidence: "index.html:708"
+    item: "opinie innych użytkowników · thin stand-in *(guessed)*"
+  - id: M1
+    result: pass
+    evidence: "evidence/title.png"
+    item: "Ekran powitalny z doodlami: „Co na ząb?”, pole „Twoje miasto”, Dalej."
+  - id: M2
+    result: pass
+    evidence: "index.html:497"
+    item: "Trzy szybkie kroki: z kim idziesz (Sam / Randka / Rodzina, duże kafle z ikonami), czy możesz poczekać w kolejce (Tak / Nie), na co masz ochotę (siatka ikon, wybór kilku)."
+  - id: M3
+    result: pass
+    evidence: "evidence/play.png"
+    item: "„Szukam knajp w <mieście>…”, potem pierwsza karta."
+  - id: M4
+    result: pass
+    evidence: "index.html:830"
+    item: "Pierwszy swipe w lewo odlatuje z czerwonym stemplem NOPE; pierwszy w prawo daje „Smacznego!” i pinezkę na mapie z „Prowadź w Google Maps”."
+  - id: M5
+    result: not_run
+    mark: not assessed
+    why: "whether the first match feels like a payoff is for your play"
+    evidence: "index.html:876"
+    item: "Hook płaci przy pierwszym matchu."
+  - id: C1
+    result: pass
+    evidence: "index.html:663"
+    item: "Aplikacja, nie gra: brak trudności."
+  - id: C2
+    result: pass
+    evidence: "index.html:771"
+    item: "Napięcie daje skończona talia: gdy karty się skończą, aplikacja proponuje poluzować filtry („Dorzuć kolejkę?”, „Dodaj więcej kuchni”)."
+  - id: C3
+    result: pass
+    evidence: "index.html:766"
+    item: "Gdy Overpass nie odpowie lub miasto ma mało lokali, wkraczają przykładowe lokale z komunikatem."
+  - id: C4
+    result: pass
+    evidence: "index.html:613"
+    item: "*(guessed)*"
+measures:
+  - id: step-time
+    value: 0.100
+    unit: ms
+    by: browser
+    detail: "mean 0.001 ms, slowest 0.100 ms, 546 steps"
+not_assessed:
+  - what: "responds"
+    why: "no key reached the play scene: start --keys with what leaves the title"

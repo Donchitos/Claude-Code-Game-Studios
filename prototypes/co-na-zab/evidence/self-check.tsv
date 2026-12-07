@@ -1,0 +1,114 @@
+time	2026-12-07 12:58:51
+keep	lines	0	pinned	0
+checklist	L1	unlisted	-	Look: mobilny pionowy ekran; tło ciemna zieleń (#1f3a2e) z powtarzalnym wzorem jasnoszarych doodli (widelce, makaron nawinięty na widelec, trójkąty pizzy, listki, filiżanki); na środku jasna, zaokrąglona karta-prostokąt ze zdjęciem/ilustracją, nazwą, odległością i ocenami; na dole czerwony okrągły przycisk z krzyżykiem po lewej i zielony z widelcem po prawej; ikony jedzenia rysowane liniowo w SVG, nie emoji; przy matchu pełnoekranowe „Smacznego!” z widelcem wbijającym się w kartę *(signature detail: guessed)*; every figure drawn, no emoji, no plain circles.	
+checklist	L2	unlisted	-	References: Tinder (swipe, stos kart, tap przełączający zdjęcia, ekran matcha); Google Maps (odnośnik z lokalizacją).	
+checklist	L3	unlisted	-	View: 2D · Camera: pojedynczy pionowy ekran aplikacji z dolnym paskiem zakładek (Swipe, Mapa, Matche, Profil) *(guessed)*	
+checklist	F1	unlisted	-	Onboarding: miasto, potem Sam / Randka / Rodzina, potem kolejka Tak/Nie, potem siatka ikon SVG jedzenia (pizza, burger, sushi, kebab, pierogi/polskie, azjatyckie, wege, kawa i ciasto, lody, steki)	
+checklist	F2	unlisted	-	Wyszukiwanie prawdziwych lokali z OpenStreetMap (Nominatim i Overpass) z mapowaniem tagów cuisine/amenity na ikony; przy błędzie przykładowe lokale	
+checklist	F3	unlisted	-	Punktacja i filtry: towarzystwo (randka, rodzina, sam według typu lokalu) i kolejka (lokale „z kolejkami” odpadają przy „nie czekam”)	
+checklist	F4	unlisted	-	Stos kart ze swipe'em (przeciąganie, przyciski krzyżyk i widelec, stemple NOPE i MNIAM, ekran „Smacznego!”); tap przełącza zdjęcia z kropkami na górze	
+checklist	F5	unlisted	-	Karta: ilustracja, nazwa, typ, odległość, szacowana kolejka, potem ocena Google (symulowana, oznaczona), potem ocena użytkowników Co na ząb?, potem 3 ostatnie opinie	
+checklist	F6	unlisted	-	Mapa (Leaflet i OSM) z pinezkami matchów oraz przyciskiem „Otwórz w Google Maps”	
+checklist	F7	unlisted	-	Moje matche z „Zjadłem!”: gwiazdki, opinia, zdjęcia posiłku (zapisywane w przeglądarce, zmniejszane), dokładane jako kolejne fotki karty	
+checklist	F8	unlisted	-	Profil: miasto (zmiana), statystyki, poziomy (Głodomór, Odkrywca smaków, Smakosz, Znawca smaków, Lokalny krytyk) z paskiem postępu *(names guessed)*	
+checklist	S1	unlisted	-	wyszukiwanie lokali w mieście · in the slice	
+checklist	S2	unlisted	-	filtr towarzystwa (sam/randka/rodzina) · in the slice	
+checklist	S3	unlisted	-	filtr kolejki · in the slice	
+checklist	S4	unlisted	-	swipe · in the slice	
+checklist	S5	unlisted	-	mapa i link do Google Maps · in the slice	
+checklist	S6	unlisted	-	ocena i zdjęcia po zjedzeniu · in the slice	
+checklist	S7	unlisted	-	profil z poziomami · in the slice	
+checklist	S8	unlisted	-	oceny Google · thin stand-in *(guessed)*	
+checklist	S9	unlisted	-	opinie innych użytkowników · thin stand-in *(guessed)*	
+checklist	M1	unlisted	-	Ekran powitalny z doodlami: „Co na ząb?”, pole „Twoje miasto”, Dalej.	
+checklist	M2	unlisted	-	Trzy szybkie kroki: z kim idziesz (Sam / Randka / Rodzina, duże kafle z ikonami), czy możesz poczekać w kolejce (Tak / Nie), na co masz ochotę (siatka ikon, wybór kilku).	
+checklist	M3	unlisted	-	„Szukam knajp w <mieście>…”, potem pierwsza karta.	
+checklist	M4	unlisted	-	Pierwszy swipe w lewo odlatuje z czerwonym stemplem NOPE; pierwszy w prawo daje „Smacznego!” i pinezkę na mapie z „Prowadź w Google Maps”.	
+checklist	M5	unlisted	-	Hook płaci przy pierwszym matchu.	
+checklist	C1	unlisted	-	Aplikacja, nie gra: brak trudności.	
+checklist	C2	unlisted	-	Napięcie daje skończona talia: gdy karty się skończą, aplikacja proponuje poluzować filtry („Dorzuć kolejkę?”, „Dodaj więcej kuchni”).	
+checklist	C3	unlisted	-	Gdy Overpass nie odpowie lub miasto ma mało lokali, wkraczają przykładowe lokale z komunikatem.	
+checklist	C4	unlisted	-	*(guessed)*	
+browser	HeadlessChrome/158.0.0.0
+saved	play	0	localstorage	conazab.v1
+scene	play	0	title
+scene	play	17	loading
+measure	step-time	play	0.001	0.100	546
+lane	play	stop	9.1	43
+uncaught	play	0
+text	play	html	456,19,561,42	15.0	12.33	inside	Co na ząb?
+text	play	html	605,22,831,39	15.0	1.12	inside	Kraków · Randka · z kolejką · Pizza
+text	play	html	426,67,820,103	15.0	1.51	inside	Brak połączenia z OpenStreetMap — pokazuję przykładowe lokal
+text	play	html	469,279,502,295	15.0	21.00	inside	Pizza
+text	play	html	443,325,672,353	15.0	14.28	inside	Pizzeria Forno Verde
+text	play	html	443,359,521,377	15.0	4.32	inside	Restauracja
+text	play	html	530,359,661,377	15.0	4.32	inside	· 870 m od centrum
+text	play	html	693,360,794,376	15.0	1.60	inside	kolejka ~26 min
+text	play	html	443,393,492,411	15.0	14.28	inside	Google
+text	play	html	443,412,520,428	15.0	4.32	inside	szacunkowo
+text	play	html	632,401,659,421	15.0	14.28	inside	4,5
+text	play	html	668,403,722,419	15.0	4.32	inside	55 opinii
+text	play	html	443,450,519,468	15.0	14.28	inside	Co na ząb?
+text	play	html	443,469,521,485	15.0	4.32	inside	użytkownicy
+text	play	html	632,458,659,478	15.0	14.28	inside	5,0
+text	play	html	668,459,718,475	15.0	4.32	inside	4 opinie
+text	play	html	443,506,572,523	15.0	4.32	inside	Ostatnie opinie
+text	play	html	453,539,480,557	15.0	12.96	inside	Igor
+text	play	html	561,539,655,555	15.0	3.92	inside	1 miesiąc temu
+text	play	html	453,561,760,579	15.0	12.96	inside	Idealne miejsce, polecam każdemu głodnemu.
+text	play	html	453,604,487,622	15.0	12.96	inside	Zuza
+text	play	html	568,605,670,621	15.0	3.92	inside	3 miesiące temu
+text	play	html	453,627,633,645	15.0	12.96	inside	Najlepsze w mieście, serio.
+text	play	html	453,669,501,687	15.0	12.96	inside	Wojtek
+text	play	html	582,670,684,686	15.0	3.92	inside	3 miesiące temu
+text	play	html	453,692,633,710	15.0	12.96	inside	Najlepsze w mieście, serio.
+text	play	html	458,263,494,280	15.0	21.00	inside	Pizza
+text	play	html	430,311,583,340	15.0	14.28	inside	Piec na Rogu
+text	play	html	430,347,513,366	15.0	4.32	inside	Restauracja
+text	play	html	523,347,665,366	15.0	4.32	inside	· 2,6 km od centrum
+text	play	html	699,348,807,365	15.0	2.95	inside	kolejka ~13 min
+text	play	html	430,384,482,403	15.0	14.28	inside	Google
+text	play	html	430,404,513,421	15.0	4.32	inside	szacunkowo
+text	play	html	632,392,660,413	15.0	14.28	inside	3,8
+text	play	html	670,394,736,411	15.0	4.32	inside	136 opinii
+text	play	html	430,444,512,463	15.0	14.28	inside	Co na ząb?
+text	play	html	430,464,513,481	15.0	4.32	inside	użytkownicy
+text	play	html	632,453,660,474	15.0	14.28	inside	4,0
+text	play	html	670,454,723,471	15.0	4.32	inside	4 opinie
+text	play	html	430,503,568,522	15.0	4.32	inside	Ostatnie opinie
+text	play	html	441,538,492,557	15.0	12.96	inside	Natalia
+text	play	html	578,539,686,556	15.0	3.92	inside	4 tygodnie temu
+text	play	html	441,563,665,582	15.0	12.96	inside	Średnio, choć lokalizacja super.
+text	play	html	441,608,478,627	15.0	12.96	inside	Zuza
+text	play	html	564,609,672,626	15.0	3.92	inside	3 miesiące temu
+text	play	html	441,632,633,651	15.0	12.96	inside	Najlepsze w mieście, serio.
+text	play	html	441,677,489,696	15.0	12.96	inside	Bartek
+text	play	html	575,678,683,695	15.0	3.92	inside	3 miesiące temu
+text	play	html	441,702,665,721	15.0	12.96	inside	Średnio, choć lokalizacja super.
+text	play	html	463,616,817,633	15.0	8.98	inside	Przeciągnij kartę lub użyj strzałek ← →  ·  tapnij zdjęcie
+text	play	html	444,689,485,706	15.0	15.20	inside	Swipe
+text	play	html	563,689,600,706	15.0	7.11	inside	Mapa
+text	play	html	674,689,723,706	15.0	7.11	inside	Matche
+text	play	html	798,689,833,706	15.0	7.11	inside	Profil
+screen	play	drawn
+shot	play	prototypes/co-na-zab/evidence/play.png
+not_assessed	responds	no key reached the play scene: start --keys with what leaves the title
+overlap	play	Pizzeria Forno Verde	Piec na Rogu
+overlap	play	Pizzeria Forno Verde	Restauracja
+overlap	play	Pizzeria Forno Verde	· 2,6 km od centrum
+overlap	play	· 870 m od centrum	· 2,6 km od centrum
+overlap	play	kolejka ~26 min	kolejka ~13 min
+overlap	play	Google	szacunkowo
+overlap	play	4,5	3,8
+overlap	play	55 opinii	136 opinii
+overlap	play	5,0	4,0
+overlap	play	Igor	Natalia
+overlap	play	1 miesiąc temu	4 tygodnie temu
+overlap	play	Idealne miejsce, polecam każdemu głodnemu.	Średnio, choć lokalizacja super.
+overlap	play	3 miesiące temu	Przeciągnij kartę lub użyj strzałek ← →  ·  tapnij zdjęcie
+overlap	play	Najlepsze w mieście, serio.	Przeciągnij kartę lub użyj strzałek ← →  ·  tapnij zdjęcie
+overlap	play	Wojtek	Bartek
+overlap	play	Najlepsze w mieście, serio.	Średnio, choć lokalizacja super.
+overlap	play	Najlepsze w mieście, serio.	Swipe
+overlap	play	Najlepsze w mieście, serio.	Mapa
+overlap	play	Bartek	Swipe
