@@ -40,6 +40,7 @@ const { chromium } = require('playwright'); const fs = require('fs'), path = req
     });
     o.push('## Comebacks (when an error was only corrected or worked around)', '');
     Object.keys(RECUR).forEach(k => ['patch', 'guess'].forEach(kind => { o.push('**Case ' + k.slice(1) + ', ' + (kind === 'patch' ? 'corrected report' : 'workaround') + ':**'); RECUR[k][kind].forEach(l => o.push('- ' + name(l[0]) + ' [' + l[1] + ']: ' + l[2])); o.push(''); }));
+    o.push('## Gerald, step by step (by number of source fixes so far)', ''); Object.keys(GERALD).forEach(k => { o.push('**After fix ' + k + ':**'); GERALD[k].forEach(l => o.push('- ' + (l.who ? name(l.who) + ' [' + l.m + ']: ' : 'Narration: ') + l.s)); o.push(''); });
     o.push('## Endings', ''); Object.keys(ENDINGS).forEach(k => o.push('**' + ENDINGS[k].name + '**: ' + ENDINGS[k].text, ''));
     return o.join('\n');
   });

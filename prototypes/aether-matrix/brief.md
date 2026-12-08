@@ -11,7 +11,9 @@ After play: pour le style visuel, c'est très bleu bleu, possible de nuancer un 
 
 After play (2): "ok, après essai, le scenario et le dialogue sont assez étranges, l'humour fonctionne à peu près mais ça manque de logique et d'explications, il n'y a pas d'explications sur qui ont est ce qu'on fait la et dans l'ensemble c'est complexe à suivre. pour les exercices, pareils, gros manque de clarté je trouve, il faudrait peut etre revoir pour qu'ils soient bien plus sérieux er proche d'une strucutre réelle. On va enlever le terme data warden et remettre data manager, dont le but est d'aider les scientifiques qui créent des super héros et les erreurs entrainent des faux pouvoirs pourris comme mis en avant précédemment. Pour le style d'écriture, tu peux regarder comment j'écris pour t'en inspirer, évitons les phrases qui font trop ia notamment"
 
-**Pitch:** In a lab that manufactures superheroes, you are the new Data Manager at Aetheria Hero Lab. Scientists type each hero's specs into a form, a machine builds the powers from them, and every bad value that gets in comes out as a hero with a rotten power. You help the scientists by running data quality checks, finding where each error starts, and fixing it there. *(inferred (strong))*
+After play (3): direction narrative retravaillée avec une autre IA et validée: jeu = Aether Matrix, labo = Hero Lab. Moira = mentor compétente, chaleureuse, un peu désabusée, jamais sarcastique par défaut, qui laisse de plus en plus d'autonomie. Le robot s'appelle Sifflet (le nom de l'outil de data quality): compétent, enthousiaste, utile, drôle par sa logique. Gerald = une agrafeuse issue d'une expérience ratée; il s'éveille peu à peu à chaque correction à la source (bruit, tentative de parler, quelques mots, petites jambes), s'enfuit en criant "I'M ALIVE!" dans la bonne fin, dit "I'm..." puis se tait dans la fin intermédiaire, reste agrafeuse dans les mauvaises fins. Univers absurde, personnages sérieux; anglais britannique simple; ne pas mettre une blague dans chaque réplique. L'utilisateur laisse le ton du Directeur et d'Otis à ma main; l'écriture s'inspire de sa façon d'écrire (simple, directe).
+
+**Pitch:** In a lab that manufactures superheroes, you are the new Data Manager at Hero Lab. Scientists type each hero's specs into a form, a machine builds the powers from them, and every bad value that gets in comes out as a hero with a rotten power. You help the scientists by running data quality checks, finding where each error starts, and fixing it there. *(inferred (strong))*
 
 **Genre:** visual novel with an investigation board (a short scene, choices, 3+ endings).
 
@@ -29,7 +31,7 @@ After play (2): "ok, après essai, le scenario et le dialogue sont assez étrang
 - View: 2D · Camera: static (renderer: dom).
 
 ## First minute
-A monitoring bot (H.E.R.O.) welcomes the new Data Manager and the badge prints misspelled. The senior data manager, Moira, explains in plain words what the lab does, how a hero moves from entry form to registry to power engine to launch report, and what the four steps of the job are. Then the first alert goes off: Midas Jr. has turned the cafeteria into spaghetti. The board opens on the hero_specs dataset, the player runs a Completeness check on power_type, and 3 of 8 rows fail. The hook pays off when the blank is traced to the entry form, where the field is optional.
+Moira, the senior data manager, welcomes the new Data Manager, introduces Gerald the stapler, and explains in plain words what the lab does, how a hero moves from entry form to registry to power engine to launch report, and what the four steps of the job are. Sifflet, the data quality tool, introduces itself, then the first alert goes off: Midas Pastas Jr. has turned vehicle number 31 into spaghetti. The board opens on the hero_specs dataset, the player runs a Completeness check on power_type, and 3 of 8 rows fail. The hook pays off when the blank is traced to the entry form, where the field is optional.
 
 ## Challenge
 Four cases arrive on four days, one at a time (an empty required field, a duplicate ID, values that disagree with each other, a load of 4,000 rows instead of 40), each needing a different rule and a different column, and the launch clock keeps ticking. Correcting a report downstream feels fast and works for one scene, then the same error comes back, with the Director louder. A wrong call never ends the game: it sends you to a worse ending. What grows later: more checks, more feeds, more owners.
@@ -52,6 +54,7 @@ Four cases arrive on four days, one at a time (an empty required field, a duplic
 - [x] 3+ named endings, an end screen, play again from the first choice
 - [x] Save at every choice and from pause
 - [x] Launch deadline counter, spare time hours, and a count of monitors set up
+- [x] Gerald the stapler: drawn on a table next to Moira, changes with each source fix, and reacts differently in each ending
 
 ## Your systems
 - failing-rows investigation board · in the slice

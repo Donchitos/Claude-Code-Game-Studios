@@ -4,7 +4,7 @@
 kind: check-run/1
 engine: web
 browser: "HeadlessChrome/158.0.0.0"
-time: "2026-12-08 14:09:36"
+time: "2026-12-08 20:32:43"
 checks:
   - id: boots
     result: pass
@@ -70,12 +70,16 @@ brief_checklist:
     item: "3+ named endings, an end screen, play again from the first choice"
   - id: F7
     result: pass
-    evidence: "index.html:599"
+    evidence: "index.html:630"
     item: "Save at every choice and from pause"
   - id: F8
     result: pass
     evidence: "evidence/iteration-2-small.png"
     item: "Launch deadline counter, spare time hours, and a count of monitors set up"
+  - id: F9
+    result: pass
+    evidence: "evidence/iteration-3-gerald4.png"
+    item: "Gerald the stapler: drawn on a table next to Moira, changes with each source fix, and reacts differently in each ending"
   - id: S1
     result: pass
     evidence: "evidence/iteration-2-board1.png"
@@ -98,23 +102,19 @@ brief_checklist:
     item: "monitors: counted when a source fix adds one; they do not run as a system · thin stand-in"
   - id: M1
     result: pass
-    evidence: "index.html:355"
-    item: "A monitoring bot (H.E.R.O.) welcomes the new Data Manager and the badge prints misspelled."
+    evidence: "index.html:363"
+    item: "Moira, the senior data manager, welcomes the new Data Manager, introduces Gerald the stapler, and explains in plain words what the lab does, how a hero moves from entry form to registry to power engine to launch report, and what the four steps of the job are."
   - id: M2
     result: pass
     evidence: "evidence/iteration-2-steps.png"
-    item: "The senior data manager, Moira, explains in plain words what the lab does, how a hero moves from entry form to registry to power engine to launch report, and what the four steps of the job are."
+    item: "Sifflet, the data quality tool, introduces itself, then the first alert goes off: Midas Pastas Jr. has turned vehicle number 31 into spaghetti."
   - id: M3
     result: pass
-    evidence: "index.html:391"
-    item: "Then the first alert goes off: Midas Jr. has turned the cafeteria into spaghetti."
+    evidence: "index.html:401"
+    item: "The board opens on the hero_specs dataset, the player runs a Completeness check on power_type, and 3 of 8 rows fail."
   - id: M4
     result: pass
     evidence: "evidence/iteration-2-board1.png"
-    item: "The board opens on the hero_specs dataset, the player runs a Completeness check on power_type, and 3 of 8 rows fail."
-  - id: M5
-    result: pass
-    evidence: "evidence/iteration-2-trace1.png"
     item: "The hook pays off when the blank is traced to the entry form, where the field is optional."
   - id: C1
     result: pass
@@ -135,7 +135,7 @@ brief_checklist:
     item: "What grows later: more checks, more feeds, more owners."
 measures:
   - id: step-time
-    value: 1.200
+    value: 0.800
     unit: ms
     by: browser
-    detail: "mean 0.009 ms, slowest 1.200 ms, 406 steps"
+    detail: "mean 0.006 ms, slowest 0.800 ms, 406 steps"

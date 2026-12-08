@@ -175,7 +175,7 @@ function musicTick(dt) {
 // ---- Speakers, rules, case data ------------------------------------------------------
 const SPK = {
   W: { name: 'YOU, DATA MANAGER', col: C.white }, M: { name: 'MOIRA VAULT', col: C.violet }, B: { name: 'DIRECTOR BELLWEATHER', col: C.yellow },
-  O: { name: 'OTIS QUILL', col: C.green }, H: { name: 'H.E.R.O. (MONITORING BOT)', col: C.turq },
+  O: { name: 'OTIS QUILL', col: C.green }, H: { name: 'SIFFLET', col: C.turq },
 };
 // The data quality rules the player can run. Four are open from the start, four unlock later.
 const RIT = [
@@ -197,19 +197,19 @@ const CASES = {
   c1: {
     title: 'THE SPAGHETTI INCIDENT', dataset: 'hero_specs',
     cols: [['hero_id', 100], ['hero_name', 200], ['power_type', 180], ['power_level', 130], ['activated', 160]],
-    rows: [['H-0031', 'Midas Jr.', '', '9', '2031-04-07'], ['H-0032', 'Blaze Betty', 'fire', '7', '2031-04-07'], ['H-0033', 'Gus the Gust', 'wind', '6', '2031-04-08'], ['H-0034', 'Dr. Doormat', '', '5', '2031-04-08'],
+    rows: [['H-0031', 'Midas Pastas Jr.', '', '9', '2031-04-07'], ['H-0032', 'Blaze Betty', 'fire', '7', '2031-04-07'], ['H-0033', 'Gus the Gust', 'wind', '6', '2031-04-08'], ['H-0034', 'Dr. Doormat', '', '5', '2031-04-08'],
       ['H-0035', 'Prof. Pulse', 'electric', '8', '2031-04-09'], ['H-0036', 'Lady Lumen', 'light', '7', '2031-04-09'], ['H-0037', 'Brick Norris', '', '6', '2031-04-10'], ['H-0038', 'Tidy Tina', 'magnet', '4', '2031-04-10']],
     checks: [{ id: 'i1', rule: 'compl', cols: [2], req: true, cond: 'power_type is not empty', fail: [0, 3, 6],
-      extra: '3 heroes have no power_type: Midas Jr., Dr. Doormat and Brick Norris.',
-      notes: { 0: 'Midas Jr. | power_type is NULL. The power engine will fill the gap with its default value: "noodle".', 3: 'Dr. Doormat | power_type is NULL. He opens doors. Nobody wrote down how.', 6: 'Brick Norris | power_type is NULL. He hits things. The things are now slightly linguine.' } }],
+      extra: '3 heroes have no power_type: Midas Pastas Jr., Dr. Doormat and Brick Norris.',
+      notes: { 0: 'Midas Pastas Jr. | power_type is NULL. The power engine will fill the gap with its default value: "noodle".', 3: 'Dr. Doormat | power_type is NULL. He opens doors. Nobody wrote down how.', 6: 'Brick Norris | power_type is NULL. He hits things. The things are now slightly linguine.' } }],
     hint: 'Some cells are empty. Which rule checks that required fields are filled in?',
     root: 0,
     why: 'Root cause: power_type is optional on the entry form, so blanks get in.',
     nodes: [
-      ['bad', 'The form lets scientists leave power_type empty, because it is an optional field. Midas Jr. was submitted on a Friday at 4:55 pm with that field blank.'],
+      ['bad', 'The form lets scientists leave power_type empty, because it is an optional field. Midas Pastas Jr. was submitted on a Friday at 4:55 pm with that field blank.'],
       ['bad', 'The registry received power_type = NULL and stored it as it came. It has no rule to refuse an empty value.'],
       ['bad', 'The power engine found an empty power_type and used its default value: "noodle".'],
-      ['bad', 'Report: Midas Jr. | power: noodle | status: READY. The report matches the data. The data is wrong.'],
+      ['bad', 'Report: Midas Pastas Jr. | power: noodle | status: READY. The report matches the data. The data is wrong.'],
     ],
     log: { issue: 'power_type empty on 3 heroes', cause: 'Optional field on the form' },
   },
@@ -280,19 +280,26 @@ const CASES = {
   },
 };
 const HERO = {
-  midas: { name: 'MIDAS JR.', brochure: 'GOLDEN TOUCH', actual: 'SPAGHETTI TOUCH', good: 'real gold', bad: 'spaghetti touch' },
+  midas: { name: 'MIDAS PASTAS JR.', brochure: 'GOLDEN TOUCH', actual: 'SPAGHETTI TOUCH', good: 'real gold', bad: 'spaghetti touch' },
   earwig: { name: 'CAPTAIN EARWIG', brochure: 'SUPER-HEARING (everything)', actual: 'SUPER-HEARING (toast)', good: 'hears all', bad: 'hears toast' },
   sam: { name: 'SUNNY SAM', brochure: 'INVINCIBLE IN SUNLIGHT', actual: 'INVINCIBLE AT UV 4.2 EXACTLY', good: 'sun-proof', bad: 'UV 4.2 only' },
   dana: { name: 'DOWNDRAFT DANA', brochure: 'FLIGHT, ANY DIRECTION', actual: 'FLIGHT, DOWN ONLY', good: 'flies anywhere', bad: 'flies down' },
 };
+// Gerald wakes up a little with every fix at the source (by number of source fixes so far).
+const GERALD = {
+  1: [{ s: `Gerald makes a small noise. It sounds like "i...".` }, { who: 'M', m: 'think', s: `Did you hear that? ...Gerald?` }],
+  2: [{ s: `Gerald's stapling arm twitches. He seems to be trying to say something.` }, { who: 'M', m: 'think', s: `Gerald, are you trying to tell me something?` }],
+  3: [{ s: `Gerald says a few words. "Th... thank... you." Moira puts her coffee down.` }, { who: 'M', m: 'shock', s: `Thirty-one years, and he's never said a word.` }],
+  4: [{ s: `Tiny metal legs unfold from under Gerald. He doesn't seem to know what to do with them.` }, { who: 'M', m: 'shock', s: `Right. I'm going to sit down.` }],
+};
 // What comes back the next morning when the origin was not fixed.
 const RECUR = {
-  c1: { patch: [['H', 'happy', `ALERT. Midas Sr., cousin of Midas Jr., touched the lobby. The lobby is spaghetti.`], ['M', 'sad', `Same empty field, same form, same spaghetti. We corrected the report, and the form kept sending blanks.`]],
-    guess: [['H', 'happy', `Good news. The engine is sure every hero has the power gold. Dr. Doormat turned the front door into solid gold. It weighs eleven tonnes.`], ['M', 'think', `Completeness now shows zero empty fields, because the engine fills them in before the check runs. The problem is still there. It's just hidden.`]] },
+  c1: { patch: [['H', 'happy', `ALERT. Midas Pastas Sr., cousin of Midas Pastas Jr., has touched the lobby. The lobby is spaghetti. I've informed the insurer. They were expecting me.`], ['M', 'sad', `Same empty field, same form, same spaghetti. We corrected the report, and the form kept sending blanks.`]],
+    guess: [['H', 'happy', `Update: the engine is now sure every hero has the power gold. Dr. Doormat has turned the front door into solid gold. It weighs eleven tonnes.`], ['M', 'think', `Completeness now shows zero empty fields, because the engine fills them in before the check runs. The problem is still there. It's just hidden.`]] },
   c2: { patch: [['H', 'happy', `ALERT. A toaster joined the hero registry again. It calls itself Toasterman.`], ['M', 'sad', `The filter hid it in one report. Every other report that uses hero_id H-0042 still gets both records.`]],
-    guess: [['H', 'happy', `Update: the engine keeps the first record for each ID. This morning that was the vending machine. Earwig has been replaced by snacks.`], ['M', 'think', `A rule like that is a coin toss. Today the coin picked a vending machine.`]] },
+    guess: [['H', 'happy', `The engine keeps the first record for each ID. This morning that was the vending machine. Earwig has been replaced by snacks.`], ['M', 'think', `A rule like that is a coin toss. Today the coin picked a vending machine.`]] },
   c3: { patch: [['H', 'happy', `ALERT. Solid Sal is invincible from UV 6.0 to UV 6.0. Priya Premiere was activated before the universe existed.`], ['M', 'sad', `We fixed two rows. The form made six new ones.`]],
-    guess: [['H', 'happy', `Date swap done. 14 dates swapped. 12 of them were correct before.`], ['M', 'think', `The rule swaps dates it shouldn't. It's just as confident when it's wrong, and that's the danger.`]] },
+    guess: [['H', 'happy', `Date swap done. 14 dates swapped. 12 of them were correct before. I did say.`], ['M', 'think', `The rule swaps dates it shouldn't. It's just as confident when it's wrong, and that's the danger.`]] },
 };
 
 // ---- Scenes + state ---------------------------------------------------------------------
@@ -301,7 +308,7 @@ const SAVE_KEY = 'aether_matrix_save_v1', END_KEY = 'aether_matrix_endings_v1';
 function loadEndings() { try { return JSON.parse(localStorage.getItem(END_KEY) || '[]'); } catch (e) { return []; } }
 function hasSave() { try { return !!localStorage.getItem(SAVE_KEY); } catch (e) { return false; } }
 function freshState() {
-  return { t: 0, score: 0, gained: '', pc: 0, mode: 'wait', bg: 'lobby', music: 'calm', stage: { W: 1, C: null, H: 1 }, moods: {}, card: null, cardHi: null, monitors: 0,
+  return { t: 0, score: 0, gained: '', pc: 0, mode: 'wait', bg: 'lobby', music: 'calm', stage: { W: 1, C: null, H: 0 }, moods: {}, card: null, cardHi: null, monitors: 0, gLegs: false, gGone: false,
     line: null, ch: null, board: null, trace: null, casc: null, dash: null, tcard: null, inject: [], log: [], logOpen: false, speed: 1,
     dayName: 'MONDAY', daysLeft: 4, slack: tune.slack_start, fire: tune.fire_start, cases: {}, fixes: 0, recur: 0, hidden: 0, misses: 0,
     otisHelps: false, correct: 0, convinced: false, ending: '', goalReached: false, flash: null, toast: null };
@@ -347,30 +354,29 @@ const caseChoice = (c, q, a, b, d, order) => {
   return ch(q, order.split('').map(k => by[k]));
 };
 const SCRIPT = [
-  st({ W: 1, C: null, H: 1 }), bg('lobby'), music('calm'),
-  nar(`Aetheria Hero Lab. Scientists design superheroes here. They type each hero's specs into a form, and a machine builds the powers from those specs.`),
-  nar(`If a spec is wrong, the power comes out wrong. A hero who should turn things into gold turns them into spaghetti.`),
-  say('H', 'happy', `Hi! I'm H.E.R.O., the Hero Error Reporting Officer. I'm a monitoring bot. I watch the lab's data and I shout when something looks off.`),
-  say('H', 'happy', `You must be the new Data Manager. Your badge is printing.`),
-  nar(`The badge comes out. It says DATA MANGER.`),
-  say('H', 'neutral', `I'll ask the printer to fix it. It will say yes and do nothing. We get a lot of that here.`),
+  st({ W: 1, C: null, H: 0 }), bg('lobby'), music('calm'),
+  nar(`Welcome to Hero Lab, where scientists design the superheroes of tomorrow.`),
+  nar(`Here, data is essential. It defines every hero's specs, abilities and even appearance. All of it goes into powerful machines that bring the heroes to life.`),
+  nar(`But what happens when the data is wrong? A hero who was supposed to turn everything into gold might turn everything into spaghetti instead. Golden spaghetti, admittedly. That's still not the plan.`),
   L('first_choice'),
   st({ C: 'M' }),
-  say('M', 'happy', `Welcome! The last Data Manager lasted nine days.`),
-  say('M', 'neutral', `I'm Moira Vault, I've been a senior data manager for 31 years! Oh and this is Gerald.`),
+  say('M', 'happy', `Oh, welcome! You must be our new Data Manager. Lovely to meet you.`),
+  say('M', 'neutral', `I do hope you stay a bit longer than the last one. Nine days. Poor thing.`),
+  say('M', 'happy', `I'm Moira Vault. I've been here for 31 years, so don't worry, I'll help you find your feet. Oh, and this is Gerald.`),
   nar(`She holds up a stapler. Gerald looks like a stapler.`),
+  say('M', 'neutral', `He was meant to be an invincible metal machine. Then there was a mistake in the data. I kept him.`),
   ch(`Moira is waiting for your first question.`, [
     { s: `"What exactly is my job?"`, go: 'q1' }, { s: `"What happens when the data is wrong?"`, go: 'q2' }, { s: `"Is Gerald okay?"`, go: 'q3' }]),
   L('q1'), say('W', 'think', `What exactly is my job?`),
   say('M', 'neutral', `Making sure the data is right before anyone builds a hero from it. I'll show you how that works.`), go('explain'),
   L('q2'), say('W', 'shock', `What happens when the data is wrong?`),
   say('M', 'neutral', `You get this.`), card('hero:midas'),
-  say('M', 'sad', `Midas Jr. should turn things into gold. His spec sheet had an empty field, so he turns things into spaghetti. We'll come back to him.`), card(null), go('explain'),
+  say('M', 'sad', `Midas Pastas Jr. should turn things into gold. His spec sheet had an empty field, so he turns things into spaghetti. We'll come back to him.`), card(null), go('explain'),
   L('q3'), say('W', 'think', `Is Gerald okay?`),
-  say('M', 'smug', `He's fine. Rough quarter. Back to your job.`), go('explain'),
+  say('M', 'smug', `He's fine. He's never complained. Right, let me show you around.`), go('explain'),
   L('explain'),
   card('pipeline', 0),
-  say('M', 'neutral', `Here is how a hero gets made. First, the scientists type the specs into the entry form.`),
+  say('M', 'neutral', `Here's how a hero gets made. First, the scientists type the specs into the entry form.`),
   card('pipeline', 1),
   say('M', 'neutral', `The form saves the records in the hero registry. That's our database.`),
   card('pipeline', 2),
@@ -378,103 +384,109 @@ const SCRIPT = [
   card('pipeline', 3),
   say('M', 'neutral', `Then the launch report lists every hero for the launch. That's Friday, in front of two thousand people.`),
   card('pipeline', null),
-  say('M', 'think', `Each step trusts the one before it. If the form lets an empty field through, the registry stores it, the engine invents a value, and the report shows it like it's normal.`),
+  say('M', 'think', `Every step trusts the one before it. If the form lets an empty field through, the registry stores it, the engine invents a value, and the report shows it like it's normal.`),
   say('M', 'neutral', `Your job is to catch that early. You check the data, find where the error starts, and fix it there. Fixing it further down doesn't work. I'll show you.`),
   card('steps'),
   say('M', 'neutral', `Four steps, every time. Run a check. Review the rows that fail. Find the origin. Fix it there.`),
   say('M', 'neutral', `When you fix something at the source, you can also set up a monitor. A monitor is a check that runs on its own every night and tells us if the data breaks again.`),
+  st({ H: 1 }),
+  say('H', 'happy', `That's where I come in! I'm Sifflet, the lab's data quality tool. I watch the data around the clock. When something looks wrong, I whistle.`),
+  say('H', 'neutral', `I can also run your checks. You pick the rule and the column. I do the counting.`),
   card('rules'),
-  say('M', 'neutral', `For the checks you start with four rules: completeness, uniqueness, consistency and volume. More unlock later.`),
+  say('M', 'neutral', `You start with four rules: completeness, uniqueness, consistency and volume. More unlock later.`),
   card(null),
-  say('M', 'neutral', s => `Two limits. You have ${tune.slack_start} hours of spare time this week, and every wrong check or rework uses some. And launch is Friday. We have four days and forty heroes.`),
-  // ---------------- case 1 (Monday)
-  st({ H: 1 }), music('tense'), snd('alert'),
-  say('H', 'shock', `ALERT. Hero Midas Jr. touched the cafeteria. The cafeteria is now spaghetti.`),
-  say('M', 'shock', `Oh no. I had a lunch booked.`),
+  say('M', 'neutral', s => `Two limits. You have ${tune.slack_start} hours of spare time this week, and every wrong check or rework uses some. And launch is Friday. Four days, forty heroes.`),
+  // ---------------- case 1 (Monday): guided
+  music('tense'), snd('alert'),
+  say('H', 'shock', `ALERT. Midas Pastas Jr. has turned vehicle number 31 into spaghetti.`),
+  say('H', 'neutral', `The owner has been notified and advised to contact their insurer. There is no category for pasta-related damage on the insurance form, so I've asked for one to be added.`),
+  say('M', 'neutral', `Thank you, Sifflet. Could someone stop him touching anything else? Cars, doors, sandwiches.`),
   card('hero:midas'),
-  say('M', 'neutral', `He should turn things into gold. Something in his data is wrong. We start from the symptom and work back.`),
+  say('M', 'neutral', `He should turn things into gold. So somewhere, his data is wrong. We start from what we can see and work back.`),
   card(null),
-  say('M', 'neutral', `Open the check board for the hero_specs dataset. Pick a rule, pick a column, run it. For required fields the rule is Completeness.`),
+  say('M', 'neutral', `Open the check board for the hero_specs dataset. Pick a rule, pick a column, and Sifflet runs it. For required fields, the rule is Completeness. Try that first.`),
   board('c1'),
-  say('M', 'think', `There it is. Three heroes have no power_type. That's where the report goes wrong, but it's only where we see it. Let's trace it back.`),
+  say('M', 'happy', `There it is. Three heroes have no power_type. That's where the report goes wrong, but it's only where we see it. Let's trace it back.`),
   trace('c1'),
-  say('M', 'neutral', `So the form allows blanks. Now you have three ways to deal with it.`),
+  say('M', 'neutral', `So the form allows blanks. You have three ways to deal with that.`),
   caseChoice('c1', `The origin is the entry form, where power_type is optional. What do you do?`,
     `Correct the three rows in the launch report. Quick, done by lunch.`,
     `Add a rule in the power engine: if power_type is empty, use "gold".`,
     `Make power_type required on the entry form, correct the three records with their authors, and add a Completeness monitor.`, 'pgs'),
   L('c1_patch'), casc('c1'),
-  say('M', 'neutral', `The report says gold. The data still says NULL. The next time the form sends a blank, the engine makes noodles again.`),
-  say('H', 'happy', `Report quality: 100%. Hero quality: unknown.`), go('c1_end'),
+  say('M', 'neutral', `The report says gold. The data still says NULL. Next time the form sends a blank, the engine makes noodles again.`),
+  say('H', 'neutral', `Report quality: 100%. Hero quality: unknown. I'd rather not guess.`), go('c1_end'),
   L('c1_guess'), casc('c1'),
-  say('H', 'happy', `The engine now writes "gold" whenever power_type is empty. Confidence: very high. Evidence: none.`),
-  say('M', 'think', `Run Completeness again.`),
-  nar(`You do. Zero empty fields. The blanks are still in the form. The engine just fills them in before the check sees them. That includes Dr. Doormat, who opens doors.`),
-  say('M', 'think', `A workaround hides the problem from the check that would have caught it. The data is still wrong. You just can't see it anymore.`), go('c1_end'),
+  say('H', 'happy', `The engine now writes "gold" whenever power_type is empty. That's quite clever, actually.`),
+  say('M', 'think', `Run Completeness again, Sifflet.`),
+  say('H', 'neutral', `Zero empty fields. Although I should say, the blanks are still in the form. The engine fills them in before I look.`),
+  say('M', 'think', `That's the problem with workarounds. The data is still wrong. You just can't see it anymore. Not even Sifflet.`), go('c1_end'),
   L('c1_source'), casc('c1'),
   say('M', 'happy', `Required field, a dropdown, and a Completeness monitor on hero_specs. The three authors got a call to fill in their heroes. One of them cried. The good kind.`),
-  say('H', 'happy', `Midas Jr. has been reprinted. Real gold now. Please don't tell him what gold costs.`),
-  say('M', 'happy', `Now an empty field can't get past the form. Everything after it gets cleaner for free.`), go('c1_end'),
+  say('H', 'happy', `Midas Pastas Jr. has been reprinted. Real gold this time. I've told the insurer.`),
+  say('M', 'happy', `Now an empty field can't get past the form. Everything after it gets cleaner for free.`),
+  { t: 'gerald', c: 'c1' }, go('c1_end'),
   L('c1_end'),
-  nar(`Day one is over. The cafeteria is still spaghetti. The cleaners have made a statement.`),
-  // ---------------- case 2 (Tuesday)
+  nar(`Day one is over. Vehicle number 31 is still spaghetti. The insurer has asked for a photo.`),
+  // ---------------- case 2 (Tuesday): less help
   day('TUESDAY', 3, 'Three days to launch'), bg('lab'), st({ C: 'M' }), music('calm'),
   recur('c1'),
-  say('H', 'happy', `Good morning! Today's forecast: partly cloudy, with a chance of Captain Earwig.`),
+  say('H', 'happy', `Good morning! Overnight I flagged one record for review. And Captain Earwig has been in the kitchen since three.`),
   music('tense'), snd('alert'),
-  say('H', 'shock', `ALERT. Captain Earwig has super-hearing, but he only hears toast. He has been standing in the kitchen for six hours.`),
-  say('M', 'shock', `Six hours. Nobody should listen to toast for six hours.`),
+  say('H', 'shock', `ALERT. Captain Earwig has super-hearing, but he can only hear toast. He has been standing by the toaster for six hours. I've booked him a day off.`),
+  say('M', 'neutral', `Six hours. I do hope it was good toast.`),
   card('hero:earwig'),
-  say('M', 'think', `No empty fields this time, I already looked. We need the registry now, dataset hero_registry. Look at the IDs.`),
+  say('M', 'think', `No empty fields this time, I already checked. Have a look at the hero_registry. Start with the IDs.`),
   card(null), board('c2'),
   say('M', 'think', `Two different records share one ID. A hero and a toaster. The report shows the result, but the error starts earlier. Trace it.`),
   trace('c2'),
-  say('M', 'neutral', `So the form was fine. The problem is in how the registry hands out IDs. How do you fix it?`),
+  say('M', 'neutral', `So the form was fine. The problem is in how the registry hands out IDs. How do you want to fix it?`),
   caseChoice('c2', `Heroes and facility assets share one ID counter, so a hero and a toaster got the same ID. What do you do?`,
     `Hide the toaster in the launch report with a filter.`,
     `Add a rule in the power engine: when two records share an ID, keep the first one.`,
     `Give heroes and facility assets separate ID prefixes, make the registry refuse duplicate IDs, and add a Uniqueness monitor.`, 'spg'),
   L('c2_patch'), casc('c2'),
-  say('H', 'happy', `Launch report: toaster not found. Toaster: found, in the kitchen, being heroic.`),
-  say('M', 'think', `The filter hides the toaster in one report. The registry still thinks it's Captain Earwig. The next report will show it again.`), go('c2_end'),
+  say('H', 'neutral', `Launch report: toaster not found. The toaster is fine, by the way. It's in the kitchen. It seems very happy.`),
+  say('M', 'think', `The filter hides it in one report. The registry still thinks it's Captain Earwig. The next report will show it again.`), go('c2_end'),
   L('c2_guess'), casc('c2'),
-  say('H', 'happy', `The engine keeps the first record it sees. This morning that was the toaster. Captain Earwig is now an appliance with excellent hearing.`),
-  say('M', 'sad', `We guessed. The coin disagreed.`), go('c2_end'),
+  say('H', 'neutral', `The engine keeps the first record it sees. This morning that was the toaster. Captain Earwig is now an appliance with excellent hearing.`),
+  say('M', 'sad', `It's a coin toss. Today the coin picked the toaster.`), go('c2_end'),
   L('c2_source'), casc('c2'),
-  say('M', 'happy', `Separate prefixes, and the registry now says no to a duplicate ID. A Uniqueness monitor will tell us if one ever gets through.`),
-  say('H', 'happy', `The toaster has a new ID: F-0042. It asked for a cape. Request denied.`), go('c2_end'),
+  say('M', 'happy', `Separate prefixes, and the registry now refuses a duplicate ID. A Uniqueness monitor will tell us if one ever gets through.`),
+  say('H', 'happy', `The toaster has a new ID: F-0042. It asked for a cape. Request denied.`),
+  { t: 'gerald', c: 'c2' }, go('c2_end'),
   L('c2_end'),
   // Otis
   bg('archive'), st({ C: 'O' }), music('sad'),
   nar(`On the way to lunch you meet a man surrounded by clipboards.`),
-  say('O', 'sad', `Hi. Otis Quill, data manager for Facilities. I look after the list of lab equipment. Toasters, vending machines, that kind of thing.`),
-  say('O', 'sad', `Moira says my asset list shares ID numbers with the hero registry. Sorry about the toaster. She also says I need a unique key. What is that?`),
+  say('O', 'sad', `Oh, hello. Otis Quill. I'm the data manager for Facilities. I look after the equipment list. Toasters, vending machines, that sort of thing.`),
+  say('O', 'sad', `Moira says my asset list shares ID numbers with the hero registry. I'm sorry about the toaster. She also says I need a unique key. I'm not sure I know what that is.`),
   ch(`How do you explain a unique key to Otis?`, [
-    { s: `"It's a primary key. You know. Primary."`, go: 'o1' },
+    { s: `"It's a column in your spreadsheet that identifies things."`, go: 'o1' },
     { s: `"Every record gets one ID, and no two records share it. Like an employee number."`, go: 'o2', fx: s => { s.otisHelps = true; s.slack += tune.otis_bonus; } },
     { s: `"Just run the Uniqueness check. It tells you."`, go: 'o3' }]),
-  L('o1'), say('W', 'think', `It's a primary key. You know. Primary.`), say('O', 'shock', `I don't know. I'm going to need a bigger clipboard.`), go('o_end'),
+  L('o1'), say('W', 'think', `It's a column in your spreadsheet that identifies things.`), say('O', 'think', `Right. I think. I have several of those. I'll need a bigger clipboard.`), go('o_end'),
   L('o2'), say('W', 'happy', `Every record gets one ID, and no two records share it. Like an employee number.`),
-  say('O', 'happy', `One record, one ID. Okay. I can do that. I'll watch the entry forms for you, and I'll write down what I find.`), go('o_end'),
-  L('o3'), say('W', 'neutral', `Just run the Uniqueness check. It tells you.`), say('O', 'neutral', `Okay. I'll run it. I won't understand the result, but I'll run it.`), go('o_end'),
+  say('O', 'happy', `One record, one ID. Yes, I can do that. I'll keep an eye on the entry forms for you, and write down anything odd.`), go('o_end'),
+  L('o3'), say('W', 'neutral', `Just run the Uniqueness check. It tells you.`), say('O', 'neutral', `Right. I'll run it. I won't fully understand the result, but I'll run it.`), go('o_end'),
   L('o_end'),
-  // ---------------- case 3 (Wednesday)
+  // ---------------- case 3 (Wednesday): you lead
   day('WEDNESDAY', 2, 'Two days to launch'), bg('lab'), st({ C: 'M' }), music('calm'),
   recur('c2'),
   music('tense'), snd('alert'),
-  say('H', 'shock', `ALERT. Sunny Sam is invincible at a UV index of exactly 4.2. It's 4.19 outside. Sam is being defeated by a pigeon.`),
-  say('M', 'shock', `A pigeon?`), say('H', 'happy', `A gentle one.`),
-  say('H', 'neutral', `Also, Downdraft Dana can fly, but only down. Her powers were activated two days before she was born. Medical staff are unsure how.`),
+  say('H', 'shock', `ALERT. Sunny Sam is invincible at a UV index of exactly 4.2. The current index is 4.19. He was defeated by a pigeon at 09:12.`),
+  say('M', 'shock', `A pigeon?`), say('H', 'neutral', `A gentle one. There is a second record. Downdraft Dana can fly, but only down. Her powers were activated two days before she was born. I've flagged both.`),
   card('hero:sam+dana'),
-  say('M', 'think', `Nothing is empty and nothing is duplicated. Each value looks fine alone. Side by side they don't. There may be more than one problem, so keep checking until the board shows them all.`),
+  say('M', 'think', `Nothing is empty and nothing is duplicated. Each value looks fine alone. Together, they don't. There may be more than one problem, so keep checking until the board shows them all.`),
+  say('M', 'neutral', `You lead on this one. I'll stay out of the way unless you ask.`),
   { t: 'if', c: s => s.otisHelps, go: 'c3_otis' }, go('c3_go'),
   L('c3_otis'), st({ C: 'M', H: 1 }),
-  say('H', 'happy', `Message from Otis: "UV should go from 0 to 11, and uv_min has to be lower than uv_max. Nobody gets activated before they're born. Also, are you eating?"`),
+  say('H', 'happy', `A note from Otis, by email: "UV should go from 0 to 11, and uv_min has to be lower than uv_max. Nobody gets activated before they're born. Also, have you eaten?"`),
   L('c3_go'),
   card(null), board('c3'),
-  say('M', 'think', `Two broken records, two different rules broken. Both come from the same place. Trace it.`),
+  say('M', 'neutral', `Two broken records, two different rules broken. Both come from the same place. Trace it.`),
   trace('c3'),
-  say('M', 'neutral', `The form accepts anything. Pick your fix.`),
+  say('M', 'neutral', `The form accepts anything. Your call.`),
   caseChoice('c3', `The entry form has no limits on UV values and no check on dates. What do you do?`,
     `Correct the two records by hand: Sam gets 0 to 11, Dana gets a valid birth date.`,
     `Add a rule in the power engine: if activated is before born, swap the two dates.`,
@@ -482,25 +494,24 @@ const SCRIPT = [
   L('c3_patch'), casc('c3'),
   say('M', 'sad', `You fixed two heroes. The form fixed none. It will send us another Sam by Thursday.`), go('c3_end'),
   L('c3_guess'), casc('c3'),
-  say('H', 'happy', `Date swap done. 14 dates swapped. 12 of them were correct before.`),
+  say('H', 'neutral', `Date swap complete. 14 dates swapped. 12 were correct before. I did mention it.`),
   say('M', 'think', `That's a guess. It looks clever until it meets the heroes it was right about.`), go('c3_end'),
   L('c3_source'), casc('c3'),
   say('M', 'happy', `Min, max, limits and a calendar. The form now says no before the registry has to say yes.`),
-  say('H', 'happy', `Sunny Sam is now invincible from UV 3 to 11, which is most of the sun. He asked to be called Mostly-Sunny Sam.`), go('c3_end'),
+  say('H', 'happy', `Sunny Sam is now invincible from UV 3 to 11, which is most of the sun. He'd like to be called Mostly-Sunny Sam.`),
+  { t: 'gerald', c: 'c3' }, go('c3_end'),
   L('c3_end'),
-  // ---------------- case 4 (Thursday)
+  // ---------------- case 4 (Thursday): on your own
   day('THURSDAY', 1, 'Launch eve'), bg('launch'), st({ C: 'M' }), music('calm'),
   recur('c3'),
   nar(`Thursday night. Tomorrow forty new heroes walk onto a stage in front of two thousand people and one reviewer named Phil.`),
   music('tense'),
-  say('H', 'happy', `Pre-launch bulletin! Tonight's import finished successfully!`),
-  say('M', 'think', `Successfully. How many heroes did it load?`),
-  say('H', 'happy', `Four thousand!`),
+  say('H', 'happy', `Pre-launch bulletin. Tonight's import finished successfully. It loaded 4,000 records.`),
   say('M', 'angry', `We make forty heroes.`),
-  say('H', 'happy', `Phil will be thrilled.`),
-  say('M', 'think', `Before anyone panics: which rule tells us if the right number of rows arrived?`),
+  say('H', 'neutral', `Yes. That's why I whistled.`),
+  say('M', 'neutral', `Right. This one's yours. I'll be next door if you need me. Gerald stays with you.`),
   board('c4'),
-  say('M', 'think', `The import ran twice and picked up the cafeteria menu. We see it in the report, but it starts in the registry load. Trace it.`),
+  say('M', 'think', `Which rule tells you if the right number of rows arrived? Take your time. Actually, don't. It's Thursday.`),
   trace('c4'),
   say('M', 'neutral', `Launch is in the morning. What do you do?`),
   caseChoice('c4', `The nightly import ran twice and loaded the cafeteria feed. Launch is tomorrow morning. What do you do?`,
@@ -511,56 +522,75 @@ const SCRIPT = [
   nar(`You delete 3,960 sandwiches by hand. It takes all night. One of them waves goodbye.`),
   say('M', 'sad', `Nothing stops the import from running twice next week. You cleaned one night. The job is still broken.`), go('c4_end'),
   L('c4_guess'), casc('c4'),
-  say('H', 'happy', `The engine now prints the first 40 rows. That's four heroes and thirty-six sandwiches.`),
+  say('H', 'neutral', `The engine now prints the first 40 rows. That's four heroes and thirty-six sandwiches.`),
   say('M', 'shock', `Phil is going to love the sandwiches.`), go('c4_end'),
   L('c4_source'), casc('c4'),
   say('M', 'happy', `One job, one run, and a Volume monitor that alerts us when the count looks silly. It never sleeps and never asks for the Wi-Fi password.`),
-  say('H', 'happy', `Monitor installed. I'm very proud of it. It looks small and alert.`), go('c4_end'),
+  say('H', 'happy', `Monitor installed. I'll keep an eye on it. I'll keep an eye on everything.`),
+  { t: 'gerald', c: 'c4' }, go('c4_end'),
   L('c4_end'),
   // ---------------- the Director (Friday)
   day('FRIDAY', 0, 'Launch day'), bg('office'), st({ C: 'B', H: 0 }), music('calm'),
   nar(`Director Bellweather's office. The chair is too big for the room and the plant is too small for the chair.`),
-  say('B', 'angry', `So you're the new Data Manager. I hear you've been stopping things all week.`),
-  say('B', 'neutral', `I'm the Director, and I own this data. That makes the budget mine. You have one minute to tell me what I'm paying for. You already used six seconds looking at my plant.`),
+  say('B', 'neutral', `Data Manager. Sit down. I'm told you've been busy.`),
+  say('B', 'neutral', `I own this data, and I sign off the budget. All week I've been hearing the word "monitor". You have one minute. Start with what you found.`),
   { t: 'dash' },
-  say('B', 'shock', `That's a lot of rows. I'll ask three questions.`),
-  ch(`"Fixing the source takes days. Correcting a report takes minutes. Why would I pay for days?"`, [
+  say('B', 'think', `Right. I have three questions.`),
+  ch(`"Fixing the source takes days. Correcting a report takes an afternoon. Why would I pay for days?"`, [
     { s: `"Our upstream lineage lacks governance semantics, Director."`, go: 'b1a' },
     { s: s => s.recur ? `"Corrections came back ${s.recur} time${s.recur > 1 ? 's' : ''} and cost ${s.recur * tune.recur_cost} hours this week. A source fix is paid for once."` : `"We fixed the problems once and none came back. That's the saving."`, go: 'b1b', ok: true },
-    { s: `"Because I'm the Data Manager and I said so."`, go: 'b1c' }]),
+    { s: `"Because it's my job, and I know what's right."`, go: 'b1c' }]),
   L('b1a'), say('W', 'smug', `Our upstream lineage lacks governance semantics, Director.`), say('B', 'blank', `I stopped listening at "upstream".`), go('b2'),
   L('b1b'), say('W', 'smug', s => s.recur ? `A correction fixes one report, and then the error comes back. That cost us ${s.recur * tune.recur_cost} hours this week. A source fix is paid for once.` : `We fixed each problem at its source and none of them came back. That's the saving.`),
-  say('B', 'think', `Hours are my favourite currency. Go on.`), go('b2'),
-  L('b1c'), say('W', 'angry', `Because I'm the Data Manager and I said so.`), say('B', 'smug', `You have a nice voice. The budget doesn't have ears.`), go('b2'),
+  say('B', 'think', `Hours I understand. Go on.`), go('b2'),
+  L('b1c'), say('W', 'angry', `Because it's my job, and I know what's right.`), say('B', 'neutral', `That's not a number. I need numbers.`), go('b2'),
   L('b2'),
   say('B', 'neutral', `Second question. The dashboard is green. Green means fine. Why would I pay for monitors?`),
   ch(`The Director leans back. The chair does not.`, [
     { s: `"Monitors are good vibes on a schedule."`, go: 'b2a' },
-    { s: `"You don't. Close your eyes. It'll be fine."`, go: 'b2b' },
+    { s: `"You don't. Nothing has gone wrong yet."`, go: 'b2b' },
     { s: `"Green only means the report ran. A monitor checks the data itself, before the report repeats it."`, go: 'b2c', ok: true }]),
   L('b2a'), say('W', 'happy', `Monitors are good vibes on a schedule.`), say('B', 'sad', `My vibes are already over budget.`), go('b3'),
-  L('b2b'), say('W', 'smug', `You don't. Close your eyes. It'll be fine.`), say('B', 'angry', `I close my eyes in meetings. It has not been fine.`), go('b3'),
+  L('b2b'), say('W', 'smug', `You don't. Nothing has gone wrong yet.`), say('B', 'angry', `Yet. That's your argument? Yet?`), go('b3'),
   L('b2c'), say('W', 'think', `Green only means the report ran. A monitor checks the data itself, before the report repeats it.`),
   say('B', 'shock', `So a report repeats whatever it's told. Like a parrot in a tie. I don't like that.`), go('b3'),
   L('b3'),
-  say('B', 'smug', `Last question. Next quarter we train an AI on this data to design heroes. A clever AI can ignore the bad parts, right?`),
+  say('B', 'smug', `Last question. Next quarter we train an AI on this data to design heroes. A clever AI can ignore the bad parts, surely?`),
   ch(`He is smiling. That is never good.`, [
     { s: `"No. An AI learns from what it's given. If the data says spaghetti touch is normal, it learns that."`, go: 'b3a', ok: true },
-    { s: `"AI is magic. It will fix everything."`, go: 'b3b' },
+    { s: `"AI is magic. It will sort it out."`, go: 'b3b' },
     { s: `"Then we go back to abacuses."`, go: 'b3c' }]),
   L('b3a'), say('W', 'smug', `No. An AI learns from what it's given. If the data says spaghetti touch is normal, it learns that.`),
   say('B', 'shock', `A confident machine that is confidently wrong. I already have a deputy director like that.`), go('verdict'),
-  L('b3b'), say('W', 'happy', `AI is magic. It will fix everything.`), say('B', 'happy', `Wonderful. I'll put "magic" in the budget.`), go('verdict'),
-  L('b3c'), say('W', 'think', `Then we go back to abacuses.`), say('B', 'shock', `I'm not paying for abacuses!`), go('verdict'),
+  L('b3b'), say('W', 'happy', `AI is magic. It will sort it out.`), say('B', 'neutral', `Wonderful. I'll put "magic" in the budget.`), go('verdict'),
+  L('b3c'), say('W', 'think', `Then we go back to abacuses.`), say('B', 'shock', `I'm not paying for abacuses.`), go('verdict'),
   L('verdict'),
   { t: 'fx', f: s => { s.convinced = s.correct >= tune.convince_needed; } },
   { t: 'if', c: s => s.convinced, go: 'won' },
-  say('B', 'angry', `Interesting. And no. Request denied. Back to your desk, Data Manager.`), go('launch'),
+  say('B', 'neutral', `I see. The answer is no. Thank you for your time, Data Manager.`), go('launch'),
   L('won'),
-  say('B', 'happy', `Fine. I'll fund the monitors. One question. Why did you keep saying "early"?`),
+  say('B', 'happy', `All right. I'll fund the monitors. One question. Why did you keep saying "early"?`),
   say('W', 'smug', `Fixing it early is cheaper.`), say('B', 'happy', `Put it on a mug.`),
   L('launch'),
-  music('win'), bg('launch'), st({ C: null }),
+  // ---------------- Gerald, last scene
+  music('win'), bg('lab'), st({ C: 'M', H: 0 }),
+  nar(`Launch day, late afternoon. Moira is at her desk. Gerald is next to her keyboard, as usual.`),
+  { t: 'if', c: s => s.fixes >= tune.fixes_for_best && s.convinced, go: 'g_good' },
+  { t: 'if', c: s => s.fixes >= tune.fixes_for_best, go: 'g_mid' },
+  go('g_bad'),
+  L('g_good'), { t: 'fx', f: s => { s.gLegs = true; } },
+  nar(`Gerald shakes. Two tiny metal legs unfold under him.`),
+  nar(`"I'M ALIVE!" shouts Gerald. He jumps off the desk, runs across the floor and out of the door.`),
+  { t: 'fx', f: s => { s.gGone = true; } },
+  say('M', 'neutral', `Well. That's new.`), go('g_end'),
+  L('g_mid'),
+  nar(`Gerald trembles. "I'm..." he says. Then he goes quiet.`),
+  say('M', 'sad', `He was so close. We needed those monitors.`), go('g_end'),
+  L('g_bad'),
+  nar(`Gerald sits there. He is a stapler.`),
+  nar(`Moira gives him a long, disappointed look. It's not clear who it's for.`), go('g_end'),
+  L('g_end'),
+  st({ C: null }),
   { t: 'end' },
 ];
 const LABEL = {}; SCRIPT.forEach((n, i) => { if (n.t === 'label') LABEL[n.id] = i; });
@@ -604,6 +634,11 @@ function exec(n) {
     case 'trace': s.trace = { c: n.c, cur: 0, seen: {}, msg: '', done: 0, t: 0 }; s.mode = 'trace'; return true;
     case 'casc': s.casc = { c: n.c, kind: s.cases[n.c], t: 0 }; s.mode = 'casc'; return true;
     case 'dash': s.dash = { t: 0 }; s.mode = 'dash'; return true;
+    case 'gerald': {
+      if (s.cases[n.c] !== 'source') return false;
+      (GERALD[Math.min(4, s.fixes)] || []).forEach(l => s.inject.push(l.who ? { t: 'say', who: l.who, m: l.m, s: l.s } : { t: 'nar', s: l.s }));
+      return false;
+    }
     case 'recur': {
       const kind = s.cases[n.c]; if (kind !== 'patch' && kind !== 'guess') return false;
       const lines = RECUR[n.c][kind];
@@ -630,10 +665,10 @@ function endGame() {
   s.mode = 'wait'; scene = 'results'; sfx('end');
 }
 const ENDINGS = {
-  source: { name: 'SOURCE FIXED', col: C.green, text: `Launch day. Forty heroes walk on stage and every power matches its spec sheet. Midas Jr. turns a pencil into gold. Phil the reviewer cries. The Director funds a monitor on every pipeline and orders a mug that says FIX IT EARLY. Moira promotes you to senior data manager. Gerald gets a gold star. It's a sticker.` },
-  borrowed: { name: 'BORROWED TIME', col: C.yellow, text: `Your source fixes hold, so the launch goes well. But the Director didn't fund the monitors, so nobody checks the next import. It will break quietly, and someone will notice on a Friday. The errors you fixed stay fixed. The ones you can't see yet are already there.` },
-  tape: { name: 'DUCT-TAPE HERO', col: C.orange, text: `The launch goes ahead. The corrected heroes work, mostly, until Thursday, when the same blanks come back. The ones fixed with a workaround work with great confidence and the wrong powers. You are on call every weekend now. Gerald is concerned. He is a stapler, but he is concerned.` },
-  fire: { name: 'THE SILENT FIRE', col: C.orange, text: `You corrected every report and every report looked fine. At launch, Midas Jr. turns the stage into spaghetti, Earwig hears only toast, Sam loses to Phil's umbrella and Dana flies straight down. The errors were never fixed. They were only out of sight.` },
+  source: { name: 'SOURCE FIXED', col: C.green, text: `Launch day. Forty heroes walk on stage and every power matches its spec sheet. Midas Pastas Jr. turns a pencil into gold. Phil the reviewer cries. The Director funds a monitor on every pipeline and orders a mug that says FIX IT EARLY. Moira promotes you to senior data manager. Gerald gets up, shouts "I'M ALIVE!" and runs out of the building.` },
+  borrowed: { name: 'BORROWED TIME', col: C.yellow, text: `Your source fixes hold, so the launch goes well. But the Director didn't fund the monitors, so nobody checks the next import. It will break quietly, and someone will notice on a Friday. Gerald gets as far as "I'm..." and then goes quiet. Moira keeps him on her desk, just in case.` },
+  tape: { name: 'DUCT-TAPE HERO', col: C.orange, text: `The launch goes ahead. The corrected heroes work, mostly, until Thursday, when the same blanks come back. The ones fixed with a workaround work with great confidence and the wrong powers. You are on call every weekend now. Gerald is still a stapler. Moira looks at him, then at you.` },
+  fire: { name: 'THE SILENT FIRE', col: C.orange, text: `You corrected every report and every report looked fine. At launch, Midas Pastas Jr. turns the stage into spaghetti, Earwig hears only toast, Sam loses to Phil's umbrella and Dana flies straight down. The errors were never fixed. They were only out of sight. Gerald is still a stapler.` },
 };
 function advance() { if (state.line && state.line.shown < state.line.s.length) { state.line.shown = state.line.s.length; return; } state.line = null; run(); }
 function chooseOpt(i) {
@@ -757,7 +792,6 @@ const FIG = {
     for (let i = 0; i < 3; i++) ell(-30 + 0, -150 + i * 34, 5, 5, C.white, OUT, 2);
     limb(-44, -250, -78, -150, 22, C.violet); limb(46, -250, 80, -190, 22, C.violet);
     ell(-80, -142, 12, 12, SK.M, OUT, 2); ell(84, -188, 12, 12, SK.M, OUT, 2);
-    box(66, -214, 46, 24, 5, '#8FA0C8', OUT, 3); ell(78, -205, 4, 4, C.white); ell(98, -205, 4, 4, C.white); ell(79, -204, 2, 2, OUT); ell(99, -204, 2, 2, OUT);
     ell(0, -306, 44, 50, SK.M, OUT, 3);
     poly([[-48, -300], [-44, -346], [0, -362], [44, -346], [48, -300], [36, -330], [-36, -330]], '#E8E8F0', OUT, 3);
     ell(0, -378, 26, 20, '#E8E8F0', OUT, 3);
@@ -990,8 +1024,21 @@ function drawStage() {
     ctx.save(); ctx.globalAlpha = on ? 1 : 0.78; drawFig(id, x, y + bob, sc, s.moods[id] || 'neutral', spk === id && talking, undefined, flip); ctx.restore();
   };
   if (s.stage.C) draw(s.stage.C, SLOT.C, 640, 1.0, false);
+  drawGerald();
   if (s.stage.W) draw('W', SLOT.W, 640, 1.0, false);
   if (s.stage.H) draw('H', SLOT.H, 400, 0.9, false);
+}
+// Gerald the stapler sits on a small table next to Moira. He changes with the number of source fixes.
+function drawGerald() {
+  const s = state; if (s.gGone || s.stage.C !== 'M') return;
+  const x = 560, y = 506, legs = s.fixes >= 4 || s.gLegs, up = legs ? 12 : 0, wob = legs ? Math.sin(T * 5) * 1.5 : 0;
+  box(x - 56, y, 112, 8, 3, C.royal, OUT, 3); line(x - 46, y + 8, x - 46, y + 40, OUT, 4); line(x + 46, y + 8, x + 46, y + 40, OUT, 4);
+  ctx.save(); ctx.translate(x + wob, y - up);
+  if (legs) [-22, 22].forEach(dx => { line(dx, 0, dx, up, OUT, 4); line(dx, up, dx + (dx < 0 ? -7 : 7), up, OUT, 4); });
+  box(-34, -16, 68, 16, 4, C.royal, OUT, 3);
+  poly([[-34, -16], [-30, -30], [34, -24], [34, -16]], C.pale, OUT, 3);
+  if (s.fixes >= 2 || s.gLegs) { ell(-12, -22, 5, 5, C.white, OUT, 2); ell(8, -21, 5, 5, C.white, OUT, 2); ell(-11, -22, 1.8, 1.8, OUT); ell(9, -21, 1.8, 1.8, OUT); }
+  ctx.restore();
 }
 function drawDialogue() {
   const l = state.line; if (!l) return;
@@ -1078,7 +1125,7 @@ function drawBoard() {
   } else {
     wrap(b.msg || 'A check scans every row of the dataset for one kind of problem and reports how many rows pass. Pick a rule and a column, then run it.', 620, 20, 'bold').forEach((ln, i) => text(ln, 404, 544 + i * 28, 20, C.pale, 'left', 'bold'));
   }
-  const foot = b.note || (b.hintOn ? 'H.E.R.O.: ' + cs.hint : '');
+  const foot = b.note || (b.hintOn ? 'SIFFLET: ' + cs.hint : '');
   wrap(foot, 640, 16, b.note ? '' : 'bold').forEach((ln, i) => text(ln, 404, 650 + i * 22, 16, b.note ? C.pale : C.yellow, 'left', b.note ? '' : 'bold'));
   btn('hint', 1040, 498, 196, 34, 'H: HINT', { size: 15 });
   btn('run', 1040, 542, 196, 40, 'R: RUN CHECK', { size: 17, fill: C.turq });
@@ -1317,7 +1364,7 @@ const scenes = {
     update() {},
     draw() {
       window.FIGMODE = true; clear(C.pale); UI.length = 0; state.moods = {};
-      const ids = [['W', 'You, Data Manager'], ['M', 'Moira Vault'], ['B', 'Director Bellweather'], ['O', 'Otis Quill'], ['H', 'H.E.R.O.'], ['midas', 'Midas Jr.'], ['earwig', 'Captain Earwig'], ['sam', 'Sunny Sam'], ['dana', 'Downdraft Dana'], ['toaster', 'Toaster T-2000']];
+      const ids = [['W', 'You, Data Manager'], ['M', 'Moira Vault'], ['B', 'Director Bellweather'], ['O', 'Otis Quill'], ['H', 'Sifflet'], ['midas', 'Midas Pastas Jr.'], ['earwig', 'Captain Earwig'], ['sam', 'Sunny Sam'], ['dana', 'Downdraft Dana'], ['toaster', 'Toaster T-2000']];
       ids.forEach((it, i) => { const x = 130 + (i % 5) * 255, y = i < 5 ? 330 : 650; ctx.save(); ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.fillRect(x - 120, y - 290, 240, 330); ctx.restore(); drawFig(it[0], x, y, 0.6, 'neutral', false, true); text(it[1], x, y + 28, 20, C.navy, 'center', 'bold'); });
       window.FIGMODE = false;
     },

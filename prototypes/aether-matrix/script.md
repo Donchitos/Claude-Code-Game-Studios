@@ -4,26 +4,24 @@ Generated from `index.html` by `tools/export-script.js`. Edit the lines in `inde
 
 Reading guide: `[mood]` is the face shown. `-> label` is where a choice or jump goes. Lines with numbers (recurrence counts) show a sample value.
 
-*Aetheria Hero Lab. Scientists design superheroes here. They type each hero's specs into a form, and a machine builds the powers from those specs.*
+*Welcome to Hero Lab, where scientists design the superheroes of tomorrow.*
 
-*If a spec is wrong, the power comes out wrong. A hero who should turn things into gold turns them into spaghetti.*
+*Here, data is essential. It defines every hero's specs, abilities and even appearance. All of it goes into powerful machines that bring the heroes to life.*
 
-**H.E.R.O. (MONITORING BOT)** [happy]: Hi! I'm H.E.R.O., the Hero Error Reporting Officer. I'm a monitoring bot. I watch the lab's data and I shout when something looks off.
-
-**H.E.R.O. (MONITORING BOT)** [happy]: You must be the new Data Manager. Your badge is printing.
-
-*The badge comes out. It says DATA MANGER.*
-
-**H.E.R.O. (MONITORING BOT)** [neutral]: I'll ask the printer to fix it. It will say yes and do nothing. We get a lot of that here.
+*But what happens when the data is wrong? A hero who was supposed to turn everything into gold might turn everything into spaghetti instead. Golden spaghetti, admittedly. That's still not the plan.*
 
 
 ### first_choice
 
-**MOIRA VAULT** [happy]: Welcome! The last Data Manager lasted nine days.
+**MOIRA VAULT** [happy]: Oh, welcome! You must be our new Data Manager. Lovely to meet you.
 
-**MOIRA VAULT** [neutral]: I'm Moira Vault, I've been a senior data manager for 31 years! Oh and this is Gerald.
+**MOIRA VAULT** [neutral]: I do hope you stay a bit longer than the last one. Nine days. Poor thing.
+
+**MOIRA VAULT** [happy]: I'm Moira Vault. I've been here for 31 years, so don't worry, I'll help you find your feet. Oh, and this is Gerald.
 
 *She holds up a stapler. Gerald looks like a stapler.*
+
+**MOIRA VAULT** [neutral]: He was meant to be an invincible metal machine. Then there was a mistake in the data. I kept him.
 
 > **CHOICE:** Moira is waiting for your first question.
 > 1. "What exactly is my job?"  -> q1
@@ -48,7 +46,7 @@ Reading guide: `[mood]` is the face shown. `-> label` is where a choice or jump 
 
 _[card: hero:midas]_
 
-**MOIRA VAULT** [sad]: Midas Jr. should turn things into gold. His spec sheet had an empty field, so he turns things into spaghetti. We'll come back to him.
+**MOIRA VAULT** [sad]: Midas Pastas Jr. should turn things into gold. His spec sheet had an empty field, so he turns things into spaghetti. We'll come back to him.
 
 -> explain
 
@@ -57,7 +55,7 @@ _[card: hero:midas]_
 
 **YOU, DATA MANAGER** [think]: Is Gerald okay?
 
-**MOIRA VAULT** [smug]: He's fine. Rough quarter. Back to your job.
+**MOIRA VAULT** [smug]: He's fine. He's never complained. Right, let me show you around.
 
 -> explain
 
@@ -66,7 +64,7 @@ _[card: hero:midas]_
 
 _[card: pipeline step 0]_
 
-**MOIRA VAULT** [neutral]: Here is how a hero gets made. First, the scientists type the specs into the entry form.
+**MOIRA VAULT** [neutral]: Here's how a hero gets made. First, the scientists type the specs into the entry form.
 
 _[card: pipeline step 1]_
 
@@ -82,7 +80,7 @@ _[card: pipeline step 3]_
 
 _[card: pipeline]_
 
-**MOIRA VAULT** [think]: Each step trusts the one before it. If the form lets an empty field through, the registry stores it, the engine invents a value, and the report shows it like it's normal.
+**MOIRA VAULT** [think]: Every step trusts the one before it. If the form lets an empty field through, the registry stores it, the engine invents a value, and the report shows it like it's normal.
 
 **MOIRA VAULT** [neutral]: Your job is to catch that early. You check the data, find where the error starts, and fix it there. Fixing it further down doesn't work. I'll show you.
 
@@ -92,29 +90,35 @@ _[card: steps]_
 
 **MOIRA VAULT** [neutral]: When you fix something at the source, you can also set up a monitor. A monitor is a check that runs on its own every night and tells us if the data breaks again.
 
+**SIFFLET** [happy]: That's where I come in! I'm Sifflet, the lab's data quality tool. I watch the data around the clock. When something looks wrong, I whistle.
+
+**SIFFLET** [neutral]: I can also run your checks. You pick the rule and the column. I do the counting.
+
 _[card: rules]_
 
-**MOIRA VAULT** [neutral]: For the checks you start with four rules: completeness, uniqueness, consistency and volume. More unlock later.
+**MOIRA VAULT** [neutral]: You start with four rules: completeness, uniqueness, consistency and volume. More unlock later.
 
-**MOIRA VAULT** [neutral]: Two limits. You have 16 hours of spare time this week, and every wrong check or rework uses some. And launch is Friday. We have four days and forty heroes.
+**MOIRA VAULT** [neutral]: Two limits. You have 16 hours of spare time this week, and every wrong check or rework uses some. And launch is Friday. Four days, forty heroes.
 
-**H.E.R.O. (MONITORING BOT)** [shock]: ALERT. Hero Midas Jr. touched the cafeteria. The cafeteria is now spaghetti.
+**SIFFLET** [shock]: ALERT. Midas Pastas Jr. has turned vehicle number 31 into spaghetti.
 
-**MOIRA VAULT** [shock]: Oh no. I had a lunch booked.
+**SIFFLET** [neutral]: The owner has been notified and advised to contact their insurer. There is no category for pasta-related damage on the insurance form, so I've asked for one to be added.
+
+**MOIRA VAULT** [neutral]: Thank you, Sifflet. Could someone stop him touching anything else? Cars, doors, sandwiches.
 
 _[card: hero:midas]_
 
-**MOIRA VAULT** [neutral]: He should turn things into gold. Something in his data is wrong. We start from the symptom and work back.
+**MOIRA VAULT** [neutral]: He should turn things into gold. So somewhere, his data is wrong. We start from what we can see and work back.
 
-**MOIRA VAULT** [neutral]: Open the check board for the hero_specs dataset. Pick a rule, pick a column, run it. For required fields the rule is Completeness.
+**MOIRA VAULT** [neutral]: Open the check board for the hero_specs dataset. Pick a rule, pick a column, and Sifflet runs it. For required fields, the rule is Completeness. Try that first.
 
 _[CHECK BOARD: case 1, THE SPAGHETTI INCIDENT]_
 
-**MOIRA VAULT** [think]: There it is. Three heroes have no power_type. That's where the report goes wrong, but it's only where we see it. Let's trace it back.
+**MOIRA VAULT** [happy]: There it is. Three heroes have no power_type. That's where the report goes wrong, but it's only where we see it. Let's trace it back.
 
 _[TRACE: case 1]_
 
-**MOIRA VAULT** [neutral]: So the form allows blanks. Now you have three ways to deal with it.
+**MOIRA VAULT** [neutral]: So the form allows blanks. You have three ways to deal with that.
 
 > **CHOICE:** The origin is the entry form, where power_type is optional. What do you do?
 > 1. Correct the three rows in the launch report. Quick, done by lunch.  -> c1_patch
@@ -126,9 +130,9 @@ _[TRACE: case 1]_
 
 _[RESULT ANIMATION for the chosen fix]_
 
-**MOIRA VAULT** [neutral]: The report says gold. The data still says NULL. The next time the form sends a blank, the engine makes noodles again.
+**MOIRA VAULT** [neutral]: The report says gold. The data still says NULL. Next time the form sends a blank, the engine makes noodles again.
 
-**H.E.R.O. (MONITORING BOT)** [happy]: Report quality: 100%. Hero quality: unknown.
+**SIFFLET** [neutral]: Report quality: 100%. Hero quality: unknown. I'd rather not guess.
 
 -> c1_end
 
@@ -137,13 +141,13 @@ _[RESULT ANIMATION for the chosen fix]_
 
 _[RESULT ANIMATION for the chosen fix]_
 
-**H.E.R.O. (MONITORING BOT)** [happy]: The engine now writes "gold" whenever power_type is empty. Confidence: very high. Evidence: none.
+**SIFFLET** [happy]: The engine now writes "gold" whenever power_type is empty. That's quite clever, actually.
 
-**MOIRA VAULT** [think]: Run Completeness again.
+**MOIRA VAULT** [think]: Run Completeness again, Sifflet.
 
-*You do. Zero empty fields. The blanks are still in the form. The engine just fills them in before the check sees them. That includes Dr. Doormat, who opens doors.*
+**SIFFLET** [neutral]: Zero empty fields. Although I should say, the blanks are still in the form. The engine fills them in before I look.
 
-**MOIRA VAULT** [think]: A workaround hides the problem from the check that would have caught it. The data is still wrong. You just can't see it anymore.
+**MOIRA VAULT** [think]: That's the problem with workarounds. The data is still wrong. You just can't see it anymore. Not even Sifflet.
 
 -> c1_end
 
@@ -154,7 +158,7 @@ _[RESULT ANIMATION for the chosen fix]_
 
 **MOIRA VAULT** [happy]: Required field, a dropdown, and a Completeness monitor on hero_specs. The three authors got a call to fill in their heroes. One of them cried. The good kind.
 
-**H.E.R.O. (MONITORING BOT)** [happy]: Midas Jr. has been reprinted. Real gold now. Please don't tell him what gold costs.
+**SIFFLET** [happy]: Midas Pastas Jr. has been reprinted. Real gold this time. I've told the insurer.
 
 **MOIRA VAULT** [happy]: Now an empty field can't get past the form. Everything after it gets cleaner for free.
 
@@ -163,7 +167,7 @@ _[RESULT ANIMATION for the chosen fix]_
 
 ### c1_end
 
-*Day one is over. The cafeteria is still spaghetti. The cleaners have made a statement.*
+*Day one is over. Vehicle number 31 is still spaghetti. The insurer has asked for a photo.*
 
 
 ---
@@ -171,15 +175,15 @@ _[RESULT ANIMATION for the chosen fix]_
 
 _[if case 1 was not fixed at the source, its error comes back: see "Comebacks"]_
 
-**H.E.R.O. (MONITORING BOT)** [happy]: Good morning! Today's forecast: partly cloudy, with a chance of Captain Earwig.
+**SIFFLET** [happy]: Good morning! Overnight I flagged one record for review. And Captain Earwig has been in the kitchen since three.
 
-**H.E.R.O. (MONITORING BOT)** [shock]: ALERT. Captain Earwig has super-hearing, but he only hears toast. He has been standing in the kitchen for six hours.
+**SIFFLET** [shock]: ALERT. Captain Earwig has super-hearing, but he can only hear toast. He has been standing by the toaster for six hours. I've booked him a day off.
 
-**MOIRA VAULT** [shock]: Six hours. Nobody should listen to toast for six hours.
+**MOIRA VAULT** [neutral]: Six hours. I do hope it was good toast.
 
 _[card: hero:earwig]_
 
-**MOIRA VAULT** [think]: No empty fields this time, I already looked. We need the registry now, dataset hero_registry. Look at the IDs.
+**MOIRA VAULT** [think]: No empty fields this time, I already checked. Have a look at the hero_registry. Start with the IDs.
 
 _[CHECK BOARD: case 2, THE TOAST LISTENER]_
 
@@ -187,7 +191,7 @@ _[CHECK BOARD: case 2, THE TOAST LISTENER]_
 
 _[TRACE: case 2]_
 
-**MOIRA VAULT** [neutral]: So the form was fine. The problem is in how the registry hands out IDs. How do you fix it?
+**MOIRA VAULT** [neutral]: So the form was fine. The problem is in how the registry hands out IDs. How do you want to fix it?
 
 > **CHOICE:** Heroes and facility assets share one ID counter, so a hero and a toaster got the same ID. What do you do?
 > 1. Give heroes and facility assets separate ID prefixes, make the registry refuse duplicate IDs, and add a Uniqueness monitor.  -> c2_source
@@ -199,9 +203,9 @@ _[TRACE: case 2]_
 
 _[RESULT ANIMATION for the chosen fix]_
 
-**H.E.R.O. (MONITORING BOT)** [happy]: Launch report: toaster not found. Toaster: found, in the kitchen, being heroic.
+**SIFFLET** [neutral]: Launch report: toaster not found. The toaster is fine, by the way. It's in the kitchen. It seems very happy.
 
-**MOIRA VAULT** [think]: The filter hides the toaster in one report. The registry still thinks it's Captain Earwig. The next report will show it again.
+**MOIRA VAULT** [think]: The filter hides it in one report. The registry still thinks it's Captain Earwig. The next report will show it again.
 
 -> c2_end
 
@@ -210,9 +214,9 @@ _[RESULT ANIMATION for the chosen fix]_
 
 _[RESULT ANIMATION for the chosen fix]_
 
-**H.E.R.O. (MONITORING BOT)** [happy]: The engine keeps the first record it sees. This morning that was the toaster. Captain Earwig is now an appliance with excellent hearing.
+**SIFFLET** [neutral]: The engine keeps the first record it sees. This morning that was the toaster. Captain Earwig is now an appliance with excellent hearing.
 
-**MOIRA VAULT** [sad]: We guessed. The coin disagreed.
+**MOIRA VAULT** [sad]: It's a coin toss. Today the coin picked the toaster.
 
 -> c2_end
 
@@ -221,9 +225,9 @@ _[RESULT ANIMATION for the chosen fix]_
 
 _[RESULT ANIMATION for the chosen fix]_
 
-**MOIRA VAULT** [happy]: Separate prefixes, and the registry now says no to a duplicate ID. A Uniqueness monitor will tell us if one ever gets through.
+**MOIRA VAULT** [happy]: Separate prefixes, and the registry now refuses a duplicate ID. A Uniqueness monitor will tell us if one ever gets through.
 
-**H.E.R.O. (MONITORING BOT)** [happy]: The toaster has a new ID: F-0042. It asked for a cape. Request denied.
+**SIFFLET** [happy]: The toaster has a new ID: F-0042. It asked for a cape. Request denied.
 
 -> c2_end
 
@@ -232,21 +236,21 @@ _[RESULT ANIMATION for the chosen fix]_
 
 *On the way to lunch you meet a man surrounded by clipboards.*
 
-**OTIS QUILL** [sad]: Hi. Otis Quill, data manager for Facilities. I look after the list of lab equipment. Toasters, vending machines, that kind of thing.
+**OTIS QUILL** [sad]: Oh, hello. Otis Quill. I'm the data manager for Facilities. I look after the equipment list. Toasters, vending machines, that sort of thing.
 
-**OTIS QUILL** [sad]: Moira says my asset list shares ID numbers with the hero registry. Sorry about the toaster. She also says I need a unique key. What is that?
+**OTIS QUILL** [sad]: Moira says my asset list shares ID numbers with the hero registry. I'm sorry about the toaster. She also says I need a unique key. I'm not sure I know what that is.
 
 > **CHOICE:** How do you explain a unique key to Otis?
-> 1. "It's a primary key. You know. Primary."  -> o1
+> 1. "It's a column in your spreadsheet that identifies things."  -> o1
 > 2. "Every record gets one ID, and no two records share it. Like an employee number."  -> o2
 > 3. "Just run the Uniqueness check. It tells you."  -> o3
 
 
 ### o1
 
-**YOU, DATA MANAGER** [think]: It's a primary key. You know. Primary.
+**YOU, DATA MANAGER** [think]: It's a column in your spreadsheet that identifies things.
 
-**OTIS QUILL** [shock]: I don't know. I'm going to need a bigger clipboard.
+**OTIS QUILL** [think]: Right. I think. I have several of those. I'll need a bigger clipboard.
 
 -> o_end
 
@@ -255,7 +259,7 @@ _[RESULT ANIMATION for the chosen fix]_
 
 **YOU, DATA MANAGER** [happy]: Every record gets one ID, and no two records share it. Like an employee number.
 
-**OTIS QUILL** [happy]: One record, one ID. Okay. I can do that. I'll watch the entry forms for you, and I'll write down what I find.
+**OTIS QUILL** [happy]: One record, one ID. Yes, I can do that. I'll keep an eye on the entry forms for you, and write down anything odd.
 
 -> o_end
 
@@ -264,7 +268,7 @@ _[RESULT ANIMATION for the chosen fix]_
 
 **YOU, DATA MANAGER** [neutral]: Just run the Uniqueness check. It tells you.
 
-**OTIS QUILL** [neutral]: Okay. I'll run it. I won't understand the result, but I'll run it.
+**OTIS QUILL** [neutral]: Right. I'll run it. I won't fully understand the result, but I'll run it.
 
 -> o_end
 
@@ -277,17 +281,17 @@ _[RESULT ANIMATION for the chosen fix]_
 
 _[if case 2 was not fixed at the source, its error comes back: see "Comebacks"]_
 
-**H.E.R.O. (MONITORING BOT)** [shock]: ALERT. Sunny Sam is invincible at a UV index of exactly 4.2. It's 4.19 outside. Sam is being defeated by a pigeon.
+**SIFFLET** [shock]: ALERT. Sunny Sam is invincible at a UV index of exactly 4.2. The current index is 4.19. He was defeated by a pigeon at 09:12.
 
 **MOIRA VAULT** [shock]: A pigeon?
 
-**H.E.R.O. (MONITORING BOT)** [happy]: A gentle one.
-
-**H.E.R.O. (MONITORING BOT)** [neutral]: Also, Downdraft Dana can fly, but only down. Her powers were activated two days before she was born. Medical staff are unsure how.
+**SIFFLET** [neutral]: A gentle one. There is a second record. Downdraft Dana can fly, but only down. Her powers were activated two days before she was born. I've flagged both.
 
 _[card: hero:sam+dana]_
 
-**MOIRA VAULT** [think]: Nothing is empty and nothing is duplicated. Each value looks fine alone. Side by side they don't. There may be more than one problem, so keep checking until the board shows them all.
+**MOIRA VAULT** [think]: Nothing is empty and nothing is duplicated. Each value looks fine alone. Together, they don't. There may be more than one problem, so keep checking until the board shows them all.
+
+**MOIRA VAULT** [neutral]: You lead on this one. I'll stay out of the way unless you ask.
 
 _if condition: -> c3_otis_
 
@@ -296,18 +300,18 @@ _if condition: -> c3_otis_
 
 ### c3_otis
 
-**H.E.R.O. (MONITORING BOT)** [happy]: Message from Otis: "UV should go from 0 to 11, and uv_min has to be lower than uv_max. Nobody gets activated before they're born. Also, are you eating?"
+**SIFFLET** [happy]: A note from Otis, by email: "UV should go from 0 to 11, and uv_min has to be lower than uv_max. Nobody gets activated before they're born. Also, have you eaten?"
 
 
 ### c3_go
 
 _[CHECK BOARD: case 3, ADDS UP TO NOTHING]_
 
-**MOIRA VAULT** [think]: Two broken records, two different rules broken. Both come from the same place. Trace it.
+**MOIRA VAULT** [neutral]: Two broken records, two different rules broken. Both come from the same place. Trace it.
 
 _[TRACE: case 3]_
 
-**MOIRA VAULT** [neutral]: The form accepts anything. Pick your fix.
+**MOIRA VAULT** [neutral]: The form accepts anything. Your call.
 
 > **CHOICE:** The entry form has no limits on UV values and no check on dates. What do you do?
 > 1. Add a rule in the power engine: if activated is before born, swap the two dates.  -> c3_guess
@@ -328,7 +332,7 @@ _[RESULT ANIMATION for the chosen fix]_
 
 _[RESULT ANIMATION for the chosen fix]_
 
-**H.E.R.O. (MONITORING BOT)** [happy]: Date swap done. 14 dates swapped. 12 of them were correct before.
+**SIFFLET** [neutral]: Date swap complete. 14 dates swapped. 12 were correct before. I did mention it.
 
 **MOIRA VAULT** [think]: That's a guess. It looks clever until it meets the heroes it was right about.
 
@@ -341,7 +345,7 @@ _[RESULT ANIMATION for the chosen fix]_
 
 **MOIRA VAULT** [happy]: Min, max, limits and a calendar. The form now says no before the registry has to say yes.
 
-**H.E.R.O. (MONITORING BOT)** [happy]: Sunny Sam is now invincible from UV 3 to 11, which is most of the sun. He asked to be called Mostly-Sunny Sam.
+**SIFFLET** [happy]: Sunny Sam is now invincible from UV 3 to 11, which is most of the sun. He'd like to be called Mostly-Sunny Sam.
 
 -> c3_end
 
@@ -356,21 +360,17 @@ _[if case 3 was not fixed at the source, its error comes back: see "Comebacks"]_
 
 *Thursday night. Tomorrow forty new heroes walk onto a stage in front of two thousand people and one reviewer named Phil.*
 
-**H.E.R.O. (MONITORING BOT)** [happy]: Pre-launch bulletin! Tonight's import finished successfully!
-
-**MOIRA VAULT** [think]: Successfully. How many heroes did it load?
-
-**H.E.R.O. (MONITORING BOT)** [happy]: Four thousand!
+**SIFFLET** [happy]: Pre-launch bulletin. Tonight's import finished successfully. It loaded 4,000 records.
 
 **MOIRA VAULT** [angry]: We make forty heroes.
 
-**H.E.R.O. (MONITORING BOT)** [happy]: Phil will be thrilled.
+**SIFFLET** [neutral]: Yes. That's why I whistled.
 
-**MOIRA VAULT** [think]: Before anyone panics: which rule tells us if the right number of rows arrived?
+**MOIRA VAULT** [neutral]: Right. This one's yours. I'll be next door if you need me. Gerald stays with you.
 
 _[CHECK BOARD: case 4, FORTY HEROES, ONE SANDWICH]_
 
-**MOIRA VAULT** [think]: The import ran twice and picked up the cafeteria menu. We see it in the report, but it starts in the registry load. Trace it.
+**MOIRA VAULT** [think]: Which rule tells you if the right number of rows arrived? Take your time. Actually, don't. It's Thursday.
 
 _[TRACE: case 4]_
 
@@ -397,7 +397,7 @@ _[RESULT ANIMATION for the chosen fix]_
 
 _[RESULT ANIMATION for the chosen fix]_
 
-**H.E.R.O. (MONITORING BOT)** [happy]: The engine now prints the first 40 rows. That's four heroes and thirty-six sandwiches.
+**SIFFLET** [neutral]: The engine now prints the first 40 rows. That's four heroes and thirty-six sandwiches.
 
 **MOIRA VAULT** [shock]: Phil is going to love the sandwiches.
 
@@ -410,7 +410,7 @@ _[RESULT ANIMATION for the chosen fix]_
 
 **MOIRA VAULT** [happy]: One job, one run, and a Volume monitor that alerts us when the count looks silly. It never sleeps and never asks for the Wi-Fi password.
 
-**H.E.R.O. (MONITORING BOT)** [happy]: Monitor installed. I'm very proud of it. It looks small and alert.
+**SIFFLET** [happy]: Monitor installed. I'll keep an eye on it. I'll keep an eye on everything.
 
 -> c4_end
 
@@ -423,18 +423,18 @@ _[RESULT ANIMATION for the chosen fix]_
 
 *Director Bellweather's office. The chair is too big for the room and the plant is too small for the chair.*
 
-**DIRECTOR BELLWEATHER** [angry]: So you're the new Data Manager. I hear you've been stopping things all week.
+**DIRECTOR BELLWEATHER** [neutral]: Data Manager. Sit down. I'm told you've been busy.
 
-**DIRECTOR BELLWEATHER** [neutral]: I'm the Director, and I own this data. That makes the budget mine. You have one minute to tell me what I'm paying for. You already used six seconds looking at my plant.
+**DIRECTOR BELLWEATHER** [neutral]: I own this data, and I sign off the budget. All week I've been hearing the word "monitor". You have one minute. Start with what you found.
 
 _[ISSUE LOG screen]_
 
-**DIRECTOR BELLWEATHER** [shock]: That's a lot of rows. I'll ask three questions.
+**DIRECTOR BELLWEATHER** [think]: Right. I have three questions.
 
-> **CHOICE:** "Fixing the source takes days. Correcting a report takes minutes. Why would I pay for days?"
+> **CHOICE:** "Fixing the source takes days. Correcting a report takes an afternoon. Why would I pay for days?"
 > 1. "Our upstream lineage lacks governance semantics, Director."  -> b1a
 > 2. "Corrections came back 2 times and cost 12 hours this week. A source fix is paid for once."  -> b1b  (good answer)
-> 3. "Because I'm the Data Manager and I said so."  -> b1c
+> 3. "Because it's my job, and I know what's right."  -> b1c
 
 
 ### b1a
@@ -450,16 +450,16 @@ _[ISSUE LOG screen]_
 
 **YOU, DATA MANAGER** [smug]: A correction fixes one report, and then the error comes back. That cost us 12 hours this week. A source fix is paid for once.
 
-**DIRECTOR BELLWEATHER** [think]: Hours are my favourite currency. Go on.
+**DIRECTOR BELLWEATHER** [think]: Hours I understand. Go on.
 
 -> b2
 
 
 ### b1c
 
-**YOU, DATA MANAGER** [angry]: Because I'm the Data Manager and I said so.
+**YOU, DATA MANAGER** [angry]: Because it's my job, and I know what's right.
 
-**DIRECTOR BELLWEATHER** [smug]: You have a nice voice. The budget doesn't have ears.
+**DIRECTOR BELLWEATHER** [neutral]: That's not a number. I need numbers.
 
 -> b2
 
@@ -470,7 +470,7 @@ _[ISSUE LOG screen]_
 
 > **CHOICE:** The Director leans back. The chair does not.
 > 1. "Monitors are good vibes on a schedule."  -> b2a
-> 2. "You don't. Close your eyes. It'll be fine."  -> b2b
+> 2. "You don't. Nothing has gone wrong yet."  -> b2b
 > 3. "Green only means the report ran. A monitor checks the data itself, before the report repeats it."  -> b2c  (good answer)
 
 
@@ -485,9 +485,9 @@ _[ISSUE LOG screen]_
 
 ### b2b
 
-**YOU, DATA MANAGER** [smug]: You don't. Close your eyes. It'll be fine.
+**YOU, DATA MANAGER** [smug]: You don't. Nothing has gone wrong yet.
 
-**DIRECTOR BELLWEATHER** [angry]: I close my eyes in meetings. It has not been fine.
+**DIRECTOR BELLWEATHER** [angry]: Yet. That's your argument? Yet?
 
 -> b3
 
@@ -503,11 +503,11 @@ _[ISSUE LOG screen]_
 
 ### b3
 
-**DIRECTOR BELLWEATHER** [smug]: Last question. Next quarter we train an AI on this data to design heroes. A clever AI can ignore the bad parts, right?
+**DIRECTOR BELLWEATHER** [smug]: Last question. Next quarter we train an AI on this data to design heroes. A clever AI can ignore the bad parts, surely?
 
 > **CHOICE:** He is smiling. That is never good.
 > 1. "No. An AI learns from what it's given. If the data says spaghetti touch is normal, it learns that."  -> b3a  (good answer)
-> 2. "AI is magic. It will fix everything."  -> b3b
+> 2. "AI is magic. It will sort it out."  -> b3b
 > 3. "Then we go back to abacuses."  -> b3c
 
 
@@ -522,9 +522,9 @@ _[ISSUE LOG screen]_
 
 ### b3b
 
-**YOU, DATA MANAGER** [happy]: AI is magic. It will fix everything.
+**YOU, DATA MANAGER** [happy]: AI is magic. It will sort it out.
 
-**DIRECTOR BELLWEATHER** [happy]: Wonderful. I'll put "magic" in the budget.
+**DIRECTOR BELLWEATHER** [neutral]: Wonderful. I'll put "magic" in the budget.
 
 -> verdict
 
@@ -533,7 +533,7 @@ _[ISSUE LOG screen]_
 
 **YOU, DATA MANAGER** [think]: Then we go back to abacuses.
 
-**DIRECTOR BELLWEATHER** [shock]: I'm not paying for abacuses!
+**DIRECTOR BELLWEATHER** [shock]: I'm not paying for abacuses.
 
 -> verdict
 
@@ -542,14 +542,14 @@ _[ISSUE LOG screen]_
 
 _if condition: -> won_
 
-**DIRECTOR BELLWEATHER** [angry]: Interesting. And no. Request denied. Back to your desk, Data Manager.
+**DIRECTOR BELLWEATHER** [neutral]: I see. The answer is no. Thank you for your time, Data Manager.
 
 -> launch
 
 
 ### won
 
-**DIRECTOR BELLWEATHER** [happy]: Fine. I'll fund the monitors. One question. Why did you keep saying "early"?
+**DIRECTOR BELLWEATHER** [happy]: All right. I'll fund the monitors. One question. Why did you keep saying "early"?
 
 **YOU, DATA MANAGER** [smug]: Fixing it early is cheaper.
 
@@ -557,6 +557,46 @@ _if condition: -> won_
 
 
 ### launch
+
+*Launch day, late afternoon. Moira is at her desk. Gerald is next to her keyboard, as usual.*
+
+_if condition: -> g_good_
+
+_if condition: -> g_mid_
+
+-> g_bad
+
+
+### g_good
+
+*Gerald shakes. Two tiny metal legs unfold under him.*
+
+*"I'M ALIVE!" shouts Gerald. He jumps off the desk, runs across the floor and out of the door.*
+
+**MOIRA VAULT** [neutral]: Well. That's new.
+
+-> g_end
+
+
+### g_mid
+
+*Gerald trembles. "I'm..." he says. Then he goes quiet.*
+
+**MOIRA VAULT** [sad]: He was so close. We needed those monitors.
+
+-> g_end
+
+
+### g_bad
+
+*Gerald sits there. He is a stapler.*
+
+*Moira gives him a long, disappointed look. It's not clear who it's for.*
+
+-> g_end
+
+
+### g_end
 
 _[END: see "Endings"]_
 
@@ -570,7 +610,7 @@ Dataset: `hero_specs`
 
 | hero_id | hero_name | power_type | power_level | activated |
 |---|---|---|---|---|
-| H-0031 | Midas Jr. | NULL | 9 | 2031-04-07 |
+| H-0031 | Midas Pastas Jr. | NULL | 9 | 2031-04-07 |
 | H-0032 | Blaze Betty | fire | 7 | 2031-04-07 |
 | H-0033 | Gus the Gust | wind | 6 | 2031-04-08 |
 | H-0034 | Dr. Doormat | NULL | 5 | 2031-04-08 |
@@ -580,15 +620,15 @@ Dataset: `hero_specs`
 | H-0038 | Tidy Tina | magnet | 4 | 2031-04-10 |
 
 **Checks that find something:**
-- compl on power_type: power_type is not empty. 3 heroes have no power_type: Midas Jr., Dr. Doormat and Brick Norris.
+- compl on power_type: power_type is not empty. 3 heroes have no power_type: Midas Pastas Jr., Dr. Doormat and Brick Norris.
 
 **Hint:** Some cells are empty. Which rule checks that required fields are filled in?
 
 **Trace, step by step:**
-1. ENTRY FORM (ORIGIN): The form lets scientists leave power_type empty, because it is an optional field. Midas Jr. was submitted on a Friday at 4:55 pm with that field blank.
+1. ENTRY FORM (ORIGIN): The form lets scientists leave power_type empty, because it is an optional field. Midas Pastas Jr. was submitted on a Friday at 4:55 pm with that field blank.
 2. HERO REGISTRY: The registry received power_type = NULL and stored it as it came. It has no rule to refuse an empty value.
 3. POWER ENGINE: The power engine found an empty power_type and used its default value: "noodle".
-4. LAUNCH REPORT: Report: Midas Jr. | power: noodle | status: READY. The report matches the data. The data is wrong.
+4. LAUNCH REPORT: Report: Midas Pastas Jr. | power: noodle | status: READY. The report matches the data. The data is wrong.
 
 Root cause: power_type is optional on the entry form, so blanks get in.
 
@@ -681,35 +721,53 @@ Root cause: the nightly import runs twice and loads a feed it should not, and no
 ## Comebacks (when an error was only corrected or worked around)
 
 **Case 1, corrected report:**
-- H.E.R.O. (MONITORING BOT) [happy]: ALERT. Midas Sr., cousin of Midas Jr., touched the lobby. The lobby is spaghetti.
+- SIFFLET [happy]: ALERT. Midas Pastas Sr., cousin of Midas Pastas Jr., has touched the lobby. The lobby is spaghetti. I've informed the insurer. They were expecting me.
 - MOIRA VAULT [sad]: Same empty field, same form, same spaghetti. We corrected the report, and the form kept sending blanks.
 
 **Case 1, workaround:**
-- H.E.R.O. (MONITORING BOT) [happy]: Good news. The engine is sure every hero has the power gold. Dr. Doormat turned the front door into solid gold. It weighs eleven tonnes.
+- SIFFLET [happy]: Update: the engine is now sure every hero has the power gold. Dr. Doormat has turned the front door into solid gold. It weighs eleven tonnes.
 - MOIRA VAULT [think]: Completeness now shows zero empty fields, because the engine fills them in before the check runs. The problem is still there. It's just hidden.
 
 **Case 2, corrected report:**
-- H.E.R.O. (MONITORING BOT) [happy]: ALERT. A toaster joined the hero registry again. It calls itself Toasterman.
+- SIFFLET [happy]: ALERT. A toaster joined the hero registry again. It calls itself Toasterman.
 - MOIRA VAULT [sad]: The filter hid it in one report. Every other report that uses hero_id H-0042 still gets both records.
 
 **Case 2, workaround:**
-- H.E.R.O. (MONITORING BOT) [happy]: Update: the engine keeps the first record for each ID. This morning that was the vending machine. Earwig has been replaced by snacks.
+- SIFFLET [happy]: The engine keeps the first record for each ID. This morning that was the vending machine. Earwig has been replaced by snacks.
 - MOIRA VAULT [think]: A rule like that is a coin toss. Today the coin picked a vending machine.
 
 **Case 3, corrected report:**
-- H.E.R.O. (MONITORING BOT) [happy]: ALERT. Solid Sal is invincible from UV 6.0 to UV 6.0. Priya Premiere was activated before the universe existed.
+- SIFFLET [happy]: ALERT. Solid Sal is invincible from UV 6.0 to UV 6.0. Priya Premiere was activated before the universe existed.
 - MOIRA VAULT [sad]: We fixed two rows. The form made six new ones.
 
 **Case 3, workaround:**
-- H.E.R.O. (MONITORING BOT) [happy]: Date swap done. 14 dates swapped. 12 of them were correct before.
+- SIFFLET [happy]: Date swap done. 14 dates swapped. 12 of them were correct before. I did say.
 - MOIRA VAULT [think]: The rule swaps dates it shouldn't. It's just as confident when it's wrong, and that's the danger.
+
+## Gerald, step by step (by number of source fixes so far)
+
+**After fix 1:**
+- Narration: Gerald makes a small noise. It sounds like "i...".
+- MOIRA VAULT [think]: Did you hear that? ...Gerald?
+
+**After fix 2:**
+- Narration: Gerald's stapling arm twitches. He seems to be trying to say something.
+- MOIRA VAULT [think]: Gerald, are you trying to tell me something?
+
+**After fix 3:**
+- Narration: Gerald says a few words. "Th... thank... you." Moira puts her coffee down.
+- MOIRA VAULT [shock]: Thirty-one years, and he's never said a word.
+
+**After fix 4:**
+- Narration: Tiny metal legs unfold from under Gerald. He doesn't seem to know what to do with them.
+- MOIRA VAULT [shock]: Right. I'm going to sit down.
 
 ## Endings
 
-**SOURCE FIXED**: Launch day. Forty heroes walk on stage and every power matches its spec sheet. Midas Jr. turns a pencil into gold. Phil the reviewer cries. The Director funds a monitor on every pipeline and orders a mug that says FIX IT EARLY. Moira promotes you to senior data manager. Gerald gets a gold star. It's a sticker.
+**SOURCE FIXED**: Launch day. Forty heroes walk on stage and every power matches its spec sheet. Midas Pastas Jr. turns a pencil into gold. Phil the reviewer cries. The Director funds a monitor on every pipeline and orders a mug that says FIX IT EARLY. Moira promotes you to senior data manager. Gerald gets up, shouts "I'M ALIVE!" and runs out of the building.
 
-**BORROWED TIME**: Your source fixes hold, so the launch goes well. But the Director didn't fund the monitors, so nobody checks the next import. It will break quietly, and someone will notice on a Friday. The errors you fixed stay fixed. The ones you can't see yet are already there.
+**BORROWED TIME**: Your source fixes hold, so the launch goes well. But the Director didn't fund the monitors, so nobody checks the next import. It will break quietly, and someone will notice on a Friday. Gerald gets as far as "I'm..." and then goes quiet. Moira keeps him on her desk, just in case.
 
-**DUCT-TAPE HERO**: The launch goes ahead. The corrected heroes work, mostly, until Thursday, when the same blanks come back. The ones fixed with a workaround work with great confidence and the wrong powers. You are on call every weekend now. Gerald is concerned. He is a stapler, but he is concerned.
+**DUCT-TAPE HERO**: The launch goes ahead. The corrected heroes work, mostly, until Thursday, when the same blanks come back. The ones fixed with a workaround work with great confidence and the wrong powers. You are on call every weekend now. Gerald is still a stapler. Moira looks at him, then at you.
 
-**THE SILENT FIRE**: You corrected every report and every report looked fine. At launch, Midas Jr. turns the stage into spaghetti, Earwig hears only toast, Sam loses to Phil's umbrella and Dana flies straight down. The errors were never fixed. They were only out of sight.
+**THE SILENT FIRE**: You corrected every report and every report looked fine. At launch, Midas Pastas Jr. turns the stage into spaghetti, Earwig hears only toast, Sam loses to Phil's umbrella and Dana flies straight down. The errors were never fixed. They were only out of sight. Gerald is still a stapler.

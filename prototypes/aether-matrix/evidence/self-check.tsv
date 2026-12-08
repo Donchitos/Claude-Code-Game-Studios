@@ -1,29 +1,29 @@
-time	2026-12-08 14:09:36
+time	2026-12-08 20:32:43
 keep	lines	0	pinned	0
 briefword	it will have	shown	evidence/figures.png
 checklist	L1	pass	evidence/figures.png	Look: 2D flat vector, static scenes, a bright lab-corporate-comic feel. Light Blue #D4DEF2 and White are the ground (walls, HUD, board, trace and report screens); Night Blue #24226A and Royal Blue #323C8E are accents only (outlines, headers, a few anchor panels, the pipeline's idle steps); Orange #F55B41 = alerts, failing rows and corruption; Turquoise #47BFD9 = the checks/tools; Green #91C461 = validated; Yellow #FDC400 = deadline and warnings; Violet #9C7DCC = the mentor's accent. Characters are drawn from flat shapes with big expressive faces that change per line, each with a different silhouette. Signature: every hero has a "power label" tag that visibly corrupts (a noodle scribble where the gold should be). No emoji, no plain circles standing in for figures. *(palette: you said; rest: guessed)*	Flat-vector figures with distinct silhouettes in the given palette; board and cascade screens use the roles (orange corruption, turquoise tools, green validated). evidence/iteration-2-board1.png
 checklist	L2	not_assessed	-	References: the taxheaven3000-style serious game (short scenes, a point to prove, humour carries it), described by you; the link itself was not opened. *(inferred)*	The reference link was never opened (the skill never opens links); the look takes the format as the person described it.
 checklist	L3	pass	evidence/iteration-2-play.png	View: 2D · Camera: static (renderer: dom).	2D, static camera (built on canvas, not dom: the starter's check hooks need it).
-checklist	F1	pass	evidence/iteration-2-play.png	Dialogue box with speaker names, faces that change with the line, a soft blip per speaker, a text-speed setting and a log	Speaker tab, face moods and typed text on screen; blips (index.html:156), speed (index.html:326) and log (index.html:1239) in code. Sound was not heard.
+checklist	F1	pass	evidence/iteration-2-play.png	Dialogue box with speaker names, faces that change with the line, a soft blip per speaker, a text-speed setting and a log	Speaker tab, face moods and typed text on screen; blips (index.html:156), speed (index.html:333) and log (index.html:1287) in code. Sound was not heard.
 checklist	F2	pass	evidence/iteration-2-board1.png	Check board on a real dataset: the player picks a rule (completeness, uniqueness, consistency, volume) and a column, reads a monitor-style report, and logs every issue the case contains	Rule list (4 open, 4 locked), column picker, monitor-style report (rows pass, threshold, FAIL), failing rows tinted, issues counter, inspect notes. Case 3 needs two checks (evidence/iteration-2-board_c3.png).
 checklist	F3	pass	evidence/iteration-2-trace1.png	A trace from the failing hero back through the pipeline to the source, shown as a cascade on screen	Four-step pipeline, inspect each, mark the origin, root cause explained; cascade animation in evidence/iteration-2-casc_guess.png.
 checklist	F4	pass	evidence/iteration-2-casc_guess.png	Fix choices (correct the report, workaround, fix the origin), with consequences visible in an issue log and a data quality meter	Correct-the-report, workaround and source fix each play their own cascade; the issue log shows the outcomes (evidence/iteration-2-dash.png).
-checklist	F5	pass	evidence/iteration-2-dash.png	A conviction scene with the sceptic Director, won by showing the dashboard	Issue log then three objections with one right answer each; verdict at the script label 'verdict' (index.html:554).
+checklist	F5	pass	evidence/iteration-2-dash.png	A conviction scene with the sceptic Director, won by showing the dashboard	Issue log then three objections with one right answer each; verdict at the script label 'verdict' (index.html:567).
 checklist	F6	pass	evidence/result_fire.png	3+ named endings, an end screen, play again from the first choice	4 named endings, found-count, play again from first_choice; a scripted walk reached an ending on 5 paths.
-checklist	F7	pass	index.html:599	Save at every choice and from pause	Autosave on every choice (index.html:599) and a pause menu save; not exercised in a headless run.
+checklist	F7	pass	index.html:630	Save at every choice and from pause	Autosave on every choice (index.html:630) and a pause menu save; not exercised in a headless run.
 checklist	F8	pass	evidence/iteration-2-small.png	Launch deadline counter, spare time hours, and a count of monitors set up	Launch day count, spare time hours and monitors count in the HUD on every screen.
+checklist	F9	pass	evidence/iteration-3-gerald4.png	Gerald the stapler: drawn on a table next to Moira, changes with each source fix, and reacts differently in each ending	Gerald is drawn on a table next to Moira and changes with each source fix; the three outcomes are written in the last scene.
 checklist	S1	pass	evidence/iteration-2-board1.png	failing-rows investigation board · in the slice	Check board built for real on four datasets.
 checklist	S2	pass	evidence/iteration-2-board1.png	data quality rules (completeness, uniqueness, consistency, volume): 4 in the slice, 4 more shown locked · in the slice *(guessed)*	Completeness, Uniqueness, Consistency and Volume each find rows in a case; four other rules shown locked.
 checklist	S3	pass	evidence/iteration-2-small.png	launch deadline countdown · thin stand-in *(guessed)*	HUD counts days and spare time; time is spent by wrong checks and rework and earned by choices.
 checklist	S4	pass	evidence/iteration-2-casc_guess.png	cascade view from source to reports · in the slice *(guessed)*	The pipeline view with dots, a gate, a workaround tag and a bandage.
 checklist	S5	pass	evidence/iteration-2-dash.png	monitors: counted when a source fix adds one; they do not run as a system · thin stand-in	Monitors are counted (HUD, issue log) when a source fix adds one; they do not run as a system, as the brief says.
-checklist	M1	pass	index.html:355	A monitoring bot (H.E.R.O.) welcomes the new Data Manager and the badge prints misspelled.	The badge reads DATA MANGER, introduced by the monitoring bot H.E.R.O.
-checklist	M2	pass	evidence/iteration-2-steps.png	The senior data manager, Moira, explains in plain words what the lab does, how a hero moves from entry form to registry to power engine to launch report, and what the four steps of the job are.	Moira explains the lab, the pipeline, the four steps of the job and the rules before the first alert (index.html:362-390).
-checklist	M3	pass	index.html:391	Then the first alert goes off: Midas Jr. has turned the cafeteria into spaghetti.	The first alert: Midas Jr. touched the cafeteria and it is spaghetti.
-checklist	M4	pass	evidence/iteration-2-board1.png	The board opens on the hero_specs dataset, the player runs a Completeness check on power_type, and 3 of 8 rows fail.	The board opens on hero_specs; Completeness on power_type shows 5 of 8 rows pass, 3 fail.
-checklist	M5	pass	evidence/iteration-2-trace1.png	The hook pays off when the blank is traced to the entry form, where the field is optional.	Tracing the blank to the optional field on the entry form is the case 1 payoff.
+checklist	M1	pass	index.html:363	Moira, the senior data manager, welcomes the new Data Manager, introduces Gerald the stapler, and explains in plain words what the lab does, how a hero moves from entry form to registry to power engine to launch report, and what the four steps of the job are.	Moira welcomes the new Data Manager and introduces Gerald the stapler in the first lines.
+checklist	M2	pass	evidence/iteration-2-steps.png	Sifflet, the data quality tool, introduces itself, then the first alert goes off: Midas Pastas Jr. has turned vehicle number 31 into spaghetti.	Moira explains the lab, the pipeline, the four steps of the job and the rules, and Sifflet introduces itself, before the first alert.
+checklist	M3	pass	index.html:401	The board opens on the hero_specs dataset, the player runs a Completeness check on power_type, and 3 of 8 rows fail.	The first alert: Midas Pastas Jr. turned vehicle number 31 into spaghetti, reported by Sifflet.
+checklist	M4	pass	evidence/iteration-2-board1.png	The hook pays off when the blank is traced to the entry form, where the field is optional.	The board opens on hero_specs; Completeness on power_type shows 5 of 8 rows pass, 3 fail.
 checklist	C1	pass	evidence/iteration-2-board_c3.png	Four cases arrive on four days, one at a time (an empty required field, a duplicate ID, values that disagree with each other, a load of 4,000 rows instead of 40), each needing a different rule and a different column, and the launch clock keeps ticking.	Four cases on four days, one at a time, each with a different rule and column.
-checklist	C2	pass	evidence/iteration-2-dash.png	Correcting a report downstream feels fast and works for one scene, then the same error comes back, with the Director louder.	Corrected and workaround errors return with costs (index.html:606).
+checklist	C2	pass	evidence/iteration-2-dash.png	Correcting a report downstream feels fast and works for one scene, then the same error comes back, with the Director louder.	Corrected and workaround errors return with costs (index.html:642).
 checklist	C3	pass	evidence/result_fire.png	A wrong call never ends the game: it sends you to a worse ending.	No dead end: a scripted walk of source, patch, guess, mix and a wrong-check path each reached an ending.
 checklist	C4	not_assessed	-	What grows later: more checks, more feeds, more owners.	Describes what grows later; nothing in the slice to look at.
 browser	HeadlessChrome/158.0.0.0
@@ -33,11 +33,11 @@ digits	log	18px "Trebuchet MS", "Segoe UI", Verdana, sans-serif	proportional	4.3
 digits	log	bold 20px "Trebuchet MS", "Segoe UI", Verdana, sans-serif	proportional	4.902
 digits	log	bold 19px "Trebuchet MS", "Segoe UI", Verdana, sans-serif	proportional	4.657
 digits	log	bold 16px "Trebuchet MS", "Segoe UI", Verdana, sans-serif	proportional	3.922
-measure	step-time	play	0.009	1.200	406
-lane	play	stop	6.8	174
+measure	step-time	play	0.006	0.800	406
+lane	play	stop	6.8	106
 uncaught	play	0
-text	play	canvas	91,566,1159,592	37.5	13.75	inside	If a spec is wrong, the power comes out wrong. A hero who sh
-text	play	canvas	91,600,401,626	37.5	13.75	inside	turns them into spaghetti.
+text	play	canvas	91,566,1178,592	37.5	13.75	inside	But what happens when the data is wrong? A hero who was supp
+text	play	canvas	90,600,654,626	37.5	13.75	inside	into gold might turn everything into spaghetti i
 text	play	canvas	55,13,173,26	24.0	13.67	inside	DATA QUALITY
 text	play	canvas	323,31,367,47	30.0	13.76	inside	70%
 text	play	canvas	496,11,784,27	28.5	8.65	inside	MONDAY - LAUNCH IN 4 DAYS
@@ -46,4 +46,4 @@ text	play	canvas	677,38,794,53	24.0	9.57	inside	MONITORS 0/4
 text	play	canvas	952,23,1259,39	24.0	9.51	inside	L log   T text: Normal   P pause   M mute
 screen	play	drawn
 shot	play	prototypes/aether-matrix/evidence/play.png
-responds	same	124
+responds	changed	124
