@@ -17,6 +17,10 @@
 <canvas id="game"></canvas>
 <script src="config.js"></script>
 <script>
+if (typeof CONFIG === 'undefined') { document.body.style.cssText = 'background:#D4DEF2;font:22px sans-serif;color:#24226A;padding:40px';
+  document.body.innerHTML = '<h2>config.js was not found</h2><p>This game needs <b>config.js</b> in the same folder as <b>index.html</b>. Copy or download the whole <code>prototypes/aether-matrix</code> folder (not index.html alone), then open index.html again.</p>'; }
+</script>
+<script>
 'use strict';
 // ---- Built to be checked ----------------------------------------------------------------
 const params = new URLSearchParams(location.search);
