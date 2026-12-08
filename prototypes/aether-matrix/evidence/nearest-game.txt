@@ -1,0 +1,1 @@
+Nearest game: Papers, Please; this one differs in being a funny, branching visual novel where the player traces data errors upstream and chooses between patching and fixing the source, with no inspection-of-papers loop.

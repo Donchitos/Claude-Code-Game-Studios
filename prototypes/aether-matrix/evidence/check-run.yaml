@@ -1,0 +1,139 @@
+# The one-shot's small check (check-run/1).
+# Written by one-shot-check.sh --record: the results are /prototype's reading of
+# evidence/self-check.tsv; never edited by hand.
+kind: check-run/1
+engine: web
+browser: "HeadlessChrome/158.0.0.0"
+time: "2026-12-08 13:03:05"
+checks:
+  - id: boots
+    result: pass
+    evidence:
+      - "evidence/self-check.tsv"
+  - id: shot
+    result: pass
+    evidence:
+      - "evidence/play.png"
+  - id: outlines
+    result: pass
+    evidence:
+      - "evidence/figures.png"
+  - id: brief-words
+    result: pass
+    evidence:
+      - "evidence/brief-words.tsv"
+  - id: emoji
+    result: pass
+    evidence:
+      - "evidence/self-check.tsv"
+  - id: nearest-game
+    result: pass
+    evidence:
+      - "evidence/nearest-game.txt"
+brief_checklist:
+  - id: L1
+    result: pass
+    evidence: "evidence/figures.png"
+    item: "Look: 2D flat vector, static scenes, a bright lab-corporate-comic feel. Backgrounds in Night Blue #24226A and Royal Blue #323C8E with glowing tubes and tiles; panels in Light Blue #D4DEF2 and White; Orange #F55B41 = alerts, failing rows and corruption; Turquoise #47BFD9 = the checks/tools; Green #91C461 = validated; Yellow #FDC400 = deadline and warnings; Violet #9C7DCC = the mentor's accent. Characters are drawn from flat shapes with big expressive faces that change per line, each with a different silhouette. Signature: every hero has a \"power label\" tag that visibly corrupts (a noodle scribble where the gold should be). No emoji, no plain circles standing in for figures. *(palette: you said; rest: guessed)*"
+  - id: L2
+    result: not_run
+    mark: not assessed
+    why: "The reference link was never opened (the skill never opens links); the look takes the format as the person described it."
+    item: "References: the taxheaven3000-style serious game (short scenes, a point to prove, humour carries it), described by you; the link itself was not opened. *(inferred)*"
+  - id: L3
+    result: pass
+    evidence: "evidence/play.png"
+    item: "View: 2D · Camera: static (renderer: dom)."
+  - id: F1
+    result: pass
+    evidence: "evidence/play.png"
+    item: "Dialogue box with speaker names, faces that change with the line, a soft blip per speaker, a text-speed setting and a log"
+  - id: F2
+    result: pass
+    evidence: "evidence/board1.png"
+    item: "Failing-rows investigation board where the player runs 4+ checks and flags suspect records"
+  - id: F3
+    result: pass
+    evidence: "evidence/trace1.png"
+    item: "A trace from the failing hero back through the pipeline to the source, shown as a cascade on screen"
+  - id: F4
+    result: pass
+    evidence: "evidence/casc_guess.png"
+    item: "Source-vs-patch choices, with consequences visible in the dashboards"
+  - id: F5
+    result: pass
+    evidence: "evidence/dash.png"
+    item: "A conviction scene with the sceptic Director, won by showing the dashboard"
+  - id: F6
+    result: pass
+    evidence: "evidence/result_fire.png"
+    item: "3+ named endings, an end screen, play again from the first choice"
+  - id: F7
+    result: pass
+    evidence: "index.html:291"
+    item: "Save at every choice and from pause"
+  - id: F8
+    result: pass
+    evidence: "evidence/trace1.png"
+    item: "Launch deadline counter (thin stand-in)"
+  - id: S1
+    result: pass
+    evidence: "evidence/board1.png"
+    item: "failing-rows investigation board · in the slice"
+  - id: S2
+    result: pass
+    evidence: "evidence/board1.png"
+    item: "control checks (the rituals): 4 in the slice · in the slice *(guessed)*"
+  - id: S3
+    result: pass
+    evidence: "evidence/trace1.png"
+    item: "launch deadline countdown · thin stand-in *(guessed)*"
+  - id: S4
+    result: pass
+    evidence: "evidence/casc_source.png"
+    item: "cascade view from source to reports · in the slice *(guessed)*"
+  - id: M1
+    result: pass
+    evidence: "index.html:329"
+    item: "The Warden's badge prints, misspelled."
+  - id: M2
+    result: pass
+    evidence: "evidence/play.png"
+    item: "A cheerful intercom welcomes them to the Hero Factory."
+  - id: M3
+    result: pass
+    evidence: "index.html:342"
+    item: "The mentor hands over a coffee and the first alert goes off: a newly released hero, \"Golden Touch\", has turned the cafeteria into spaghetti."
+  - id: M4
+    result: fail
+    why: broken
+    evidence: "index.html:362"
+    item: "The player clicks the red alert, the board opens on 6 rows of hero records, and the first check (look for blanks) lights one row orange."
+  - id: M5
+    result: pass
+    evidence: "evidence/trace1.png"
+    item: "The hook pays off when that blank is traced to the intake form: one missing field made a whole superpower."
+  - id: C1
+    result: fail
+    why: broken
+    evidence: "index.html:383"
+    item: "Real trouble arrives at minute 3-4: three more heroes fail at once (hearing only the wrong sounds, invincible only at one exact UV level, a flight that works only downwards) and the launch clock starts ticking."
+  - id: C2
+    result: pass
+    evidence: "evidence/dash.png"
+    item: "Patching a report downstream feels fast and works for one scene, then the same error comes back bigger, with the Director louder."
+  - id: C3
+    result: pass
+    evidence: "evidence/result_fire.png"
+    item: "A wrong call never ends the game: it sends you to a worse ending."
+  - id: C4
+    result: not_run
+    mark: not assessed
+    why: "Describes what grows later; nothing in the slice to look at."
+    item: "What grows later: more checks, more feeds, more owners."
+measures:
+  - id: step-time
+    value: 1.200
+    unit: ms
+    by: browser
+    detail: "mean 0.021 ms, slowest 1.200 ms, 222 steps"

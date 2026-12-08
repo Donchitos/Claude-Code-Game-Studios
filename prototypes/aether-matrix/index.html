@@ -1,0 +1,1287 @@
+<!doctype html>
+<!-- PROTOTYPE - NOT FOR PRODUCTION -->
+<!-- Question: does a short, absurd scene make 'fix it at the source, not in the report' stick, because the player watches the damage travel downstream? -->
+<!-- Date: 2026-12-08 -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aether Matrix: Guardians of the Core</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #14123F; overflow: hidden; }
+  body { font-variant-numeric: tabular-nums; }
+  canvas { display: block; margin: 0 auto; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<script src="config.js"></script>
+<script>
+'use strict';
+// ---- Built to be checked ----------------------------------------------------------------
+const params = new URLSearchParams(location.search);
+const tune = new Proxy({}, { get: (_, k) => CONFIG[k].value }); // live: tune.speed is CONFIG.speed.value
+const STEP = 1 / 60;            // simulation step in seconds; motion is per second, never per frame
+const W = 1280, H = 720;        // logical size
+const PIXEL = false;
+const FONT = '"Trebuchet MS", "Segoe UI", Verdana, sans-serif';
+const TITLE = 'Aether Matrix: Guardians of the Core';
+const CONTROLS = ['Space / Enter / click: advance the story', '1 2 3 or click: choose', 'Arrows + Enter: use the board', 'L: log   T: text speed   P: pause   M: mute'];
+const clock = window.GAME_CLOCK || { now: () => performance.now() / 1000 };
+const CHEAP = params.get('render') === 'cheap';
+let seed;
+function rng() { // mulberry32; every gameplay random call reads this, never Math.random
+  seed = (seed + 0x6D2B79F5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), seed | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+const events = [];
+
+// ---- Palette (the person's) ----------------------------------------------------------------
+const C = { navy: '#24226A', royal: '#323C8E', pale: '#D4DEF2', orange: '#F55B41', white: '#FFFFFF',
+  violet: '#9C7DCC', turq: '#47BFD9', yellow: '#FDC400', green: '#91C461' };
+const OUT = '#1A1850', DIM = '#14123F';
+const SK = { W: '#F2C6A0', M: '#C98B62', B: '#F6CFAE', O: '#8A5A3C', midas: '#E9B48B', earwig: '#F2C6A0', sam: '#C98B62', dana: '#8A5A3C' };
+
+// ---- Screen ---------------------------------------------------------------------------
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+function fit() {
+  const k = Math.min(innerWidth / W, innerHeight / H);
+  const s = PIXEL ? Math.max(1, Math.floor(k)) : k;
+  const r = PIXEL ? 1 : s * (devicePixelRatio || 1);
+  canvas.width = Math.round(W * r); canvas.height = Math.round(H * r);
+  canvas.style.width = Math.round(W * s) + 'px'; canvas.style.height = Math.round(H * s) + 'px';
+  canvas.style.marginTop = Math.max(0, Math.floor((innerHeight - H * s) / 2)) + 'px';
+  canvas.style.imageRendering = PIXEL ? 'pixelated' : 'auto';
+  ctx.setTransform(r, 0, 0, r, 0, 0); ctx.imageSmoothingEnabled = !PIXEL;
+}
+addEventListener('resize', fit); fit();
+function clear(c) { ctx.fillStyle = c; ctx.fillRect(0, 0, W, H); }
+function text(s, x, y, size, c, align = 'center', weight = '') {
+  ctx.fillStyle = c; ctx.font = `${weight} ${size}px ${FONT}`; ctx.textAlign = align;
+  ctx.textBaseline = 'middle'; ctx.fillText(s, x, y);
+}
+const wrapCache = new Map();
+function wrap(s, maxW, size, weight = '') {
+  const key = s + '|' + maxW + '|' + size + weight;
+  if (wrapCache.has(key)) return wrapCache.get(key);
+  ctx.font = `${weight} ${size}px ${FONT}`;
+  const out = []; let cur = '';
+  for (const w of s.split(' ')) {
+    const t = cur ? cur + ' ' + w : w;
+    if (ctx.measureText(t).width > maxW && cur) { out.push(cur); cur = w; } else cur = t;
+  }
+  if (cur) out.push(cur);
+  wrapCache.set(key, out); return out;
+}
+// shapes
+function rr(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+function paint(fill, stroke, lw) { if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.lineWidth = lw || 3; ctx.strokeStyle = stroke; ctx.lineJoin = 'round'; ctx.stroke(); } }
+function box(x, y, w, h, r, fill, stroke, lw) { rr(x, y, w, h, r); paint(fill, stroke, lw); }
+function poly(pts, fill, stroke, lw) { ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); paint(fill, stroke, lw); }
+function ell(x, y, rx, ry, fill, stroke, lw, rot = 0) { ctx.beginPath(); ctx.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2); paint(fill, stroke, lw); }
+function line(x1, y1, x2, y2, c, lw) { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.strokeStyle = c; ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.stroke(); }
+function limb(x1, y1, x2, y2, w, col) { line(x1, y1, x2, y2, OUT, w + 6); line(x1, y1, x2, y2, col, w); }
+function squiggle(x, y, w, amp, c, lw, t) {
+  ctx.beginPath(); for (let i = 0; i <= w; i += 4) { const yy = y + Math.sin(i * 0.35 + t * 4) * amp; i ? ctx.lineTo(x + i, yy) : ctx.moveTo(x, yy); }
+  ctx.strokeStyle = c; ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.stroke();
+}
+
+// ---- Input: keys by position (event.code), OS key repeat ignored; pointer clicks ----------
+const down = new Set(), hit = new Set();
+const clicks = []; let mouse = null; const UI = [];
+const pressed = code => hit.has(code);
+function toLogical(e) { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height }; }
+addEventListener('keydown', e => {
+  startAudio();
+  if (!e.repeat) { down.add(e.code); hit.add(e.code); }
+  if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
+});
+addEventListener('keyup', e => down.delete(e.code));
+canvas.addEventListener('pointerdown', e => { startAudio(); const p = toLogical(e); mouse = p; clicks.push(p); });
+addEventListener('pointermove', e => { mouse = toLogical(e); });
+addEventListener('blur', () => down.clear());
+function clickId() {
+  if (!clicks.length) return null; const p = clicks[0];
+  for (let i = UI.length - 1; i >= 0; i--) { const b = UI[i]; if (p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h) return b.id; }
+  return '_bg';
+}
+function hovering(id) { const b = UI.find(u => u.id === id); return !!(b && mouse && mouse.x >= b.x && mouse.x <= b.x + b.w && mouse.y >= b.y && mouse.y <= b.y + b.h); }
+function btn(id, x, y, w, h, label, o = {}) {
+  const hov = !o.dis && mouse && mouse.x >= x && mouse.x <= x + w && mouse.y >= y && mouse.y <= y + h;
+  UI.push({ id, x, y, w, h });
+  const on = o.sel || hov;
+  box(x, y, w, h, o.r || 12, o.dis ? '#9AA3C8' : (o.fill || (on ? C.turq : C.pale)), C.navy, 3);
+  text(label, x + (o.left ? 18 : w / 2), y + h / 2, o.size || 20, o.dis ? '#4D5282' : (o.col || C.navy), o.left ? 'left' : 'center', 'bold');
+}
+
+// ---- Audio: started on first input, mute on M --------------------------------------------
+let audio = null, muted = false;
+function startAudio() {
+  if (!audio) {
+    try {
+      const ac = window.GAME_AUDIO || new (window.AudioContext || window.webkitAudioContext)();
+      const out = ac.createGain(); out.gain.value = muted ? 0 : tune.volume;
+      out.connect(ac.destination); audio = { ac, out };
+    } catch (e) { audio = null; return; }
+  }
+  if (audio.ac.state === 'suspended') audio.ac.resume();
+}
+function setMuted(m) { muted = m; if (audio) audio.out.gain.value = m ? 0 : tune.volume; }
+addEventListener('tune', () => setMuted(muted));
+function tone(freq, dur, type = 'square', vol = 0.3, delay = 0) {
+  if (!audio || muted) return;
+  const t = audio.ac.currentTime + delay, o = audio.ac.createOscillator(), g = audio.ac.createGain();
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g).connect(audio.out); o.start(t); o.stop(t + dur);
+}
+function sfx(n) {
+  if (n === 'alert') for (let i = 0; i < 4; i++) { tone(880, 0.16, 'square', 0.18, i * 0.36); tone(660, 0.16, 'square', 0.18, i * 0.36 + 0.18); }
+  else if (n === 'ok') { tone(523, 0.12, 'triangle', 0.25); tone(659, 0.12, 'triangle', 0.25, 0.1); tone(784, 0.22, 'triangle', 0.25, 0.2); }
+  else if (n === 'bad') { tone(180, 0.25, 'sawtooth', 0.25); tone(130, 0.35, 'sawtooth', 0.25, 0.15); }
+  else if (n === 'pick') { tone(600, 0.08, 'triangle', 0.25); tone(900, 0.1, 'triangle', 0.2, 0.06); }
+  else if (n === 'scan') { for (let i = 0; i < 5; i++) tone(400 + i * 120, 0.06, 'square', 0.12, i * 0.05); }
+  else if (n === 'fire') { tone(90, 0.8, 'sawtooth', 0.2); tone(60, 1.0, 'triangle', 0.25, 0.1); }
+  else if (n === 'gate') { tone(200, 0.1, 'square', 0.3); tone(100, 0.3, 'square', 0.3, 0.1); }
+  else if (n === 'end') { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.3, 'triangle', 0.25, i * 0.16)); }
+}
+const VOICE = { W: [440, 'triangle'], M: [300, 'sine'], B: [140, 'sawtooth'], O: [520, 'triangle'], H: [720, 'square'] };
+function blip(who, i) { const v = VOICE[who]; if (v) tone(v[0] + (i % 3) * 22, 0.05, v[1], 0.09); }
+// music: stepped by the game's own step, never a timer
+const SCALE = [0, 3, 5, 7, 10, 12, 15];
+const MUS = { calm: { bpm: 84, root: 110, lead: [0, 2, 4, 2, 3, 1, 2, 0] }, tense: { bpm: 132, root: 98, lead: [0, 0, 3, 0, 4, 0, 3, 5] },
+  win: { bpm: 100, root: 130, lead: [0, 2, 4, 5, 4, 2, 4, 6] }, sad: { bpm: 66, root: 98, lead: [0, 3, 2, 1, 0, 1, 2, 0] } };
+let musT = 0, musBeat = 0;
+function musicTick(dt) {
+  if (!state || !state.music || !audio || muted || scene === 'pause') return;
+  const m = MUS[state.music]; if (!m) return;
+  musT += dt; const beat = 60 / m.bpm / 2;
+  while (musT >= beat) {
+    musT -= beat; musBeat++;
+    const v = tune.music_volume * 0.22;
+    if (musBeat % 2 === 0) tone(m.root * Math.pow(2, SCALE[m.lead[(musBeat >> 1) % 8] % 7] / 12), beat * 1.8, 'triangle', v);
+    if (musBeat % 4 === 0) tone(m.root / 2, beat * 3.5, 'sine', v * 1.4);
+    if (state.music === 'tense' && musBeat % 2 === 1) tone(m.root * 4, 0.04, 'square', v * 0.5);
+  }
+}
+
+// ---- Speakers, ritual names, case data ------------------------------------------------------
+const SPK = {
+  W: { name: 'YOU, THE WARDEN', col: C.white }, M: { name: 'MOIRA VAULT', col: C.violet }, B: { name: 'DIRECTOR BELLWEATHER', col: C.yellow },
+  O: { name: 'OTIS QUILL', col: C.green }, H: { name: 'H.E.R.O. (CEILING)', col: C.turq },
+};
+const RIT = [
+  { k: 'volume', name: 'Count the Sheep', term: 'Volume', ask: 'Did the right amount of data arrive?' },
+  { k: 'uniq', name: 'One of a Kind', term: 'Uniqueness', ask: 'Is every key used only once?' },
+  { k: 'compl', name: 'Holes in the Cheese', term: 'Completeness (nulls)', ask: 'Is every required value actually there?' },
+  { k: 'cons', name: 'Does This Add Up?', term: 'Consistency', ask: 'Do the values agree with the rules and each other?' },
+  { k: 'l5', name: 'Fresh or Fossil', term: 'Freshness', locked: true },
+  { k: 'l6', name: 'Format Police', term: 'Validity of format', locked: true },
+  { k: 'l7', name: 'Family Ties', term: 'Referential integrity', locked: true },
+  { k: 'l8', name: 'Truth Serum', term: 'Accuracy', locked: true },
+];
+const NOFIND = {
+  volume: 'Count looks normal: the number of rows matches what we expect.',
+  uniq: 'Every ID is used once. Everyone is one of a kind (some more than others).',
+  compl: 'No empty required boxes found. The cheese is whole.',
+  cons: 'Everything agrees with the rules. Suspiciously well-behaved.',
+};
+const CASES = {
+  c1: {
+    title: 'THE SPAGHETTI INCIDENT', cols: [['ID', 100], ['Hero', 200], ['Power type', 190], ['Level', 90], ['Activated', 150]],
+    rows: [['H-0031', 'Midas Jr.', '', '9', 'Nov 03'], ['H-0032', 'Blaze Betty', 'fire', '7', 'Nov 03'], ['H-0033', 'Gus the Gust', 'wind', '6', 'Nov 04'], ['H-0034', 'Dr. Doormat', '', '5', 'Nov 04'],
+      ['H-0035', 'Prof. Pulse', 'electric', '8', 'Nov 05'], ['H-0036', 'Lady Lumen', 'light', '7', 'Nov 05'], ['H-0037', 'Brick Norris', '', '6', 'Nov 06'], ['H-0038', 'Tidy Tina', 'magnet', '4', 'Nov 06']],
+    res: { compl: { fail: [0, 3, 6], msg: '3 of 8 rows have an EMPTY "Power type": Midas Jr., Dr. Doormat, Brick Norris.' } },
+    right: ['compl'],
+    notes: { 0: 'Power type: (nothing). The Printer fills empty boxes with its favourite word: "noodle". Nobody knows why.', 3: 'Opens doors. Nobody wrote down HOW. Soon his powers will be whatever the Printer feels like.', 6: 'Hits things. The type is blank. The things are now slightly linguine.' },
+    hint: 'Look for the check that finds EMPTY boxes.',
+    root: 0,
+    nodes: [
+      ['bad', 'The "Power type" field is OPTIONAL. Brenda from Accounting submitted Midas Jr. at 4:55 on a Friday and skipped it. (Book club.)'],
+      ['bad', 'Midas Jr. | power_type: (empty). The Vault stored exactly what it was given: nothing. Vaults are extremely loyal.'],
+      ['bad', 'Midas Jr. | power_type: (empty) -> default applied: "noodle". The Printer filled the hole with its favourite word.'],
+      ['bad', 'Midas Jr. | power: NOODLE | status: ACTIVE. The report is perfectly correct about the wrong thing.'],
+    ],
+  },
+  c2: {
+    title: 'THE TOAST LISTENER', cols: [['ID', 110], ['Name', 250], ['Kind', 140], ['Power', 220]],
+    rows: [['H-0040', 'Blaze Betty', 'hero', 'fire'], ['H-0041', 'Gus the Gust', 'hero', 'wind'], ['H-0042', 'Captain Earwig', 'hero', 'super-hearing'], ['H-0042', 'Toaster T-2000', 'appliance', 'popping'],
+      ['H-0043', 'Prof. Pulse', 'hero', 'electric'], ['H-0044', 'Lady Lumen', 'hero', 'light'], ['H-0045', 'Tidy Tina', 'hero', 'magnet'], ['H-0045', 'Vending Machine VM-9', 'appliance', 'snacks']],
+    res: { uniq: { fail: [2, 3, 6, 7], msg: '2 IDs are used TWICE: H-0042 (Earwig + a toaster) and H-0045 (Tina + a vending machine).' } },
+    right: ['uniq'],
+    notes: { 2: 'When the Vault joined the two H-0042 rows, Earwig inherited the toaster\'s hearing profile: "listens for popping".', 3: 'Toaster T-2000, from Facilities. Has an ID, a warranty, and somehow a cape.', 6: 'Shares H-0045 with a vending machine. She has been attracting snacks.', 7: 'Dispenses snacks. Has never dispensed justice.' },
+    hint: 'Two rows share one ID. Which check asks "is every key used only once?"',
+    root: 1,
+    nodes: [
+      ['ok', 'Hero form: Captain Earwig, ID H-0042. Unique among heroes. The form did its job.'],
+      ['bad', 'Facilities Assets (toasters, vending machines) were loaded into the SAME ID counter as heroes. Two records, one key: H-0042.'],
+      ['bad', 'The Printer merged both rows on H-0042. Earwig received the toaster\'s hearing profile: "listens for popping".'],
+      ['bad', 'Report: Captain Earwig | hearing: toast. Highly accurate to the data. Completely wrong.'],
+    ],
+  },
+  c3: {
+    title: 'ADDS UP TO NOTHING', cols: [['ID', 90], ['Hero', 190], ['UV from', 90], ['UV to', 90], ['Born', 150], ['Activated', 150]],
+    rows: [['H-0050', 'Blaze Betty', '0', '11', '1998-03-02', '2031-04-10'], ['H-0051', 'Sunny Sam', '4.2', '4.2', '1994-02-14', '2031-04-11'], ['H-0052', 'Gus the Gust', '0', '11', '2001-01-30', '2031-04-11'], ['H-0053', 'Downdraft Dana', '0', '11', '2031-04-12', '2031-04-10'],
+      ['H-0054', 'Prof. Pulse', '2', '11', '1989-06-19', '2031-04-12'], ['H-0055', 'Lady Lumen', '0', '11', '1996-05-05', '2031-04-12'], ['H-0056', 'Tidy Tina', '1', '10', '1999-12-01', '2031-04-13'], ['H-0057', 'Brick Norris', '0', '11', '1992-08-23', '2031-04-13']],
+    res: { cons: { fail: [1, 3], msg: '2 rows break the rules: Sam (UV range from 4.2 to 4.2 has no width) and Dana (activated BEFORE she was born).' } },
+    right: ['cons'],
+    notes: { 1: 'UV 4.2 to 4.2: a range with no room in it. He is invincible only when the sun is exactly, precisely polite.', 3: 'Her powers arrived two days before she did. Her flight plan, in the absence of a past, is "down".' },
+    hint: 'Nothing is empty or duplicated, but side by side the values make no sense.',
+    root: 0,
+    nodes: [
+      ['bad', 'Form field "UV level": ONE box, for a range. Dates are free text ("04/12", "12.4", "tomorrow-ish"). The form accepts everything, including hope.'],
+      ['bad', 'Sam stored as UV 4.2 to 4.2. Dana: born 2031-04-12, activated 2031-04-10. Faithfully stored. Faithfully wrong.'],
+      ['bad', 'The Printer reads Sam\'s range literally (invincible at exactly 4.2). Dana\'s flight engine starts before she does, and defaults to "down".'],
+      ['bad', 'Report: Sunny Sam | shield: 4.2 only. Downdraft Dana | flight: down only. Both marked READY FOR LAUNCH.'],
+    ],
+  },
+  c4: {
+    title: 'FORTY HEROES, ONE SANDWICH', cols: [['ID', 110], ['Name', 270], ['Source', 190], ['Loaded', 120]],
+    rows: [['H-0001', 'Blaze Betty', 'hero form', '02:00'], ['H-0002', 'Gus the Gust', 'hero form', '02:00'], ['H-0003', 'Prof. Pulse', 'hero form', '02:00'], ['H-0004', 'Lady Lumen', 'hero form', '02:00'],
+      ['H-0005', 'Tue Lunch Special', 'cafeteria', '02:00'], ['H-0006', 'Tue Lunch Special', 'cafeteria', '02:00'], ['H-0007', 'Tue Lunch Special', 'cafeteria', '02:01'], ['...', '3,993 more rows', '...', '...']],
+    res: { volume: { fail: [4, 5, 6, 7], msg: '4,000 rows arrived. The last 30 nights: 38 to 41. Tonight is 100 times the usual.' },
+      uniq: { fail: [4, 5, 6, 7], msg: '3,960 rows are exact copies of "Tue Lunch Special". (Good check, but it found a symptom: ask why so many rows came in.)' } },
+    right: ['volume', 'uniq'],
+    notes: { 4: 'A sandwich with an ID and a launch slot. Medium confidence about being a hero.', 5: 'Another one. Identical. Same lettuce.', 6: 'Loaded at 02:01. A second run started a minute after the first.', 7: 'The sheep multiplied. Nobody counted them.' },
+    hint: 'Before anything else: did the right amount arrive? Count the Sheep.',
+    root: 1,
+    nodes: [
+      ['ok', 'Hero form: 4 new heroes. Cafeteria feed: 1 menu file (Tuesday). Nothing wrong with either.'],
+      ['bad', 'The nightly import is scheduled TWICE (someone clicked "Run now" and "Schedule"), and both runs also grabbed the cafeteria menu. The Vault said yes to everything. It cannot count.'],
+      ['bad', 'The Printer received 4,000 rows and prepared 4,000 heroes. It has never been asked to count.'],
+      ['bad', 'Report: 4,000 heroes READY FOR LAUNCH. Including 3,960 lunch specials. Phil the reviewer is on his way.'],
+    ],
+  },
+};
+const HERO = {
+  midas: { name: 'MIDAS JR.', brochure: 'GOLDEN TOUCH', actual: 'SPAGHETTI TOUCH', good: 'real gold', bad: 'spaghetti touch' },
+  earwig: { name: 'CAPTAIN EARWIG', brochure: 'SUPER-HEARING (everything)', actual: 'SUPER-HEARING (toast)', good: 'hears all', bad: 'hears toast' },
+  sam: { name: 'SUNNY SAM', brochure: 'INVINCIBLE IN SUNLIGHT', actual: 'INVINCIBLE AT UV 4.2 EXACTLY', good: 'sun-proof', bad: 'UV 4.2 only' },
+  dana: { name: 'DOWNDRAFT DANA', brochure: 'FLIGHT, ANY DIRECTION', actual: 'FLIGHT, DOWN ONLY', good: 'flies anywhere', bad: 'flies down' },
+};
+const RECUR = {
+  c1: { patch: [['H', 'happy', 'ATTENTION. MIDAS SR., cousin of Midas Jr., has touched the lobby. The lobby is now linguine.'], ['M', 'sad', 'Same blank box. Same form. Same pasta. We patched the report, and the form kept making new blanks.']],
+    guess: [['H', 'happy', 'Great news! The Printer is 100% confident every hero is GOLD. Dr. Doormat has turned the front door into solid gold. It weighs eleven tonnes.'], ['M', 'think', 'Our check says zero empty boxes. Of course: the Printer filled them in. The problem did not leave. It put on a hat.']] },
+  c2: { patch: [['H', 'happy', 'ATTENTION. A toaster has joined the Hero Registry again. It is calling itself TOASTERMAN.'], ['M', 'sad', 'The filter hid it from one report. Every other report that asks the Vault about H-0042 gets both again.']],
+    guess: [['H', 'happy', 'Update: the Printer keeps whichever H-0042 arrives first. This morning that was the vending machine. Earwig has been replaced by snacks.'], ['M', 'think', 'A guess is a coin toss with a confident voice. Today the coin was a vending machine.']] },
+  c3: { patch: [['H', 'happy', 'ATTENTION. Hero SOLID SAL is invincible from UV 6.0 to UV 6.0. Hero PRIYA PREMIERE was activated before the universe.'], ['M', 'sad', 'Two more broken records from the same one-box form. We fixed two rows. The form made six new ones.']],
+    guess: [['H', 'happy', 'Date swap complete: 14 dates swapped. 12 of them were correct before.'], ['M', 'think', 'A guess is confident in both directions. That is what makes it dangerous.']] },
+};
+
+// ---- Scenes + state ---------------------------------------------------------------------
+let scene, state, T = 0;
+const SAVE_KEY = 'aether_matrix_save_v1', END_KEY = 'aether_matrix_endings_v1';
+function loadEndings() { try { return JSON.parse(localStorage.getItem(END_KEY) || '[]'); } catch (e) { return []; } }
+function hasSave() { try { return !!localStorage.getItem(SAVE_KEY); } catch (e) { return false; } }
+function freshState() {
+  return { t: 0, score: 0, gained: '', pc: 0, mode: 'wait', bg: 'lobby', music: 'calm', stage: { W: 1, C: null, H: 1 }, moods: {}, card: null,
+    line: null, ch: null, board: null, trace: null, casc: null, dash: null, tcard: null, inject: [], log: [], logOpen: false, speed: 1,
+    dayName: 'MONDAY', daysLeft: 4, slack: tune.slack_start, fire: tune.fire_start, cases: {}, fixes: 0, recur: 0, hidden: 0, misses: 0,
+    otisHelps: false, correct: 0, convinced: false, ending: '', goalReached: false, flash: null, toast: null };
+}
+function reset() {
+  seed = Number(params.get('seed')) || CONFIG.seed;
+  const sp = state ? state.speed : 1;
+  state = freshState(); state.speed = sp;
+}
+const PERSIST = ['pc', 'bg', 'music', 'stage', 'moods', 'card', 'log', 'speed', 'dayName', 'daysLeft', 'slack', 'fire', 'cases', 'fixes', 'recur', 'hidden', 'misses', 'otisHelps', 'correct', 'convinced'];
+function saveGame(pcOverride) {
+  try {
+    const o = {}; PERSIST.forEach(k => o[k] = state[k]); if (pcOverride != null) o.pc = pcOverride;
+    o.log = state.log.slice(-40); localStorage.setItem(SAVE_KEY, JSON.stringify(o)); return true;
+  } catch (e) { return false; }
+}
+function loadGame() {
+  try { const o = JSON.parse(localStorage.getItem(SAVE_KEY)); if (!o) return false; reset(); PERSIST.forEach(k => { if (o[k] !== undefined) state[k] = o[k]; }); return true; } catch (e) { return false; }
+}
+function toast(s) { state.toast = { s, t: 2.4 }; }
+const SPEEDS = [0.5, 1, 2, 999], SPEED_NAMES = ['Slow', 'Normal', 'Fast', 'Instant'];
+function cycleSpeed() { state.speed = (state.speed + 1) % 4; toast('Text speed: ' + SPEED_NAMES[state.speed]); }
+
+// ---- Script ---------------------------------------------------------------------------------
+const L = id => ({ t: 'label', id }), go = id => ({ t: 'goto', id });
+const say = (who, m, s) => ({ t: 'say', who, m, s }), nar = s => ({ t: 'nar', s });
+const st = o => ({ t: 'st', o }), bg = v => ({ t: 'bg', v }), music = v => ({ t: 'music', v }), card = v => ({ t: 'card', v });
+const fx = f => ({ t: 'fx', f }), snd = v => ({ t: 'sfx', v });
+const ch = (q, opts) => ({ t: 'choice', q, opts });
+const day = (name, left, sub) => ({ t: 'day', name, left, sub });
+const board = c => ({ t: 'board', c }), trace = c => ({ t: 'trace', c }), casc = c => ({ t: 'casc', c }), recur = c => ({ t: 'recur', c });
+function applyKind(c, kind) {
+  const s = state; s.cases[c] = kind;
+  if (kind === 'source') { s.slack -= tune.source_cost; s.fire -= tune.fire_source_drop; s.fixes++; }
+  else if (kind === 'patch') { s.slack -= tune.patch_cost; s.fire -= tune.fire_patch_dip; }
+  else { s.slack -= tune.patch_cost; s.fire -= tune.fire_guess_dip; }
+  s.fire = Math.max(0, Math.min(100, s.fire));
+}
+const pick = (c, kind) => s => applyKind(c, kind);
+const caseChoice = (c, q, a, b, d) => ch(q, [
+  { s: a, fx: pick(c, 'patch'), go: c + '_patch' },
+  { s: b, fx: pick(c, 'guess'), go: c + '_guess' },
+  { s: d, fx: pick(c, 'source'), go: c + '_source' }]);
+const SCRIPT = [
+  st({ W: 1, C: null, H: 1 }), bg('lobby'), music('calm'),
+  nar(`AETHERIA HEROWORKS. Where heroes are made from data, and data is made from forms, and forms are made from whatever Brenda from Accounting had on her desk.`),
+  say('H', 'happy', `Welcome to Aetheria Heroworks, new Data Warden! I am H.E.R.O., the Helpful Entity for Routine Operations.`),
+  say('H', 'happy', `Your badge is printing. It will be ready in four to six business years.`),
+  nar(`The badge pops out immediately. It reads: DATA WARDON. First name: TBD.`),
+  L('first_choice'),
+  ch(`How do you greet the ceiling?`, [
+    { s: `"Hello! Glad to be here."`, go: 'g1' }, { s: `"Is the building talking?"`, go: 'g2' }, { s: `"I was promised snacks."`, go: 'g3' }]),
+  L('g1'), say('W', 'happy', `Hello! Glad to be here.`), say('H', 'happy', `Glad is a feeling! I am told I have those. I am not told where.`), go('meetM'),
+  L('g2'), say('W', 'shock', `Is the building talking?`), say('H', 'neutral', `Only the helpful parts. The rest is plumbing.`), go('meetM'),
+  L('g3'), say('W', 'sad', `I was promised snacks.`), say('H', 'happy', `Snacks are in the cafeteria! Unfortunately, so is a lot of pasta. More on that later.`), go('meetM'),
+  L('meetM'),
+  st({ C: 'M' }),
+  say('M', 'happy', `You're the new Warden? Wonderful. The last four lasted nine days, a long weekend and one very dramatic Tuesday.`),
+  say('M', 'neutral', `I'm Moira Vault. Data Champion. Thirty-one years. This is Gerald.`),
+  nar(`She holds up a stapler. Gerald stares back with the confidence of a stapler.`),
+  say('M', 'smug', `Don't touch Gerald. He's sensitive.`),
+  nar(`She hands you a coffee. It has an HR file. The HR file is thicker than yours.`),
+  ch(`What does a Data Warden actually do?`, [
+    { s: `"Fill in spreadsheets?"`, go: 'd1' }, { s: `"Guard the data?"`, go: 'd2' }, { s: `"...Is Gerald okay?"`, go: 'd3' }]),
+  L('d1'), say('W', 'think', `Fill in spreadsheets?`), say('M', 'sad', `That's what the last four said. Ahem. No.`), go('explain'),
+  L('d2'), say('W', 'happy', `Guard the data?`), say('M', 'happy', `Closer! Gold star. Gerald, give them a gold star.`), nar(`Gerald does not.`), go('explain'),
+  L('d3'), say('W', 'think', `...Is Gerald okay?`), say('M', 'smug', `He's thriving. Next question.`), go('explain'),
+  L('explain'),
+  card('pipeline'),
+  say('M', 'neutral', `Here's the whole factory. A hero starts as a FORM. The form feeds the VAULT. The Vault feeds the PRINTER. The Printer feeds the LAUNCH REPORT everybody reads.`),
+  say('M', 'think', `Notice what flows downstream? Everything. Including mistakes. The Printer doesn't know a hero is wrong. It just believes.`),
+  nar(`One bad value at the start. Every step after it politely carries it forward.`),
+  say('M', 'happy', `Your job: stand at the front, check what comes in, and be unbearably annoying about it. We call it Data Quality. I call it "being right early".`),
+  card(null),
+  // ---------------- case 1
+  st({ H: 1 }), music('tense'), snd('alert'),
+  say('H', 'shock', `ATTENTION. Hero MIDAS JR. has touched the cafeteria. The cafeteria is now pasta.`),
+  say('M', 'shock', `Oh no. Not the cafeteria. I had a reservation.`),
+  card('hero:midas'),
+  say('M', 'angry', `Every new Warden does the same three things. One: mop the pasta. Two: edit the report so it says "gold". Three: cry.`),
+  say('M', 'think', `Let's try a fourth thing. Open the board. Find the failing rows. We have eight rituals. You've earned four so far. Start with the one that finds empty boxes: Holes in the Cheese.`),
+  card(null), board('c1'), trace('c1'),
+  caseChoice('c1', `Midas Jr.'s spaghetti starts at an optional form field. What do you do?`,
+    `Fix the report: replace "noodle" with "gold". Done by lunch.`,
+    `Teach the Printer to guess: if blank, assume "gold".`,
+    `Fix the intake form: make "Power type" required, with a dropdown.`),
+  L('c1_patch'), casc('c1'),
+  say('M', 'neutral', `The report says GOLD. Beautiful. Very convincing. Like a wig.`),
+  say('H', 'happy', `Report accuracy: 100%! Hero accuracy: pending!`),
+  say('M', 'think', `Check the intake form, though. Still open. Still optional. Still a fountain of blanks.`), go('c1_end'),
+  L('c1_guess'), casc('c1'),
+  say('H', 'happy', `The Printer now guesses "gold" for every blank. Confidence: extremely high. Evidence: none.`),
+  say('M', 'think', `Clever. Dangerous clever. Run Holes in the Cheese again.`),
+  nar(`You do. Zero empty boxes. The blanks didn't vanish. The Printer just filled them in. For every hero. Including Dr. Doormat, who opens doors.`),
+  say('M', 'think', `A guess hides the problem from the very check that would catch it. A disguise isn't a fix. It's a fix's evil twin.`), go('c1_end'),
+  L('c1_source'), casc('c1'),
+  say('M', 'happy', `Required field. Dropdown. Three humans were phoned about their blanks. One cried. The good kind of crying.`),
+  say('H', 'happy', `Midas Jr. has been reprinted. He now turns things to gold! Please do not tell him what gold costs.`),
+  say('M', 'happy', `Look at that. The blanks stop at the door, and everything after it gets quieter. And cleaner. And quieter.`), go('c1_end'),
+  L('c1_end'),
+  nar(`Day one ends. The cafeteria is still pasta. Gerald has made a statement.`),
+  // ---------------- case 2
+  day('TUESDAY', 3, 'Three days to launch'), bg('lab'), st({ C: 'M' }), music('calm'),
+  recur('c1'),
+  say('H', 'happy', `Good morning, Warden! Today's forecast: partly cloudy, with a chance of Captain Earwig.`),
+  music('tense'), snd('alert'),
+  say('H', 'shock', `ATTENTION. Hero CAPTAIN EARWIG has super-hearing. He is hearing only one thing: toast. He has been standing in the kitchen for six hours.`),
+  say('M', 'shock', `Six hours? Nobody should listen to toast for six hours.`),
+  card('hero:earwig'),
+  say('M', 'think', `No empty boxes this time, I checked. Something else is off. Think: which ritual asks "is every thing only ONE thing?"`),
+  card(null), board('c2'), trace('c2'),
+  caseChoice('c2', `Two records share ID H-0042: a hero and a toaster. They got merged. How do you fix it?`,
+    `Hide the toaster in the launch report with a filter.`,
+    `Printer rule: when two records share an ID, keep the first one.`,
+    `Give heroes and facilities separate ID prefixes, and make the Vault refuse duplicates.`),
+  L('c2_patch'), casc('c2'),
+  say('H', 'happy', `Launch report: toaster not found. Toaster: found. In the kitchen. Being heroic.`),
+  say('M', 'think', `A filter hides the toaster from ONE report. The Vault still thinks it's Captain Earwig. Next report, next surprise.`), go('c2_end'),
+  L('c2_guess'), casc('c2'),
+  say('H', 'happy', `The Printer keeps the first record it sees. This morning that was the toaster. Captain Earwig is now an appliance with excellent hearing.`),
+  say('M', 'sad', `You guessed. The coin disagreed.`), go('c2_end'),
+  L('c2_source'), casc('c2'),
+  say('M', 'happy', `Prefixes. Unique keys. The Vault will now say "no" to duplicates, which is the nicest thing a Vault can do.`),
+  say('H', 'happy', `The toaster has been issued its own ID: F-0042. It asked for a cape. Request denied.`), go('c2_end'),
+  L('c2_end'),
+  // Otis
+  bg('archive'), st({ C: 'O' }), music('sad'),
+  nar(`On the way to lunch you meet a man buried in sticky notes. The sticky notes are buried in more sticky notes.`),
+  say('O', 'sad', `Oh. Hi. I'm Otis. Archivist. I'm not technical. I just have forty-one spreadsheets, and one of them is called FINAL_v7_REALLY_FINAL.`),
+  say('O', 'sad', `Moira says I should "check my keys". I don't have keys. I have sticky notes. Do the sticky notes count?`),
+  ch(`How do you explain a unique key to Otis?`, [
+    { s: `"It's like math, but angrier."`, go: 'o1' },
+    { s: `"Name tags at a party. Two Brads is fine. Two tags reading 'Brad #42' and the buffet collapses."`, go: 'o2', fx: s => { s.otisHelps = true; s.slack += tune.otis_bonus; } },
+    { s: `"Just run the check. It tells you."`, go: 'o3' }]),
+  L('o1'), say('W', 'think', `It's like math, but angrier.`), say('O', 'shock', `Oh no. I'm going to need more notes.`), go('o_end'),
+  L('o2'), say('W', 'happy', `Name tags at a party. Two Brads is fine. Two tags reading "Brad #42" and the buffet collapses.`),
+  say('O', 'happy', `Brad number forty-two... One tag, one person! I get it! I GET IT!`),
+  say('O', 'happy', `I'll watch the forms for you, Warden. I even have a note for it. And a note for the note.`), go('o_end'),
+  L('o3'), say('W', 'neutral', `Just run the check. It tells you.`), say('O', 'neutral', `Okay. I'll run it. I won't understand it. But I'll run it.`), go('o_end'),
+  L('o_end'),
+  // ---------------- case 3
+  day('WEDNESDAY', 2, 'Two days to launch'), bg('lab'), st({ C: 'M' }), music('calm'),
+  recur('c2'),
+  music('tense'), snd('alert'),
+  say('H', 'shock', `ATTENTION. Hero SUNNY SAM is invincible at a UV index of exactly four-point-two. It is currently four-point-one-nine. Sam is being defeated by a pigeon.`),
+  say('M', 'shock', `A pigeon?`), say('H', 'happy', `A gentle one.`),
+  say('H', 'neutral', `Additionally, hero DOWNDRAFT DANA can fly. Only down. Her powers activated two days before she was born. Medical staff are unsure how.`),
+  card('hero:sam+dana'),
+  say('M', 'think', `Nothing is empty. Nothing is duplicated. Everything is individually fine. But side by side? Wrong. Which ritual asks "does this make sense?"`),
+  { t: 'if', c: s => s.otisHelps, go: 'c3_otis' }, go('c3_go'),
+  L('c3_otis'), st({ C: 'M', H: 1 }),
+  say('H', 'happy', `Message from Otis, by sticky note: "UV goes from 0 to 11. And nobody is activated before they are born. Also, are you eating?"`),
+  L('c3_go'),
+  card(null), board('c3'), trace('c3'),
+  caseChoice('c3', `Both errors start in a form with one box for a range and free text for dates. What do you do?`,
+    `Fix the two rows by hand: Sam gets 0 to 11, Dana gets a birthday.`,
+    `Printer rule: if a date is before the birth date, swap them.`,
+    `Split UV into "from" and "to" with limits 0 to 11, and replace typed dates with a calendar picker.`),
+  L('c3_patch'), casc('c3'),
+  say('M', 'sad', `You fixed two heroes. The form fixed zero. It will deliver another Sam by Thursday.`), go('c3_end'),
+  L('c3_guess'), casc('c3'),
+  say('H', 'happy', `Date swap complete. 14 dates swapped. 12 of them were correct before.`),
+  say('M', 'think', `That's guessing. It looks clever until it meets the heroes it was right about.`), go('c3_end'),
+  L('c3_source'), casc('c3'),
+  say('M', 'happy', `From, to, a calendar, limits. The form now says "no" before the Vault ever has to say "yes".`),
+  say('H', 'happy', `Sunny Sam is now invincible from UV 3 to 11, which is most of the sun. He has asked to be called MOSTLY-SUNNY SAM.`), go('c3_end'),
+  L('c3_end'),
+  // ---------------- case 4
+  day('THURSDAY', 1, 'Launch eve'), bg('launch'), st({ C: 'M' }), music('calm'),
+  recur('c3'),
+  nar(`Thursday night. Tomorrow forty brand-new heroes walk onto a stage in front of two thousand people and one reviewer named Phil.`),
+  music('tense'),
+  say('H', 'happy', `Pre-launch bulletin! Tonight's nightly import has completed successfully!`),
+  say('M', 'think', `Successfully. Hm. How many heroes did it load?`),
+  say('H', 'happy', `Four thousand!`),
+  say('M', 'angry', `We make FORTY heroes.`),
+  say('H', 'happy', `Phil will be thrilled.`),
+  say('M', 'think', `Before anyone screams: which ritual asks "did the right amount arrive?" Count the Sheep.`),
+  board('c4'), trace('c4'),
+  caseChoice('c4', `The import ran twice and swallowed the cafeteria menu. Launch is in the morning. What do you do?`,
+    `Delete the extra rows from the launch report before Phil sees them.`,
+    `Printer rule: print only the first 40 rows.`,
+    `Fix the import: one run at a time, plus a volume monitor that alerts when the count looks silly.`),
+  L('c4_patch'), casc('c4'),
+  nar(`You delete 3,960 sandwiches by hand. It takes all night. One of them waves goodbye.`),
+  say('M', 'sad', `Nothing stops the import running twice again next week. You've cleaned one night, not the job.`), go('c4_end'),
+  L('c4_guess'), casc('c4'),
+  say('H', 'happy', `The Printer is printing the first 40 rows. That is four heroes and thirty-six sandwiches.`),
+  say('M', 'shock', `Phil is going to love the sandwiches.`), go('c4_end'),
+  L('c4_source'), casc('c4'),
+  say('M', 'happy', `One job. One run. And a watcher that taps your shoulder when the count looks silly. We call that a Monitor. It never sleeps and never asks for the Wi-Fi password.`),
+  say('H', 'happy', `Monitor planted! Extremely proud of it. It looks very small and alert.`), go('c4_end'),
+  L('c4_end'),
+  // ---------------- the Director
+  day('FRIDAY', 0, 'Launch day'), bg('office'), st({ C: 'B', H: 0 }), music('calm'),
+  nar(`Director Bellweather's office has a chair too big for the room and a ficus too small for the chair.`),
+  say('B', 'angry', `Warden. I hear you have been "stopping things" all week.`),
+  say('B', 'neutral', `I need heroes, not columns. You have one minute to explain yourself, and you have already used six seconds of it looking at my ficus.`),
+  { t: 'dash' },
+  say('B', 'shock', `Charts? I have a chart allergy.`),
+  ch(`"Fixing the source takes days. Patching takes minutes. Why would I ever pay for days?"`, [
+    { s: `"Our upstream lineage lacks governance semantics, Director."`, go: 'b1a' },
+    { s: s => s.recur ? `"Patches cost us ${s.recur} comeback${s.recur > 1 ? 's' : ''} and ${s.recur * tune.recur_cost} hours this week. A source fix is paid for once."` : `"We fixed the problems once and none came back. That's the whole saving."`, go: 'b1b', ok: true },
+    { s: `"Because I'm the Warden and I said so."`, go: 'b1c' }]),
+  L('b1a'), say('W', 'smug', `Our upstream lineage lacks governance semantics.`), say('B', 'blank', `I stopped listening at "upstream".`), go('b2'),
+  L('b1b'), say('W', 'smug', s => s.recur ? `A patch fixes one report, and it comes back. Patching cost us ${s.recur * tune.recur_cost} hours this week. A source fix is paid for once.` : `We fixed each problem at its source. None of them came back. That's the whole saving.`),
+  say('B', 'think', `...Hm. Hours are my favourite currency. Continue.`), go('b2'),
+  L('b1c'), say('W', 'angry', `Because I'm the Warden and I said so.`), say('B', 'smug', `The Warden has a nice voice. The budget has no ears.`), go('b2'),
+  L('b2'),
+  say('B', 'neutral', `Second thing. The report is green. Green means good. Why pay for a nightly checker?`),
+  ch(`The Director leans back. The chair does not.`, [
+    { s: `"Checks are just good vibes on a schedule."`, go: 'b2a' },
+    { s: `"You don't. Close your eyes. It'll be fine."`, go: 'b2b' },
+    { s: `"Green only means the report ran. A check tells you if the data is true, before the report repeats it."`, go: 'b2c', ok: true }]),
+  L('b2a'), say('W', 'happy', `Checks are good vibes on a schedule.`), say('B', 'sad', `My vibes are already over budget.`), go('b3'),
+  L('b2b'), say('W', 'smug', `You don't. Close your eyes. It'll be fine.`), say('B', 'angry', `I close my eyes in meetings. It has not been fine.`), go('b3'),
+  L('b2c'), say('W', 'think', `Green only means the report ran. A check tells you if the data is true, before the report repeats it.`),
+  say('B', 'shock', `...A report that repeats whatever it's told. Like a parrot in a tie. I hate it.`), go('b3'),
+  L('b3'),
+  say('B', 'smug', `Last thing. Next quarter we launch AI heroes. They learn from all this data. Surely a clever AI can ignore the bad bits?`),
+  ch(`He is smiling. That is never good.`, [
+    { s: `"An AI learns what it's fed. Feed it spaghetti-touch and it learns spaghetti-touch is correct. Garbage in, gospel out."`, go: 'b3a', ok: true },
+    { s: `"AI is magic. It will fix everything."`, go: 'b3b' },
+    { s: `"Then we go back to abacuses."`, go: 'b3c' }]),
+  L('b3a'), say('W', 'smug', `An AI learns what it's fed. Feed it spaghetti-touch and it learns spaghetti-touch is correct. Garbage in, gospel out.`),
+  say('B', 'shock', `A confident machine that is confidently wrong... I already have a deputy director like that.`), go('verdict'),
+  L('b3b'), say('W', 'happy', `AI is magic. It will fix everything.`), say('B', 'happy', `Wonderful. I'll put "magic" in the budget.`), go('verdict'),
+  L('b3c'), say('W', 'think', `Then we go back to abacuses.`), say('B', 'shock', `I'm not paying for abacuses!`), go('verdict'),
+  L('verdict'),
+  { t: 'fx', f: s => { s.convinced = s.correct >= tune.convince_needed; } },
+  { t: 'if', c: s => s.convinced, go: 'won' },
+  say('B', 'angry', `Interesting. And no. Request denied. Back to your cubicle, Warden.`), go('launch'),
+  L('won'),
+  say('B', 'happy', `...Fine. I'll fund the Monitors. And, Warden? What was that thing about being right early?`),
+  say('W', 'smug', `It's cheaper.`), say('B', 'happy', `Put it on a mug.`),
+  L('launch'),
+  music('win'), bg('launch'), st({ C: null }),
+  { t: 'end' },
+];
+const LABEL = {}; SCRIPT.forEach((n, i) => { if (n.t === 'label') LABEL[n.id] = i; });
+
+// ---- Engine --------------------------------------------------------------------------------
+function textOf(s) { return typeof s === 'function' ? s(state) : s; }
+function addLog(who, s) { state.log.push({ who, s }); if (state.log.length > 80) state.log.shift(); }
+function run() {
+  for (let g = 0; g < 800; g++) {
+    let n;
+    if (state.inject.length) n = state.inject.shift(); else n = SCRIPT[state.pc++];
+    if (!n) { endGame(); return; }
+    if (exec(n)) return;
+  }
+}
+function jump(id) { state.pc = LABEL[id]; }
+function exec(n) {
+  const s = state;
+  switch (n.t) {
+    case 'label': return false;
+    case 'goto': jump(n.id); return false;
+    case 'if': if (n.c(s)) jump(n.go); return false;
+    case 'fx': n.f(s); return false;
+    case 'st': Object.assign(s.stage, n.o); return false;
+    case 'bg': s.bg = n.v; return false;
+    case 'music': s.music = n.v; return false;
+    case 'card': s.card = n.v; return false;
+    case 'sfx': sfx(n.v); return false;
+    case 'say': case 'nar': {
+      const txt = textOf(n.s), who = n.t === 'nar' ? '' : n.who;
+      s.line = { who, m: n.m || 'neutral', s: txt, shown: 0, nar: n.t === 'nar' };
+      if (who) s.moods[who] = n.m || 'neutral';
+      addLog(who, txt); s.mode = 'say'; return true;
+    }
+    case 'choice': {
+      s.ch = { q: n.q, opts: n.opts.map(o => ({ s: textOf(o.s), go: o.go, fx: o.fx, ok: o.ok })), sel: 0 };
+      s.mode = 'choice'; saveGame(s.pc - 1); return true;
+    }
+    case 'day': s.dayName = n.name; s.daysLeft = n.left; s.fire = Math.min(100, s.fire + tune.fire_per_case); s.tcard = { a: n.name, b: n.sub, t: 0 }; s.mode = 'tcard'; return true;
+    case 'board': s.board = { c: n.c, cur: 0, ran: {}, found: false, msg: '', ok: true, note: '', t: 0, scan: 0 }; s.mode = 'board'; return true;
+    case 'trace': s.trace = { c: n.c, cur: 0, seen: {}, msg: '', done: 0, t: 0 }; s.mode = 'trace'; return true;
+    case 'casc': s.casc = { c: n.c, kind: s.cases[n.c], t: 0 }; s.mode = 'casc'; return true;
+    case 'dash': s.dash = { t: 0 }; s.mode = 'dash'; return true;
+    case 'recur': {
+      const kind = s.cases[n.c]; if (kind !== 'patch' && kind !== 'guess') return false;
+      const lines = RECUR[n.c][kind];
+      s.slack -= tune.recur_cost; s.fire = Math.min(100, s.fire + (kind === 'patch' ? tune.fire_back_patch : tune.fire_back_guess));
+      if (kind === 'patch') s.recur++; else { s.recur++; s.hidden++; }
+      s.inject.push({ t: 'sfx', v: 'bad' });
+      lines.forEach(l => s.inject.push({ t: 'say', who: l[0], m: l[1], s: l[2] }));
+      return false;
+    }
+    case 'end': endGame(); return true;
+  }
+  return false;
+}
+function endGame() {
+  const s = state, best = tune.fixes_for_best;
+  let id;
+  if (s.fixes >= best && s.convinced) id = 'source';
+  else if (s.fixes >= best) id = 'borrowed';
+  else if (s.fixes >= 1) id = 'tape';
+  else id = 'fire';
+  s.ending = id; s.goalReached = id === 'source';
+  s.gained = ENDINGS[id].name;
+  try { const f = loadEndings(); if (!f.includes(id)) { f.push(id); localStorage.setItem(END_KEY, JSON.stringify(f)); } } catch (e) { /* no storage */ }
+  s.mode = 'wait'; scene = 'results'; sfx('end');
+}
+const ENDINGS = {
+  source: { name: 'SOURCE FIXED', col: C.green, text: `Launch day. Forty heroes walk out and every power matches its brochure. Midas Jr. turns a pencil to gold. Phil the reviewer weeps. The cafeteria serves normal food. Bellweather installs a Monitor on every pipeline, and a mug that reads BE RIGHT EARLY. You are promoted to Guardian of the Core. Gerald gets a gold star. It's staples.` },
+  borrowed: { name: 'BORROWED TIME', col: C.yellow, text: `Your source fixes hold, so launch goes well. But with no budget for Monitors, nobody is watching the next import. It will break quietly on a Tuesday, and be noticed on a Friday. The fires you put out stay out. The ones you cannot see are already smoking.` },
+  tape: { name: 'DUCT-TAPE HERO', col: C.orange, text: `The launch goes ahead. The patched heroes work, mostly, until Thursday, when the same blanks come back. The guessed ones work confidently and wrongly. You are now permanently on call. Gerald is concerned. Gerald is a stapler, but he is concerned.` },
+  fire: { name: 'THE SILENT FIRE', col: C.orange, text: `You cleaned every report. Every report looked beautiful. At launch, Midas Jr. turns the stage into linguine, Earwig hears only toast, Sam is defeated by Phil's umbrella and Dana flies straight down. The fire was never out. It was only quiet.` },
+};
+function advance() { if (state.line && state.line.shown < state.line.s.length) { state.line.shown = state.line.s.length; return; } state.line = null; run(); }
+function chooseOpt(i) {
+  const o = state.ch.opts[i]; if (!o) return;
+  sfx('pick'); addLog('W', '> ' + o.s);
+  if (o.fx) o.fx(state);
+  if (o.ok) state.correct++;
+  state.ch = null; jump(o.go); run();
+}
+
+function startGame(fromChoice) {
+  reset();
+  if (fromChoice) { state.pc = LABEL.first_choice; }
+  scene = 'play'; run();
+}
+</script>
+<script>
+// ---- Backgrounds -------------------------------------------------------------------------------
+function tubes(n, y0, y1, x0, x1, col) {
+  for (let i = 0; i < n; i++) {
+    const x = x0 + (x1 - x0) * (i + 0.5) / n;
+    box(x - 26, y0, 52, y1 - y0, 22, 'rgba(71,191,217,0.16)', 'rgba(212,222,242,0.5)', 3);
+    const lv = 0.55 + 0.25 * Math.sin(T * 0.8 + i * 1.7);
+    box(x - 20, y0 + (y1 - y0) * (1 - lv), 40, (y1 - y0) * lv - 6, 16, col || 'rgba(71,191,217,0.45)');
+    for (let b = 0; b < 3; b++) { const by = y1 - 20 - ((T * 40 + b * 55 + i * 31) % (y1 - y0 - 40)); poly([[x + Math.sin(T + b + i) * 8, by - 6], [x + 6 + Math.sin(T + b + i) * 8, by], [x + Math.sin(T + b + i) * 8, by + 6], [x - 6 + Math.sin(T + b + i) * 8, by]], 'rgba(255,255,255,0.6)'); }
+  }
+}
+function wall(c1, c2) { const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, c1); g.addColorStop(1, c2); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
+function floor(y, col) { ctx.fillStyle = col; ctx.fillRect(0, y, W, H - y); for (let i = 0; i < 14; i++) line(i * 100 - 50, y, i * 130 - 330, H, 'rgba(212,222,242,0.12)', 2); }
+const BG = {
+  lobby() {
+    wall(C.navy, C.royal); floor(570, '#2B2E80');
+    for (let i = 0; i < 6; i++) { const bx = 80 + i * 210, bh = 120 + (i * 53) % 130; box(bx, 400 - bh, 120, bh + 170, 6, 'rgba(50,60,142,0.8)', 'rgba(71,191,217,0.4)', 2); for (let w = 0; w < 4; w++) box(bx + 14 + (w % 2) * 56, 400 - bh + 20 + Math.floor(w / 2) * 40, 36, 24, 4, Math.sin(T * 0.3 + i + w) > 0 ? C.yellow : 'rgba(212,222,242,0.35)'); }
+    box(330, 60, 620, 310, 24, null, C.pale, 6);
+    tubes(5, 100, 330, 120, 480, null);
+    box(850, 430, 360, 70, 12, C.royal, C.pale, 4); box(870, 400, 70, 40, 8, C.turq, OUT, 3);
+    box(520, 480, 70, 100, 12, C.green, OUT, 3); poly([[555, 410], [520, 480], [590, 480]], C.green, OUT, 3);
+  },
+  lab() {
+    wall(C.navy, '#2A2D7C'); floor(560, '#30347F');
+    tubes(7, 70, 330, 40, 700, null); tubes(3, 70, 330, 900, 1240, 'rgba(244,196,0,0.4)');
+    box(760, 360, 280, 190, 14, C.pale, OUT, 4); box(780, 380, 240, 50, 8, C.royal, OUT, 3); box(860, 550, 70, 40, 4, C.orange, OUT, 3);
+    for (let i = 0; i < 4; i++) box(790 + i * 55, 445, 40, 60, 6, [C.turq, C.green, C.yellow, C.violet][i], OUT, 3);
+    ctx.save(); ctx.globalAlpha = 0.5 + 0.4 * Math.sin(T * 3); text('PRINTER', 900, 405, 22, C.white, 'center', 'bold'); ctx.restore();
+  },
+  archive() {
+    wall('#2A2D7C', C.navy); floor(570, '#262878');
+    for (let r = 0; r < 4; r++) { line(60, 150 + r * 105, 1220, 150 + r * 105, C.pale, 6); for (let i = 0; i < 20; i++) { const hh = 50 + ((i * 37 + r * 19) % 40); box(70 + i * 57, 150 + r * 105 - hh, 46, hh, 4, [C.royal, C.violet, C.turq, C.pale][(i + r) % 4], OUT, 2); if (i % 3 === 0) box(78 + i * 57, 150 + r * 105 - hh + 8, 20, 18, 2, C.yellow, OUT, 2); } }
+  },
+  office() {
+    wall('#2D2F80', '#1E1C5C'); floor(580, '#23266E');
+    box(110, 70, 420, 300, 18, C.royal, C.pale, 6); line(320, 70, 320, 370, C.pale, 4); line(110, 220, 530, 220, C.pale, 4);
+    for (let i = 0; i < 6; i++) box(130 + i * 62, 240 + (i % 3) * 18, 44, 110 - (i % 3) * 18, 4, 'rgba(71,191,217,0.6)', null);
+    box(760, 360, 420, 40, 8, '#4A3B7A', OUT, 4); box(780, 400, 20, 180, 4, '#4A3B7A', OUT, 3); box(1140, 400, 20, 180, 4, '#4A3B7A', OUT, 3);
+    box(1190, 450, 36, 36, 4, C.orange, OUT, 3); box(1196, 410, 24, 44, 6, C.green, OUT, 3);
+  },
+  launch() {
+    wall('#14123F', C.navy); floor(560, '#1E1C5C');
+    box(0, 0, 150, 560, 0, C.orange, null); box(1130, 0, 150, 560, 0, C.orange, null);
+    for (let i = 0; i < 8; i++) { line(i * 18, 0, i * 18, 560, 'rgba(26,24,80,0.4)', 4); line(1130 + i * 18, 0, 1130 + i * 18, 560, 'rgba(26,24,80,0.4)', 4); }
+    for (let k = 0; k < 3; k++) { const sx = 360 + k * 280, a = 0.14 + 0.06 * Math.sin(T + k); ctx.fillStyle = `rgba(253,196,0,${a})`; ctx.beginPath(); ctx.moveTo(sx, 0); ctx.lineTo(sx - 150, 560); ctx.lineTo(sx + 150, 560); ctx.closePath(); ctx.fill(); }
+    for (let r = 0; r < 3; r++) for (let i = 0; i < 20; i++) box(190 + i * 45 + r * 12, 585 + r * 36, 32, 26, 6, r === 0 ? C.royal : '#2C2F86', OUT, 2);
+  },
+};
+function drawBG(name) { (BG[name] || BG.lobby)(); }
+
+// ---- Faces and figures ---------------------------------------------------------------------
+function face(cx, cy, rx, ry, mood, talk) {
+  const blink = (T % 4.2) < 0.12, ex = rx * 0.42, ey = cy - ry * 0.05, er = rx * 0.2;
+  for (const sd of [-1, 1]) {
+    const x = cx + sd * ex;
+    if (blink || mood === 'happy') {
+      ctx.strokeStyle = OUT; ctx.lineWidth = 3.5; ctx.lineCap = 'round'; ctx.beginPath();
+      if (mood === 'happy' && !blink) ctx.arc(x, ey + er * 0.5, er, Math.PI * 1.1, Math.PI * 1.9); else { ctx.moveTo(x - er, ey); ctx.lineTo(x + er, ey); }
+      ctx.stroke();
+    } else if (mood === 'blank') { ell(x, ey, er * 0.5, er * 0.5, OUT); }
+    else {
+      const big = mood === 'shock' ? 1.3 : mood === 'smug' ? 0.8 : 1;
+      ell(x, ey, er * big, er * 1.2 * big * (mood === 'smug' ? 0.6 : 1), C.white, OUT, 2.5);
+      const pr = er * (mood === 'shock' ? 0.35 : 0.55);
+      ell(x + (mood === 'think' ? er * 0.35 * sd * -1 : 0), ey + (mood === 'think' ? -er * 0.5 : 0), pr, pr * 1.1, OUT);
+    }
+    const by = ey - er * 2.1; ctx.strokeStyle = OUT; ctx.lineWidth = 3.5; ctx.lineCap = 'round'; ctx.beginPath();
+    let o1 = [x + sd * er * 1.4, by], o2 = [x - sd * er * 1.4, by];
+    if (mood === 'angry') { o1 = [x + sd * er * 1.4, by - 5]; o2 = [x - sd * er * 1.2, by + 8]; }
+    else if (mood === 'sad') { o1 = [x + sd * er * 1.4, by + 5]; o2 = [x - sd * er * 1.2, by - 7]; }
+    else if (mood === 'shock') { o1[1] -= 8; o2[1] -= 8; }
+    else if (mood === 'smug' && sd < 0) { o1[1] -= 7; o2[1] -= 7; }
+    else if (mood === 'think' && sd > 0) { o1[1] -= 9; o2[1] -= 9; }
+    ctx.moveTo(o1[0], o1[1]); ctx.lineTo(o2[0], o2[1]); ctx.stroke();
+  }
+  const my = cy + ry * 0.48, mw = rx * 0.38; ctx.strokeStyle = OUT; ctx.lineWidth = 3.5; ctx.lineCap = 'round';
+  if (talk && Math.floor(T * 9) % 2 === 0) { ell(cx, my, mw * 0.55, ry * 0.13, OUT); }
+  else if (mood === 'happy') { ctx.beginPath(); ctx.arc(cx, my - ry * 0.1, mw, 0.15, Math.PI - 0.15); ctx.stroke(); }
+  else if (mood === 'shock') { ell(cx, my + 2, mw * 0.4, ry * 0.12, OUT); }
+  else if (mood === 'sad' || mood === 'angry') { ctx.beginPath(); ctx.arc(cx, my + ry * 0.2, mw, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke(); }
+  else if (mood === 'smug') { ctx.beginPath(); ctx.moveTo(cx - mw, my + 4); ctx.quadraticCurveTo(cx + mw * 0.2, my + 6, cx + mw, my - 6); ctx.stroke(); }
+  else if (mood === 'think') { ctx.beginPath(); ctx.moveTo(cx - mw * 0.6, my + 2); ctx.lineTo(cx + mw * 0.7, my - 3); ctx.stroke(); }
+  else { ctx.beginPath(); ctx.moveTo(cx - mw * 0.7, my); ctx.lineTo(cx + mw * 0.7, my); ctx.stroke(); }
+}
+const FIG = {
+  W(m, tk) {
+    limb(-18, -100, -20, -10, 24, C.royal); limb(18, -100, 20, -10, 24, C.royal);
+    box(-40, -18, 36, 18, 8, C.navy, OUT, 3); box(4, -18, 36, 18, 8, C.navy, OUT, 3);
+    poly([[-50, -262], [50, -262], [66, -80], [-66, -80]], C.white, OUT, 3); line(0, -240, 0, -82, OUT, 3);
+    poly([[-30, -264], [0, -232], [30, -264]], C.pale, OUT, 2);
+    box(14, -214, 24, 30, 4, C.turq, OUT, 2); line(19, -204, 33, -204, OUT, 2); line(19, -196, 31, -196, OUT, 2);
+    limb(-50, -250, -76, -150, 22, C.white); limb(50, -250, 74, -150, 22, C.white);
+    ell(-78, -140, 12, 12, SK.W, OUT, 2); ell(76, -140, 12, 12, SK.W, OUT, 2);
+    ell(0, -300, 44, 50, SK.W, OUT, 3);
+    poly([[-46, -312], [-40, -352], [-22, -340], [-8, -364], [10, -342], [28, -358], [44, -318], [46, -296], [34, -326], [-34, -326], [-46, -296]], '#3B2A5A', OUT, 3);
+    face(0, -298, 44, 50, m, tk);
+    ell(-18, -301, 15, 13, null, OUT, 3); ell(18, -301, 15, 13, null, OUT, 3); line(-3, -301, 3, -301, OUT, 3);
+  },
+  M(m, tk) {
+    limb(-14, -90, -16, -10, 18, C.pale); limb(14, -90, 16, -10, 18, C.pale);
+    box(-34, -16, 30, 16, 6, C.navy, OUT, 3); box(4, -16, 30, 16, 6, C.navy, OUT, 3);
+    poly([[-46, -266], [46, -266], [92, -50], [-92, -50]], C.violet, OUT, 3);
+    poly([[-22, -268], [22, -268], [0, -170]], C.white, OUT, 2);
+    for (let i = 0; i < 3; i++) ell(-30 + 0, -150 + i * 34, 5, 5, C.white, OUT, 2);
+    limb(-44, -250, -78, -150, 22, C.violet); limb(46, -250, 80, -190, 22, C.violet);
+    ell(-80, -142, 12, 12, SK.M, OUT, 2); ell(84, -188, 12, 12, SK.M, OUT, 2);
+    box(66, -214, 46, 24, 5, '#8FA0C8', OUT, 3); ell(78, -205, 4, 4, C.white); ell(98, -205, 4, 4, C.white); ell(79, -204, 2, 2, OUT); ell(99, -204, 2, 2, OUT);
+    ell(0, -306, 44, 50, SK.M, OUT, 3);
+    poly([[-48, -300], [-44, -346], [0, -362], [44, -346], [48, -300], [36, -330], [-36, -330]], '#E8E8F0', OUT, 3);
+    ell(0, -378, 26, 20, '#E8E8F0', OUT, 3);
+    face(0, -304, 44, 50, m, tk);
+    ell(-19, -307, 17, 15, null, C.turq, 4); ell(19, -307, 17, 15, null, C.turq, 4); line(-2, -307, 2, -307, C.turq, 4);
+  },
+  B(m, tk) {
+    limb(-24, -130, -26, -10, 36, C.royal); limb(24, -130, 26, -10, 36, C.royal);
+    box(-56, -18, 52, 18, 8, OUT, OUT, 3); box(4, -18, 52, 18, 8, OUT, OUT, 3);
+    poly([[-104, -282], [104, -282], [80, -118], [-80, -118]], C.royal, OUT, 4);
+    poly([[-32, -284], [32, -284], [0, -226]], C.white, OUT, 2);
+    poly([[0, -280], [-18, -252], [-12, -150], [0, -128], [12, -150], [18, -252]], C.yellow, OUT, 3);
+    limb(-100, -266, -110, -150, 34, C.royal); limb(100, -266, 110, -150, 34, C.royal);
+    ell(-112, -136, 17, 17, SK.B, OUT, 2); ell(112, -136, 17, 17, SK.B, OUT, 2);
+    box(-48, -366, 96, 88, 24, SK.B, OUT, 3);
+    box(-48, -380, 96, 28, 10, '#3B2A5A', OUT, 3); line(-40, -366, 30, -372, OUT, 2);
+    face(0, -322, 46, 43, m, tk);
+  },
+  O(m, tk) {
+    ctx.save(); ctx.rotate(0.07);
+    limb(-14, -100, -16, -10, 16, C.royal); limb(14, -100, 18, -10, 16, C.royal);
+    box(-34, -16, 30, 16, 6, C.navy, OUT, 3); box(6, -16, 30, 16, 6, C.navy, OUT, 3);
+    poly([[-44, -250], [44, -250], [58, -70], [-58, -70]], C.green, OUT, 3);
+    for (let i = 0; i < 9; i++) box(-40 + (i % 3) * 30, -236 + Math.floor(i / 3) * 52 + (i % 2) * 6, 22, 22, 2, C.yellow, OUT, 2);
+    limb(-44, -236, -64, -130, 18, C.green); limb(44, -236, 76, -150, 18, C.green);
+    ell(-66, -122, 11, 11, SK.O, OUT, 2);
+    for (let i = 0; i < 4; i++) box(62 + (i % 2) * 4, -180 + i * 10, 56, 14, 2, C.white, OUT, 2);
+    ell(4, -292, 42, 46, SK.O, OUT, 3);
+    poly([[-40, -296], [-30, -330], [-8, -322], [10, -340], [32, -318], [46, -294], [30, -312], [-30, -306]], '#2D2A55', OUT, 3);
+    face(4, -290, 42, 46, m, tk);
+    ell(-13, -292, 13, 12, null, OUT, 3); ell(21, -292, 13, 12, null, OUT, 3); line(0, -292, 8, -292, OUT, 3);
+    box(-14, -340, 22, 22, 2, C.yellow, OUT, 2);
+    ctx.restore();
+  },
+  H(m, tk) {
+    if (!window.FIGMODE) line(0, -340, 0, -1000, C.pale, 6);
+    else line(0, -340, 0, -420, C.pale, 6);
+    box(-70, -340, 140, 120, 36, C.turq, OUT, 4); box(-56, -330, 112, 18, 8, 'rgba(255,255,255,0.45)');
+    line(0, -340, 0, -372, OUT, 4); poly([[0, -394], [10, -378], [0, -362], [-10, -378]], C.yellow, OUT, 3);
+    const mood = m || 'neutral', eh = mood === 'shock' ? 40 : mood === 'happy' ? 20 : 30;
+    box(-48, -312, 30, eh, 8, C.navy, null); box(18, -312, 30, eh, 8, C.navy, null);
+    box(-44, -308, 22, Math.max(6, eh - 8), 5, mood === 'angry' ? C.orange : C.green); box(22, -308, 22, Math.max(6, eh - 8), 5, mood === 'angry' ? C.orange : C.green);
+    for (let i = 0; i < 7; i++) { const hh = (tk ? 6 + 16 * Math.abs(Math.sin(T * 14 + i * 1.3)) : 6); box(-42 + i * 12, -246 - hh / 2 + 8, 8, hh, 3, C.navy, null); }
+    box(-24, -220, 48, 22, 6, C.navy, OUT, 3);
+  },
+  midas(m, tk, ok) {
+    poly([[-50, -270], [50, -270], [96, -20], [-96, -20]], C.orange, OUT, 3);
+    limb(-18, -100, -20, -10, 24, C.navy); limb(18, -100, 20, -10, 24, C.navy);
+    box(-40, -18, 36, 18, 8, C.yellow, OUT, 3); box(4, -18, 36, 18, 8, C.yellow, OUT, 3);
+    poly([[-44, -262], [44, -262], [52, -90], [-52, -90]], C.yellow, OUT, 3);
+    box(-48, -140, 96, 20, 6, C.navy, OUT, 3);
+    limb(-44, -250, -74, -150, 22, C.yellow);
+    if (ok === false) { for (let i = 0; i < 5; i++) squiggle(60 + i * 3, -240 + i * 26 - 20, 46, 6, '#F4D58A', 6, T + i); limb(44, -250, 70, -170, 22, C.yellow); }
+    else { limb(44, -250, 100, -190, 22, C.yellow); ell(108, -190, 20, 20, C.yellow, OUT, 3); }
+    ell(0, -310, 42, 46, SK.midas, OUT, 3); poly([[-44, -318], [-34, -372], [-12, -350], [0, -380], [12, -350], [34, -372], [44, -318]], C.yellow, OUT, 3);
+    face(0, -306, 42, 46, m, tk);
+  },
+  earwig(m, tk) {
+    poly([[-40, -260], [40, -260], [60, -60], [-60, -60]], C.violet, OUT, 3);
+    poly([[-30, -250], [-80, -150], [-40, -90]], C.orange, OUT, 3);
+    limb(-14, -80, -16, -10, 22, C.royal); limb(14, -80, 16, -10, 22, C.royal);
+    box(-36, -16, 34, 16, 6, C.navy, OUT, 3); box(2, -16, 34, 16, 6, C.navy, OUT, 3);
+    limb(-38, -244, -64, -150, 18, C.violet); limb(38, -244, 64, -150, 18, C.violet);
+    ell(-66, -142, 10, 10, SK.earwig, OUT, 2); ell(66, -142, 10, 10, SK.earwig, OUT, 2);
+    poly([[-38, -310], [-120, -380], [-130, -290], [-100, -250], [-40, -280]], C.turq, OUT, 3);
+    poly([[38, -310], [120, -380], [130, -290], [100, -250], [40, -280]], C.turq, OUT, 3);
+    poly([[-48, -318], [-90, -340], [-70, -300]], 'rgba(36,34,106,0.35)'); poly([[48, -318], [90, -340], [70, -300]], 'rgba(36,34,106,0.35)');
+    ell(0, -300, 42, 46, SK.earwig, OUT, 3);
+    box(-40, -346, 80, 22, 8, C.navy, OUT, 3); line(0, -346, 0, -380, OUT, 3); poly([[0, -394], [8, -382], [0, -370], [-8, -382]], C.yellow, OUT, 2);
+    face(0, -296, 42, 46, m, tk);
+  },
+  sam(m, tk) {
+    for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, r1 = 62, r2 = 96; poly([[Math.cos(a - 0.12) * r1, -320 + Math.sin(a - 0.12) * r1], [Math.cos(a) * r2, -320 + Math.sin(a) * r2], [Math.cos(a + 0.12) * r1, -320 + Math.sin(a + 0.12) * r1]], C.yellow, OUT, 2); }
+    limb(-20, -100, -26, -10, 26, C.orange); limb(20, -100, 26, -10, 26, C.orange);
+    box(-42, -18, 38, 18, 8, C.navy, OUT, 3); box(4, -18, 38, 18, 8, C.navy, OUT, 3);
+    poly([[-56, -262], [56, -262], [48, -90], [-48, -90]], C.orange, OUT, 3); poly([[-20, -250], [20, -250], [0, -190]], C.yellow, OUT, 2);
+    limb(-52, -250, -84, -170, 24, C.orange); limb(52, -250, 80, -190, 24, C.orange);
+    ell(-86, -162, 12, 12, SK.sam, OUT, 2); ell(82, -184, 12, 12, SK.sam, OUT, 2);
+    box(70, -236, 24, 50, 6, C.white, OUT, 3); box(74, -246, 16, 12, 3, C.turq, OUT, 2);
+    ell(0, -320, 44, 48, SK.sam, OUT, 3);
+    face(0, -318, 44, 48, m, tk);
+    box(-36, -330, 72, 22, 8, OUT, OUT, 2); line(-2, -322, 2, -322, OUT, 3);
+  },
+  dana(m, tk, ok) {
+    poly([[-34, -250], [34, -250], [96, 10], [-96, 10]], C.turq, OUT, 3);
+    limb(-14, -80, -16, -10, 20, C.navy); limb(14, -80, 16, -10, 20, C.navy);
+    box(-36, -16, 34, 16, 6, C.white, OUT, 3); box(2, -16, 34, 16, 6, C.white, OUT, 3);
+    poly([[-36, -262], [36, -262], [30, -80], [-30, -80]], C.royal, OUT, 3);
+    limb(-34, -246, -56, -130, 18, C.royal); limb(34, -246, 56, -130, 18, C.royal);
+    ell(-58, -122, 10, 10, SK.dana, OUT, 2); ell(58, -122, 10, 10, SK.dana, OUT, 2);
+    ell(0, -306, 40, 46, SK.dana, OUT, 3);
+    poly([[-42, -312], [-60, -350], [-20, -346], [0, -362], [24, -346], [58, -352], [42, -312]], '#2D2A55', OUT, 3);
+    face(0, -302, 40, 46, m, tk);
+    box(-34, -330, 68, 20, 8, C.yellow, OUT, 3);
+    for (let i = 0; i < 3; i++) { const wx = -90 + i * 90; line(wx, -200, wx, -140 + Math.sin(T * 3 + i) * 6, 'rgba(212,222,242,0.7)', 4); poly([[wx - 8, -150], [wx, -134], [wx + 8, -150]], 'rgba(212,222,242,0.7)'); }
+  },
+  toaster(m, tk) {
+    limb(-28, -50, -30, -8, 14, C.pale); limb(28, -50, 30, -8, 14, C.pale);
+    box(-44, -14, 36, 14, 5, C.navy, OUT, 3); box(8, -14, 36, 14, 5, C.navy, OUT, 3);
+    poly([[-60, -190], [60, -190], [30, -60], [-30, -60]], C.orange, OUT, 3);
+    box(-76, -230, 152, 130, 28, C.pale, OUT, 4);
+    box(-52, -232, 40, 14, 5, C.navy, OUT, 2); box(12, -232, 40, 14, 5, C.navy, OUT, 2);
+    box(-46, -252, 28, 34, 4, '#E7B65A', OUT, 2); box(18, -266 + Math.sin(T * 5) * 4, 28, 34, 4, '#E7B65A', OUT, 2);
+    limb(-72, -170, -98, -130, 14, C.pale); limb(72, -170, 98, -130, 14, C.pale);
+    face(0, -160, 56, 44, m, tk);
+    box(-34, -104, 68, 22, 4, C.white, OUT, 2); text('0042', 0, -93, 16, OUT, 'center', 'bold');
+  },
+};
+function drawFig(id, x, y, s, mood, talk, ok, flip) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(flip ? -s : s, s);
+  ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.ellipse(0, 4, 90, 12, 0, 0, Math.PI * 2); ctx.fill();
+  FIG[id](mood || 'neutral', talk, ok); ctx.restore();
+}
+function heroTag(x, y, label, bad) {
+  box(x, y, 300, 62, 10, C.white, OUT, 3); text('POWER LABEL', x + 14, y + 16, 15, C.royal, 'left', 'bold');
+  if (bad) { text(label.split('(')[0], x + 14, y + 42, 19, C.orange, 'left', 'bold'); squiggle(x + 12, y + 52, 270, 3.5, C.orange, 3, T); }
+  else text(label, x + 14, y + 42, 19, C.navy, 'left', 'bold');
+}
+
+// ---- Pipeline diagram ------------------------------------------------------------------------
+const PIPE = [{ n: 'INTAKE FORM', s: 'where heroes begin' }, { n: 'MASTER-VAULT', s: 'the source of truth' }, { n: 'HERO PRINTER', s: 'builds the powers' }, { n: 'LAUNCH REPORT', s: 'what everyone reads' }];
+function nodeIcon(i, cx, cy, sz, col) {
+  ctx.save(); ctx.translate(cx, cy); const k = sz / 60;
+  if (i === 0) { box(-22 * k, -30 * k, 44 * k, 60 * k, 5, col, OUT, 3); for (let j = 0; j < 3; j++) line(-14 * k, (-16 + j * 14) * k, 14 * k, (-16 + j * 14) * k, OUT, 3); box(-14 * k, 14 * k, 10 * k, 10 * k, 2, C.white, OUT, 2); }
+  else if (i === 1) { box(-32 * k, -30 * k, 64 * k, 60 * k, 8, col, OUT, 3); ell(0, 0, 16 * k, 16 * k, C.white, OUT, 3); line(-16 * k, 0, 16 * k, 0, OUT, 3); line(0, -16 * k, 0, 16 * k, OUT, 3); }
+  else if (i === 2) { box(-34 * k, -22 * k, 68 * k, 36 * k, 8, col, OUT, 3); poly([[-8 * k, 14 * k], [8 * k, 14 * k], [4 * k, 30 * k], [-4 * k, 30 * k]], C.white, OUT, 3); line(-24 * k, -8 * k, 24 * k, -8 * k, OUT, 3); }
+  else { box(-30 * k, -30 * k, 60 * k, 60 * k, 5, col, OUT, 3); [-16, -2, 12].forEach((bx, j) => box((bx - 5) * k, (22 - [18, 34, 26][j]) * k, 10 * k, [18, 34, 26][j] * k, 1, C.white, OUT, 2)); }
+  ctx.restore();
+}
+function drawPipeline(o) {
+  for (let i = 0; i < 4; i++) {
+    const x = o.x + i * (o.w + o.gap);
+    if (i < 3) { const ay = o.y + o.h / 2; line(x + o.w, ay, x + o.w + o.gap - 12, ay, C.pale, 5); poly([[x + o.w + o.gap - 18, ay - 11], [x + o.w + o.gap, ay], [x + o.w + o.gap - 18, ay + 11]], C.pale); }
+    const sc = o.st[i], fill = sc === 'bad' ? C.orange : sc === 'ok' ? C.green : sc === 'warn' ? C.yellow : C.royal;
+    box(x, o.y, o.w, o.h, 16, fill, C.navy, 4);
+    if (o.cur === i) box(x - 7, o.y - 7, o.w + 14, o.h + 14, 20, null, C.turq, 5);
+    nodeIcon(i, x + o.w / 2, o.y + o.h * 0.38, o.h * 0.4, sc === 'idle' ? C.pale : C.white);
+    text(PIPE[i].n, x + o.w / 2, o.y + o.h - 38, o.w > 200 ? 19 : 17, sc === 'idle' ? C.white : C.navy, 'center', 'bold');
+    text(PIPE[i].s, x + o.w / 2, o.y + o.h - 16, 15, sc === 'idle' ? C.pale : C.navy, 'center');
+    if (o.flag && o.flag[i]) { const mk = o.flag[i]; ell(x + o.w - 14, o.y + 14, 15, 15, mk === 'bad' ? C.orange : C.green, OUT, 3); text(mk === 'bad' ? '!' : 'ok', x + o.w - 14, o.y + 15, 15, C.white, 'center', 'bold'); }
+  }
+  (o.dots || []).forEach(d => {
+    const x0 = o.x + d.seg * (o.w + o.gap) + o.w, x = x0 + d.p * o.gap, y = o.y + o.h / 2 + (d.dy || 0);
+    poly([[x, y - 8], [x + 8, y], [x, y + 8], [x - 8, y]], d.col || C.orange, OUT, 2);
+  });
+  if (o.gate != null) { const gx = o.x + o.gate * (o.w + o.gap) + o.w + o.gap / 2 - 4; box(gx - 6, o.y - 14, 20, o.h + 28, 4, C.green, OUT, 4); for (let j = 0; j < 4; j++) line(gx - 4, o.y + 4 + j * (o.h / 4), gx + 10, o.y + 4 + j * (o.h / 4), OUT, 3); }
+  if (o.mask != null) { const mx = o.x + o.mask * (o.w + o.gap) + o.w / 2; box(mx - 36, o.y - 44, 72, 34, 8, C.violet, OUT, 3); text('DISGUISE', mx, o.y - 27, 15, C.white, 'center', 'bold'); }
+  if (o.bandage != null) { const bx = o.x + o.bandage * (o.w + o.gap) + o.w / 2; ctx.save(); ctx.translate(bx, o.y + o.h / 2); ctx.rotate(-0.4); box(-52, -14, 104, 28, 6, C.pale, OUT, 3); line(-20, -6, -20, 6, C.orange, 3); line(20, -6, 20, 6, C.orange, 3); ctx.restore(); }
+}
+function flowDots(root, from, col) {
+  const out = []; for (let seg = from; seg < 3; seg++) for (let k = 0; k < 3; k++) out.push({ seg, p: (T * 0.55 + k / 3 + seg * 0.21) % 1, col });
+  return out;
+}
+
+// ---- Cards (drawn behind the dialogue) ------------------------------------------------------
+function drawCard() {
+  const c = state.card; if (!c) return;
+  if (c === 'pipeline') {
+    box(40, 84, 1200, 400, 22, 'rgba(20,18,63,0.88)', C.turq, 4);
+    text('HOW A HERO IS MADE', W / 2, 118, 26, C.yellow, 'center', 'bold');
+    drawPipeline({ x: 70, y: 190, w: 230, h: 150, gap: 70, st: ['idle', 'idle', 'idle', 'idle'], dots: [0, 1, 2].map(seg => ({ seg, p: (T * 0.5 + seg * 0.3) % 1, col: C.orange })) });
+    text('Mistakes start somewhere. Then they travel downstream.', W / 2, 410, 22, C.pale, 'center');
+    return;
+  }
+  const ids = c.slice(5).split('+');
+  box(120, 84, 1040, 400, 22, 'rgba(20,18,63,0.92)', C.turq, 4);
+  text('CHARACTER FILE', 160, 112, 20, C.turq, 'left', 'bold');
+  ids.forEach((id, i) => {
+    const hd = HERO[id], cx = ids.length === 1 ? 330 : 280 + i * 520, ox = ids.length === 1 ? 560 : 140 + i * 520;
+    drawFig(id, cx, 466, ids.length === 1 ? 0.72 : 0.6, 'sad', false, false);
+    text(hd.name, ox + (ids.length === 1 ? 20 : 150), 156, ids.length === 1 ? 34 : 26, C.white, 'left', 'bold');
+    const bx = ids.length === 1 ? 560 : 300 + i * 500 - 140 + 140;
+    const px = ids.length === 1 ? 560 : 250 + i * 500;
+    text('BROCHURE SAYS', px, 214, 17, C.turq, 'left', 'bold'); text(hd.brochure, px, 242, ids.length === 1 ? 24 : 18, C.white, 'left', 'bold');
+    text('ACTUALLY DOES', px, 306, 17, C.orange, 'left', 'bold'); text(hd.actual, px, 336, ids.length === 1 ? 24 : 18, C.orange, 'left', 'bold');
+    squiggle(px, 358, ids.length === 1 ? 300 : 220, 4, C.orange, 3, T);
+  });
+}
+
+// ---- HUD ---------------------------------------------------------------------------------------
+function drawHUD() {
+  const s = state;
+  box(0, 0, W, 58, 0, 'rgba(20,18,63,0.82)', null);
+  // fire
+  const f = Math.max(0, Math.min(100, s.fire)), fc = f < 35 ? C.green : f < 65 ? C.yellow : C.orange;
+  poly([[24, 40], [20, 26], [28, 18], [26, 30], [34, 14], [38, 28], [34, 40]], fc, OUT, 2);
+  text('THE SILENT FIRE', 50, 20, 16, C.pale, 'left', 'bold');
+  box(50, 32, 260, 16, 6, C.navy, C.pale, 2); box(52, 34, Math.max(0, 256 * f / 100), 12, 4, fc, null);
+  text(Math.round(f) + '%', 322, 40, 20, fc, 'left', 'bold');
+  // days
+  text(s.dayName + ' - ' + (s.daysLeft > 1 ? 'LAUNCH IN ' + s.daysLeft + ' DAYS' : s.daysLeft === 1 ? 'LAUNCH TOMORROW' : 'LAUNCH TODAY'), 640, 20, 20, C.yellow, 'center', 'bold');
+  const sl = Math.round(s.slack * 2) / 2;
+  text('SLACK ' + sl + 'h', 640, 42, 18, sl < 0 ? C.orange : C.pale, 'center', 'bold');
+  text('L log   T text: ' + SPEED_NAMES[s.speed] + '   P pause   M ' + (muted ? 'unmute' : 'mute'), W - 20, 30, 16, C.pale, 'right');
+}
+
+// ---- Dialogue, stage -----------------------------------------------------------------------------
+const SLOT = { W: 250, C: 780, H: 1090 };
+function drawStage() {
+  const s = state, spk = s.line && s.mode === 'say' ? s.line.who : null, talking = s.line && s.line.shown < s.line.s.length;
+  const draw = (id, x, y, sc, flip) => {
+    const on = spk === id || !spk, bob = spk === id && talking ? Math.sin(T * 14) * 3 : 0;
+    ctx.save(); ctx.globalAlpha = on ? 1 : 0.78; drawFig(id, x, y + bob, sc, s.moods[id] || 'neutral', spk === id && talking, undefined, flip); ctx.restore();
+  };
+  if (s.stage.C) draw(s.stage.C, SLOT.C, 640, 1.0, false);
+  if (s.stage.W) draw('W', SLOT.W, 640, 1.0, false);
+  if (s.stage.H) draw('H', SLOT.H, 400, 0.9, false);
+}
+function drawDialogue() {
+  const l = state.line; if (!l) return;
+  const sp = SPK[l.who];
+  if (l.nar) { box(60, 540, 1160, 150, 18, 'rgba(20,18,63,0.94)', C.turq, 4); }
+  else {
+    box(60, 540, 1160, 150, 18, C.pale, C.navy, 5);
+    box(84, 502, Math.max(220, 14 * sp.name.length + 40), 44, 12, sp.col, C.navy, 4);
+    text(sp.name, 104, 525, 20, C.navy, 'left', 'bold');
+  }
+  const col = l.nar ? C.white : C.navy, lines = wrap(l.s, 1090, 26, l.nar ? 'italic' : '');
+  let left = Math.floor(l.shown);
+  lines.forEach((ln, i) => { text(ln.slice(0, Math.max(0, left)), 90, 578 + i * 34, 26, col, 'left', l.nar ? 'italic' : ''); left -= ln.length + 1; });
+  if (l.shown >= l.s.length) { const a = 4 * Math.sin(T * 6); poly([[1180, 660 + a], [1204, 660 + a], [1192, 676 + a]], l.nar ? C.turq : C.navy); }
+}
+function drawChoice() {
+  const c = state.ch; ctx.fillStyle = 'rgba(20,18,63,0.55)'; ctx.fillRect(0, 58, W, H - 58);
+  const qlines = wrap(c.q, 1000, 28, 'bold'), qh = qlines.length * 36 + 30;
+  box(100, 110, 1080, qh, 16, C.navy, C.turq, 4); qlines.forEach((ln, i) => text(ln, W / 2, 110 + 30 + i * 36, 28, C.white, 'center', 'bold'));
+  let y = 110 + qh + 24;
+  c.opts.forEach((o, i) => {
+    const ls = wrap(o.s, 960, 22, 'bold'), h = Math.max(64, ls.length * 28 + 26);
+    const hov = mouse && mouse.x > 120 && mouse.x < 1160 && mouse.y > y && mouse.y < y + h;
+    UI.push({ id: 'opt' + i, x: 120, y, w: 1040, h });
+    box(120, y, 1040, h, 14, (c.sel === i || hov) ? C.turq : C.pale, C.navy, 4);
+    ell(160, y + h / 2, 22, 22, C.navy); text(String(i + 1), 160, y + h / 2 + 1, 24, C.white, 'center', 'bold');
+    ls.forEach((ln, j) => text(ln, 200, y + h / 2 + (j - (ls.length - 1) / 2) * 28, 22, C.navy, 'left', 'bold'));
+    y += h + 14;
+  });
+}
+
+// ---- Board ------------------------------------------------------------------------------------------
+function ritualResult(cs, k) { return CASES[cs].res[k]; }
+function drawBoard() {
+  const b = state.board, cs = CASES[b.c];
+  ctx.fillStyle = 'rgba(20,18,63,0.94)'; ctx.fillRect(0, 58, W, H - 58);
+  text('CASE ' + b.c.slice(1) + ': ' + cs.title, 40, 86, 28, C.yellow, 'left', 'bold');
+  text('FAILING ROWS BOARD  -  run a ritual, inspect the rows, export the suspects', 40, 112, 17, C.pale, 'left');
+  // rituals
+  RIT.forEach((r, i) => {
+    const y = 132 + i * 46, ran = b.ran[r.k], sel = b.sel === i;
+    UI.push({ id: 'rit' + i, x: 30, y, w: 330, h: 42 });
+    const hov = mouse && mouse.x > 30 && mouse.x < 360 && mouse.y > y && mouse.y < y + 42 && !r.locked;
+    box(30, y, 330, 42, 10, r.locked ? '#3A3C86' : (ran ? (ran === 'found' ? C.orange : C.green) : (hov || sel ? C.turq : C.pale)), C.navy, 3);
+    text((i + 1) + '  ' + (r.locked ? 'LOCKED' : r.name.toUpperCase()), 44, y + 14, 17, r.locked ? '#9AA3C8' : C.navy, 'left', 'bold');
+    text(r.locked ? r.term + ' (Act 2)' : r.term, 44, y + 31, 15, r.locked ? '#9AA3C8' : C.navy, 'left');
+  });
+  // table
+  const tx = 384, ty = 132; let cx = tx;
+  box(tx - 6, ty - 4, 880, 8 + 40 + 8 * 38, 10, C.white, C.navy, 3);
+  cs.cols.forEach(c => { box(cx, ty, c[1], 34, 4, C.royal, null); text(c[0].toUpperCase(), cx + 10, ty + 18, 16, C.white, 'left', 'bold'); cx += c[1]; });
+  cs.rows.forEach((row, ri) => {
+    const y = ty + 38 + ri * 38, fail = b.found && b.failRows.includes(ri);
+    UI.push({ id: 'row' + ri, x: tx, y, w: 870, h: 36 });
+    box(tx - 2, y, 872, 36, 4, fail ? 'rgba(245,91,65,0.35)' : (ri % 2 ? C.pale : C.white), null);
+    if (b.cur === ri) box(tx - 2, y, 872, 36, 4, null, C.turq, 4);
+    if (fail) poly([[tx + 872, y + 8], [tx + 856, y + 18], [tx + 872, y + 28]], C.orange, OUT, 2);
+    let rx = tx; row.forEach((v, ci) => { const empty = v === ''; text(empty ? '( empty )' : v, rx + 10, y + 19, 18, empty ? C.orange : C.navy, 'left', empty ? 'bold' : ''); rx += cs.cols[ci][1]; });
+  });
+  // findings panel
+  box(384, 486, 866, 200, 14, C.navy, C.turq, 4);
+  const sel = RIT[b.sel];
+  text(sel ? (sel.locked ? sel.name.toUpperCase() + ' (locked)' : sel.name.toUpperCase() + ': ' + sel.ask) : 'Pick a ritual: keys 1-4 or click one.', 404, 510, 19, C.turq, 'left', 'bold');
+  const msgCol = b.msg ? (b.found ? C.orange : C.green) : C.pale;
+  wrap(b.msg || 'No ritual run yet. A ritual is a check that scans every row for one kind of problem.', 820, 22, 'bold').forEach((ln, i) => text(ln, 404, 548 + i * 28, 22, msgCol, 'left', 'bold'));
+  const nl = wrap(b.note || (b.found ? 'Up/Down + Enter to inspect a row. E to export the suspects.' : ''), 820, 18);
+  nl.forEach((ln, i) => text(ln, 404, 620 + i * 24, 18, C.pale, 'left'));
+  btn('export', 1030, 640, 200, 36, 'E: EXPORT SUSPECTS', { dis: !b.found, size: 15, fill: b.found ? C.yellow : null });
+  if (b.hintOn) text('H.E.R.O.: ' + cs.hint, 404, 668, 17, C.yellow, 'left', 'bold');
+}
+function runRitual(i) {
+  const b = state.board, r = RIT[i], cs = CASES[b.c]; if (!r) return; b.sel = i;
+  if (r.locked) { b.msg = r.name + ' is locked until Act 2. Rituals are earned, not looted.'; b.found = b.found; sfx('bad'); return; }
+  const res = ritualResult(b.c, r.k);
+  sfx('scan');
+  if (res && res.fail.length) { b.ran[r.k] = 'found'; b.found = true; b.failRows = res.fail; b.msg = res.msg; b.note = 'Rows marked orange fail this check. Up/Down + Enter to inspect one; E exports the suspects.'; b.ok = false; }
+  else {
+    if (!b.ran[r.k]) { state.slack -= tune.wrong_ritual_cost; state.misses++; b.hintOn = true; toast('Wasted ' + tune.wrong_ritual_cost + ' hours on a clean check'); }
+    b.ran[r.k] = 'clean'; b.msg = NOFIND[r.k] + ' (Nothing failed here.)';
+  }
+}
+function boardUpdate(cid) {
+  const b = state.board, cs = CASES[b.c];
+  if (b.sel == null) b.sel = -1;
+  for (let i = 0; i < 4; i++) if (pressed('Digit' + (i + 1)) || pressed('Numpad' + (i + 1))) runRitual(i);
+  for (let i = 4; i < 8; i++) if (pressed('Digit' + (i + 1)) || pressed('Numpad' + (i + 1))) runRitual(i);
+  if (pressed('ArrowDown')) b.cur = Math.min(7, b.cur + 1); if (pressed('ArrowUp')) b.cur = Math.max(0, b.cur - 1);
+  if (pressed('Enter') || pressed('Space')) inspect(b.cur);
+  if (cid && cid.startsWith('rit')) runRitual(+cid.slice(3));
+  if (cid && cid.startsWith('row')) { b.cur = +cid.slice(3); inspect(b.cur); }
+  if ((pressed('KeyE') || cid === 'export') && b.found) { sfx('ok'); state.board = null; run(); }
+}
+function inspect(i) { const b = state.board, cs = CASES[b.c]; b.cur = i; b.note = (b.found && b.failRows.includes(i) ? cs.notes[i] : null) || (b.found ? 'This row looks fine. Boring. Beautiful.' : 'Run a ritual first, then the failing rows light up.'); }
+
+// ---- Trace ----------------------------------------------------------------------------------------------
+function traceStatus(t) { const cs = CASES[t.c]; return [0, 1, 2, 3].map(i => t.seen[i] ? cs.nodes[i][0] : 'idle'); }
+function drawTrace() {
+  const t = state.trace, cs = CASES[t.c];
+  ctx.fillStyle = 'rgba(20,18,63,0.95)'; ctx.fillRect(0, 58, W, H - 58);
+  text('CASE ' + t.c.slice(1) + ': TRACE IT BACK', 40, 86, 28, C.yellow, 'left', 'bold');
+  text('The report is where you SEE the error. Find where it BEGINS: the first step that is already wrong.', 40, 114, 18, C.pale, 'left');
+  const st = traceStatus(t), flag = {}; st.forEach((v, i) => { if (v !== 'idle') flag[i] = v; });
+  const rootIdx = cs.root;
+  const dots = t.done ? flowDots(rootIdx, rootIdx, C.orange) : [];
+  drawPipeline({ x: 70, y: 170, w: 230, h: 150, gap: 70, st, cur: t.cur, flag, dots });
+  [0, 1, 2, 3].forEach(i => UI.push({ id: 'node' + i, x: 70 + i * 300, y: 170, w: 230, h: 150 }));
+  box(70, 360, 1140, 130, 14, C.navy, C.turq, 4);
+  const nd = cs.nodes[t.cur];
+  text(PIPE[t.cur].n + ' sees:', 94, 384, 19, C.turq, 'left', 'bold');
+  wrap(t.seen[t.cur] ? nd[1] : 'Press Enter or click to look inside this step.', 1080, 22, '').forEach((ln, i) => text(ln, 94, 418 + i * 29, 22, C.white, 'left'));
+  box(70, 510, 1140, 170, 14, 'rgba(50,60,142,0.85)', C.pale, 3);
+  const msg = t.msg || 'Left/Right: pick a step.  Enter: look inside.  R (or the button): "It begins HERE."';
+  wrap(msg, 1080, 22, 'bold').forEach((ln, i) => text(ln, 94, 540 + i * 29, 22, t.done ? C.green : C.yellow, 'left', 'bold'));
+  btn('mark', 880, 620, 310, 46, 'R: IT BEGINS HERE', { fill: C.yellow, size: 20 });
+}
+function traceUpdate(cid) {
+  const t = state.trace, cs = CASES[t.c];
+  if (t.done) { t.done++; if (t.done > 100 || pressed('Space') || pressed('Enter') || cid) { state.trace = null; run(); } return; }
+  if (pressed('ArrowRight')) t.cur = Math.min(3, t.cur + 1); if (pressed('ArrowLeft')) t.cur = Math.max(0, t.cur - 1);
+  if (cid && cid.startsWith('node')) { t.cur = +cid.slice(4); t.seen[t.cur] = true; sfx('pick'); }
+  if (pressed('Enter') || pressed('Space')) { t.seen[t.cur] = true; sfx('pick'); }
+  if (pressed('KeyR') || cid === 'mark') {
+    t.seen[t.cur] = true;
+    if (t.cur === cs.root) { t.done = 1; t.msg = 'ORIGIN FOUND. Everything after this step is just carrying the mistake. Time to decide what to do about it.'; sfx('ok'); }
+    else if (t.cur > cs.root) { t.msg = 'That is where you SEE it, not where it BEGINS. Look one step earlier: is the data already wrong there?'; sfx('bad'); }
+    else { t.msg = 'That step is fine. Look at the first step where things go wrong, further downstream.'; sfx('bad'); }
+  }
+}
+
+// ---- Cascade -------------------------------------------------------------------------------------------------
+function drawCascade() {
+  const s = state.casc, cs = CASES[s.c], root = cs.root, t = s.t, dur = tune.cascade_seconds, k = s.kind;
+  ctx.fillStyle = 'rgba(20,18,63,0.95)'; ctx.fillRect(0, 58, W, H - 58);
+  const title = k === 'source' ? 'FIX AT THE SOURCE' : k === 'patch' ? 'PATCH THE REPORT' : 'GUESS IN THE PRINTER';
+  text(title, W / 2, 96, 32, k === 'source' ? C.green : C.orange, 'center', 'bold');
+  const p = Math.min(1, t / dur), st = ['ok', 'ok', 'ok', 'ok'];
+  let dots = [], o = {}, cap = '';
+  for (let i = 0; i < 4; i++) st[i] = i >= root ? 'bad' : 'ok';
+  if (k === 'source') {
+    const gateT = 0.18;
+    if (p < gateT) dots = flowDots(root, root, C.orange); else { o.gate = root - 0.5 + 0.5; for (let i = root; i < 4; i++) { const pp = (p - gateT) / 0.5; st[i] = pp > (i - root) / (4 - root) ? 'ok' : 'bad'; } }
+    if (p >= gateT) o.gate = root;
+    cap = p < gateT ? 'The error keeps travelling downstream...' : p < 0.7 ? 'A gate at the point of entry: bad values no longer get in. Downstream, everything turns clean by itself.' : 'Fixed once. It stays fixed.';
+    if (p >= gateT && p < 0.7) dots = flowDots(root, root + 1, C.orange).filter(d => d.p < (1 - (p - gateT) * 2));
+  } else if (k === 'patch') {
+    dots = flowDots(root, root, C.orange);
+    if (p > 0.2 && p < 0.55) { st[3] = 'ok'; o.bandage = 3; cap = 'The report is cleaned. Green! Everyone claps.'; }
+    else if (p >= 0.55) { st[3] = 'bad'; cap = '...and the same errors keep arriving, because nothing stopped them at the start.'; dots = dots.concat(flowDots(root, root, C.orange).map(d => ({ seg: d.seg, p: (d.p + 0.3) % 1, col: C.orange, dy: 14 }))); }
+    else cap = 'The error travels all the way to the report...';
+  } else {
+    dots = flowDots(root, root, C.orange);
+    if (p > 0.2) { o.mask = 2; dots = dots.map(d => d.seg >= 2 ? { seg: d.seg, p: d.p, col: C.green } : d); st[3] = 'ok'; st[2] = 'warn'; cap = 'The Printer guesses a value. The report goes green. The data is still wrong, and now your checks cannot see it.'; }
+    else cap = 'The error reaches the Printer...';
+  }
+  drawPipeline(Object.assign({ x: 70, y: 220, w: 230, h: 150, gap: 70, st, dots }, o));
+  box(70, 440, 1140, 120, 14, C.navy, C.turq, 4);
+  wrap(cap, 1080, 24, 'bold').forEach((ln, i) => text(ln, W / 2, 478 + i * 32, 24, C.white, 'center', 'bold'));
+  const f = k === 'source' ? tune.fire_source_drop : (k === 'patch' ? tune.fire_patch_dip : tune.fire_guess_dip);
+  text((k === 'source' ? 'Silent fire -' + f + '%, for good.' : 'Silent fire -' + f + '% (for now).') + '  Slack -' + (k === 'source' ? tune.source_cost : tune.patch_cost) + 'h.', W / 2, 604, 20, k === 'source' ? C.green : C.orange, 'center', 'bold');
+  if (t > tune.skip_after) text('Space to continue', W / 2, 650, 18, C.pale, 'center');
+}
+</script>
+<script>
+// ---- Title card, dashboard, results, scenes -----------------------------------------------------------
+function drawTCard() {
+  const c = state.tcard; clear(DIM); const a = Math.min(1, c.t * 3);
+  ctx.save(); ctx.globalAlpha = a;
+  box(0, 250, W, 200, 0, C.royal, null); box(0, 244, W, 8, 0, C.yellow, null); box(0, 448, W, 8, 0, C.yellow, null);
+  text(c.a, W / 2, 330, 72, C.white, 'center', 'bold'); text(c.b, W / 2, 410, 28, C.yellow, 'center', 'bold');
+  ctx.restore();
+}
+const WHAT = { source: ['Fixed at the source', C.green], patch: ['Patched the report', C.orange], guess: ['Guessed in the Printer', C.orange] };
+function drawDash() {
+  const s = state; clear(DIM); drawBG('office'); ctx.fillStyle = 'rgba(20,18,63,0.88)'; ctx.fillRect(0, 58, W, H - 58);
+  text('YOUR CASCADE REPORT', W / 2, 96, 34, C.yellow, 'center', 'bold');
+  text('What each decision did to the silent fire this week', W / 2, 130, 20, C.pale, 'center');
+  const rows = ['c1', 'c2', 'c3', 'c4'], top = 164;
+  box(80, top - 6, 1120, 44, 8, C.royal, null);
+  [['CASE', 100], ['WHAT YOU DID', 480], ['WHAT HAPPENED NEXT', 760]].forEach(h => text(h[0], h[1], top + 16, 17, C.white, 'left', 'bold'));
+  rows.forEach((c, i) => {
+    const y = top + 50 + i * 62, k = s.cases[c] || 'patch';
+    box(80, y, 1120, 54, 8, i % 2 ? C.pale : C.white, C.navy, 2);
+    text(CASES[c].title, 100, y + 28, 20, C.navy, 'left', 'bold'); text(WHAT[k][0], 480, y + 28, 20, WHAT[k][1], 'left', 'bold');
+    const after = k === 'source' ? 'Never came back.' : c === 'c4' ? 'Will come back at the next import.' : k === 'patch' ? 'Came back. Cost ' + tune.recur_cost + 'h.' : 'Came back, hidden from checks. Cost ' + tune.recur_cost + 'h.';
+    text(after, 760, y + 28, 19, k === 'source' ? C.green : C.orange, 'left', 'bold');
+  });
+  const y2 = top + 50 + 4 * 62 + 14;
+  box(80, y2, 1120, 110, 12, C.navy, C.turq, 3);
+  text('Fixed at the source: ' + s.fixes + ' of 4', 110, y2 + 30, 24, C.green, 'left', 'bold');
+  text('Errors that came back: ' + s.recur, 110, y2 + 66, 24, s.recur ? C.orange : C.green, 'left', 'bold');
+  text('Slack left: ' + (Math.round(s.slack * 2) / 2) + 'h', 560, y2 + 30, 24, s.slack < 0 ? C.orange : C.white, 'left', 'bold');
+  text('Silent fire: ' + Math.round(s.fire) + '%', 560, y2 + 66, 24, s.fire < 35 ? C.green : s.fire < 65 ? C.yellow : C.orange, 'left', 'bold');
+  text('Errors hidden by guesses: ' + s.hidden, 860, y2 + 30, 24, s.hidden ? C.orange : C.green, 'left', 'bold');
+  text('Patch: quick, comes back. Guess: hides it. Source: slow once, then gone.', 110, y2 + 96, 17, C.pale, 'left');
+  text('Space: take it to the Director', W / 2, 690, 20, C.pale, 'center');
+}
+function drawLog() {
+  ctx.fillStyle = 'rgba(20,18,63,0.96)'; ctx.fillRect(0, 58, W, H - 58);
+  text('LOG (L to close)', 40, 90, 26, C.yellow, 'left', 'bold');
+  const items = []; state.log.slice(-18).forEach(l => { const n = (l.who ? SPK[l.who].name + ': ' : '') + l.s; wrap(n, 1160, 17).forEach((ln, i) => items.push([ln, i ? C.pale : (l.who ? (SPK[l.who].col) : C.pale)])); });
+  const vis = items.slice(-19); vis.forEach((it, i) => text(it[0], 40, 126 + i * 28, 17, it[1], 'left'));
+}
+function drawResults() {
+  const s = state, e = ENDINGS[s.ending] || ENDINGS.fire, found = loadEndings();
+  drawBG('launch'); ctx.fillStyle = 'rgba(20,18,63,0.5)'; ctx.fillRect(0, 0, W, H);
+  const good = s.ending === 'source' || s.ending === 'borrowed';
+  ['midas', 'earwig', 'sam', 'dana'].forEach((id, i) => { const x = 180 + i * 150; drawFig(id, x, 380, 0.42, good ? 'happy' : 'shock', false, good); });
+  ['midas', 'earwig', 'sam', 'dana'].forEach((id, i) => { const x = 180 + i * 150; text(good ? HERO[id].good : HERO[id].bad, x, 404, 16, good ? C.green : C.orange, 'center', 'bold'); });
+  box(790, 70, 440, 330, 18, 'rgba(20,18,63,0.92)', e.col, 5);
+  text('ENDING', 1010, 100, 20, C.pale, 'center', 'bold'); text(e.name, 1010, 144, 38, e.col, 'center', 'bold');
+  wrap(e.text, 400, 19).forEach((ln, i) => text(ln, 810, 188 + i * 25, 19, C.white, 'left'));
+  box(40, 420, 1200, 260, 18, C.navy, C.turq, 4);
+  text('THE THREE RULES', 70, 450, 24, C.yellow, 'left', 'bold');
+  ['1. Check early. Run the ritual before the report repeats the lie.', '2. Trace it back to where the data was born, not where you noticed.', '3. Fix it THERE. A patched report is a bandage on a leaking pipe.'].forEach((r, i) => text(r, 70, 486 + i * 32, 22, C.white, 'left', 'bold'));
+  text('Source fixes ' + s.fixes + '/4   Came back ' + s.recur + '   Hidden by guesses ' + s.hidden + '   Slack ' + (Math.round(s.slack * 2) / 2) + 'h   Fire ' + Math.round(s.fire) + '%', 70, 600, 20, C.pale, 'left', 'bold');
+  const names = ['source', 'borrowed', 'tape', 'fire'];
+  text('Endings found: ' + found.length + ' of 4', 70, 636, 20, C.yellow, 'left', 'bold');
+  names.forEach((n, i) => text((found.includes(n) ? ENDINGS[n].name : '??? (not found)'), 420 + i * 200, 636, 15, found.includes(n) ? ENDINGS[n].col : C.pale, 'left', 'bold'));
+  text('Enter: play again from the first choice', 70, 666, 20, C.white, 'left', 'bold');
+}
+function drawTitle() {
+  clear(DIM); BG.lobby(); ctx.fillStyle = 'rgba(20,18,63,0.55)'; ctx.fillRect(0, 0, W, H);
+  drawFig('M', 190, 560, 0.9, 'smug', false); drawFig('W', 1080, 560, 0.9, 'shock', false); drawFig('midas', 900, 590, 0.55, 'sad', false, false);
+  text('AETHER MATRIX', W / 2, 110, 76, C.white, 'center', 'bold'); text('GUARDIANS OF THE CORE', W / 2, 176, 36, C.yellow, 'center', 'bold');
+  text('A visual novel about data quality and heroes with terrible powers', W / 2, 226, 22, C.pale, 'center');
+  box(400, 270, 480, 230, 16, 'rgba(20,18,63,0.9)', C.turq, 4);
+  CONTROLS.forEach((c, i) => text(c, W / 2, 304 + i * 32, 18, C.pale, 'center'));
+  btn('new', 440, 430, 190, 48, 'ENTER: NEW GAME', { fill: C.yellow, size: 17 });
+  btn('cont', 650, 430, 190, 48, 'C: CONTINUE', { dis: !hasSave(), size: 17 });
+  text('Written in English. Rewrite the lines, judge them, break them.', W / 2, 540, 18, C.pale, 'center');
+}
+
+// ---- Mode updates -----------------------------------------------------------------------------------------------------
+function sayUpdate(dt, cid) {
+  const l = state.line; if (!l) { run(); return; }
+  if (l.shown < l.s.length) {
+    const before = Math.floor(l.shown); l.shown = Math.min(l.s.length, l.shown + tune.text_speed * SPEEDS[state.speed] * dt);
+    const after = Math.floor(l.shown); if (after > before && l.who && after % 2 === 0 && SPEEDS[state.speed] < 3) blip(l.who, after);
+  }
+  if (pressed('Space') || pressed('Enter') || cid === '_bg') advance();
+}
+function choiceUpdate(dt, cid) {
+  const c = state.ch;
+  if (pressed('ArrowDown')) c.sel = (c.sel + 1) % c.opts.length; if (pressed('ArrowUp')) c.sel = (c.sel + c.opts.length - 1) % c.opts.length;
+  for (let i = 0; i < c.opts.length; i++) if (pressed('Digit' + (i + 1)) || pressed('Numpad' + (i + 1))) { chooseOpt(i); return; }
+  if (pressed('Enter') || pressed('Space')) { chooseOpt(c.sel); return; }
+  if (cid && cid.startsWith('opt')) chooseOpt(+cid.slice(3));
+}
+const MODES = {
+  say: sayUpdate, choice: choiceUpdate,
+  board: (dt, cid) => boardUpdate(cid), trace: (dt, cid) => traceUpdate(cid),
+  casc: (dt) => { const c = state.casc; c.t += dt; if ((c.t > tune.skip_after && (pressed('Space') || pressed('Enter') || clicks.length)) || c.t > tune.cascade_seconds + 2.5) { state.casc = null; run(); } },
+  dash: (dt) => { state.dash.t += dt; if (state.dash.t > 0.4 && (pressed('Space') || pressed('Enter') || clicks.length)) { state.dash = null; run(); } },
+  tcard: (dt) => { const c = state.tcard; c.t += dt; if (c.t > 1.2 && (pressed('Space') || pressed('Enter') || clicks.length) || c.t > 3.2) { state.tcard = null; run(); } },
+  wait: () => {},
+};
+function drawPlay() {
+  const s = state; clear(DIM); UI.length = 0;
+  if (s.mode === 'tcard') { drawTCard(); return; }
+  if (s.mode === 'dash') { drawDash(); drawHUD(); return; }
+  drawBG(s.bg); drawStage(); drawCard();
+  if (s.mode === 'say') drawDialogue();
+  else if (s.mode === 'choice') drawChoice();
+  else if (s.mode === 'board') drawBoard();
+  else if (s.mode === 'trace') drawTrace();
+  else if (s.mode === 'casc') drawCascade();
+  drawHUD();
+  if (s.logOpen) drawLog();
+  if (s.toast && s.toast.t > 0) { box(W / 2 - 240, 72, 480, 40, 12, C.yellow, OUT, 3); text(s.toast.s, W / 2, 93, 18, C.navy, 'center', 'bold'); }
+}
+let pauseSel = 0;
+const scenes = {
+  figures: {
+    update() {},
+    draw() {
+      window.FIGMODE = true; clear(DIM); UI.length = 0; state.moods = {};
+      const ids = [['W', 'You, the Warden'], ['M', 'Moira Vault'], ['B', 'Director Bellweather'], ['O', 'Otis Quill'], ['H', 'H.E.R.O.'], ['midas', 'Midas Jr.'], ['earwig', 'Captain Earwig'], ['sam', 'Sunny Sam'], ['dana', 'Downdraft Dana'], ['toaster', 'Toaster T-2000']];
+      ids.forEach((it, i) => { const x = 130 + (i % 5) * 255, y = i < 5 ? 330 : 650; ctx.save(); ctx.fillStyle = 'rgba(50,60,142,0.35)'; ctx.fillRect(x - 120, y - 290, 240, 330); ctx.restore(); drawFig(it[0], x, y, 0.6, 'neutral', false, true); text(it[1], x, y + 28, 20, C.white, 'center', 'bold'); });
+      window.FIGMODE = false;
+    },
+  },
+  title: {
+    update() {
+      const cid = clickId();
+      if (pressed('Enter') || pressed('Space') || cid === 'new') { startAudio(); startGame(false); }
+      else if ((pressed('KeyC') || cid === 'cont') && hasSave()) { if (loadGame()) { scene = 'play'; run(); } }
+      if (pressed('KeyT')) { state.speed = (state.speed + 1) % 4; }
+    },
+    draw() { UI.length = 0; drawTitle(); },
+  },
+  play: {
+    update(dt) {
+      const s = state;
+      if (s.toast) { s.toast.t -= dt; if (s.toast.t <= 0) s.toast = null; }
+      if (s.logOpen) { if (pressed('KeyL') || pressed('Escape') || pressed('Enter') || pressed('Space') || clicks.length) s.logOpen = false; return; }
+      if (pressed('KeyL')) { s.logOpen = true; return; }
+      if (pressed('KeyP') || pressed('Escape')) { scene = 'pause'; pauseSel = 0; return; }
+      if (pressed('KeyT')) cycleSpeed();
+      s.t += dt;
+      MODES[s.mode](dt, clickId());
+    },
+    draw() { drawPlay(); },
+  },
+  pause: {
+    update() {
+      const cid = clickId();
+      if (pressed('KeyP') || pressed('Escape') || cid === 'p_resume') scene = 'play';
+      if (pressed('KeyS') || cid === 'p_save') { toast(saveGame() ? 'Game saved' : 'Could not save here'); }
+      if (pressed('ArrowLeft')) state.speed = (state.speed + 3) % 4; if (pressed('ArrowRight') || pressed('KeyT') || cid === 'p_speed') state.speed = (state.speed + 1) % 4;
+      if (pressed('KeyQ') || cid === 'p_quit') { reset(); scene = 'title'; }
+      if (state.toast) { state.toast.t -= STEP; if (state.toast.t <= 0) state.toast = null; }
+    },
+    draw() {
+      drawPlay(); ctx.fillStyle = 'rgba(20,18,63,0.82)'; ctx.fillRect(0, 0, W, H); UI.length = 0;
+      text('PAUSED', W / 2, 170, 64, C.white, 'center', 'bold');
+      btn('p_resume', 440, 230, 400, 54, 'P: RESUME', { size: 22 }); btn('p_save', 440, 300, 400, 54, 'S: SAVE GAME', { size: 22 });
+      btn('p_speed', 440, 370, 400, 54, 'TEXT SPEED: ' + SPEED_NAMES[state.speed] + '  (arrows / T)', { size: 20 });
+      btn('p_quit', 440, 440, 400, 54, 'Q: QUIT TO TITLE', { size: 22 });
+      text('M: ' + (muted ? 'unmute' : 'mute') + ' sound.  The game also saves at every choice.', W / 2, 540, 18, C.pale, 'center');
+      if (state.toast) { box(W / 2 - 160, 580, 320, 40, 12, C.yellow, OUT, 3); text(state.toast.s, W / 2, 601, 18, C.navy, 'center', 'bold'); }
+    },
+  },
+  results: {
+    update() { if (pressed('Enter') || pressed('Space') || clickId() === '_bg') { startGame(true); } },
+    draw() { UI.length = 0; drawResults(); },
+  },
+};
+
+// ---- Loop: fixed step, frame time clamped ----------------------------------------------------------------------------
+function step() {
+  if (pressed('KeyM')) { setMuted(!muted); hit.delete('KeyM'); }
+  T += STEP; musicTick(STEP);
+  scenes[scene].update(STEP); hit.clear(); clicks.length = 0;
+}
+let last, acc = 0, ALPHA = 1;
+function tick() {
+  const now = clock.now();
+  acc += Math.min(now - last, 0.25); last = now;
+  while (acc >= STEP) { step(); acc -= STEP; }
+  ALPHA = acc / STEP;
+  drawFrame();
+}
+function drawFrame() { scenes[scene].draw(); }
+function frame() { tick(); requestAnimationFrame(frame); }
+function timer() { if (document.visibilityState === 'visible' && clock.now() - last > 0.1) tick(); }
+
+window.game = {
+  get scene() { return scene; },
+  get state() { return state; },
+  press(code) { hit.add(code); },
+  hold(code, on) { on ? down.add(code) : down.delete(code); },
+  get events() { return events; },
+  step(n = 1, draw = true, alpha = 1) {
+    for (let i = 0; i < n; i++) step();
+    if (draw) { ALPHA = alpha; drawFrame(); }
+  },
+};
+
+reset();
+scene = params.get('scene') || 'title';
+if (scene === 'play') startGame(false);
+last = clock.now();
+if (params.get('manual') === '1') drawFrame();
+else { requestAnimationFrame(frame); setInterval(timer, 50); }
+</script>
+</body>
+</html>

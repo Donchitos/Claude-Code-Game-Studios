@@ -1,0 +1,46 @@
+time	2026-12-08 13:03:05
+keep	lines	0	pinned	0
+briefword	it will have	shown	evidence/figures.png
+checklist	L1	unlisted	-	Look: 2D flat vector, static scenes, a bright lab-corporate-comic feel. Backgrounds in Night Blue #24226A and Royal Blue #323C8E with glowing tubes and tiles; panels in Light Blue #D4DEF2 and White; Orange #F55B41 = alerts, failing rows and corruption; Turquoise #47BFD9 = the checks/tools; Green #91C461 = validated; Yellow #FDC400 = deadline and warnings; Violet #9C7DCC = the mentor's accent. Characters are drawn from flat shapes with big expressive faces that change per line, each with a different silhouette. Signature: every hero has a "power label" tag that visibly corrupts (a noodle scribble where the gold should be). No emoji, no plain circles standing in for figures. *(palette: you said; rest: guessed)*	
+checklist	L2	unlisted	-	References: the taxheaven3000-style serious game (short scenes, a point to prove, humour carries it), described by you; the link itself was not opened. *(inferred)*	
+checklist	L3	unlisted	-	View: 2D · Camera: static (renderer: dom).	
+checklist	F1	unlisted	-	Dialogue box with speaker names, faces that change with the line, a soft blip per speaker, a text-speed setting and a log	
+checklist	F2	unlisted	-	Failing-rows investigation board where the player runs 4+ checks and flags suspect records	
+checklist	F3	unlisted	-	A trace from the failing hero back through the pipeline to the source, shown as a cascade on screen	
+checklist	F4	unlisted	-	Source-vs-patch choices, with consequences visible in the dashboards	
+checklist	F5	unlisted	-	A conviction scene with the sceptic Director, won by showing the dashboard	
+checklist	F6	unlisted	-	3+ named endings, an end screen, play again from the first choice	
+checklist	F7	unlisted	-	Save at every choice and from pause	
+checklist	F8	unlisted	-	Launch deadline counter (thin stand-in)	
+checklist	S1	unlisted	-	failing-rows investigation board · in the slice	
+checklist	S2	unlisted	-	control checks (the rituals): 4 in the slice · in the slice *(guessed)*	
+checklist	S3	unlisted	-	launch deadline countdown · thin stand-in *(guessed)*	
+checklist	S4	unlisted	-	cascade view from source to reports · in the slice *(guessed)*	
+checklist	M1	unlisted	-	The Warden's badge prints, misspelled.	
+checklist	M2	unlisted	-	A cheerful intercom welcomes them to the Hero Factory.	
+checklist	M3	unlisted	-	The mentor hands over a coffee and the first alert goes off: a newly released hero, "Golden Touch", has turned the cafeteria into spaghetti.	
+checklist	M4	unlisted	-	The player clicks the red alert, the board opens on 6 rows of hero records, and the first check (look for blanks) lights one row orange.	
+checklist	M5	unlisted	-	The hook pays off when that blank is traced to the intake form: one missing field made a whole superpower.	
+checklist	C1	unlisted	-	Real trouble arrives at minute 3-4: three more heroes fail at once (hearing only the wrong sounds, invincible only at one exact UV level, a flight that works only downwards) and the launch clock starts ticking.	
+checklist	C2	unlisted	-	Patching a report downstream feels fast and works for one scene, then the same error comes back bigger, with the Director louder.	
+checklist	C3	unlisted	-	A wrong call never ends the game: it sends you to a worse ending.	
+checklist	C4	unlisted	-	What grows later: more checks, more feeds, more owners.	
+browser	HeadlessChrome/158.0.0.0
+scene	play	0	title
+scene	play	1	play
+digits	log	18px "Trebuchet MS", "Segoe UI", Verdana, sans-serif	proportional	4.307
+digits	log	bold 20px "Trebuchet MS", "Segoe UI", Verdana, sans-serif	proportional	4.902
+digits	log	bold 18px "Trebuchet MS", "Segoe UI", Verdana, sans-serif	proportional	4.412
+measure	step-time	play	0.021	1.200	222
+lane	play	stop	3.7	101
+uncaught	play	0
+text	play	canvas	105,514,281,533	30.0	6.43	inside	H.E.R.O. (CEILING)
+text	play	canvas	90,566,905,592	37.5	10.27	inside	Your badge is printing. It will be ready in four to six busi
+text	play	canvas	50,13,181,26	24.0	12.60	inside	THE SILENT FIRE
+text	play	canvas	323,31,367,47	30.0	8.34	inside	15%
+text	play	canvas	489,11,792,27	30.0	10.61	inside	MONDAY - LAUNCH IN 4 DAYS
+text	play	canvas	590,33,690,48	27.0	12.60	inside	SLACK 16h
+text	play	canvas	962,23,1260,39	24.0	12.60	inside	L log   T text: Normal   P pause   M mute
+screen	play	drawn
+shot	play	prototypes/aether-matrix/evidence/play.png
+responds	changed	4
