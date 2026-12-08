@@ -4,7 +4,7 @@
 kind: check-run/1
 engine: web
 browser: "HeadlessChrome/158.0.0.0"
-time: "2026-12-08 13:03:05"
+time: "2026-12-08 14:09:36"
 checks:
   - id: boots
     result: pass
@@ -34,7 +34,7 @@ brief_checklist:
   - id: L1
     result: pass
     evidence: "evidence/figures.png"
-    item: "Look: 2D flat vector, static scenes, a bright lab-corporate-comic feel. Backgrounds in Night Blue #24226A and Royal Blue #323C8E with glowing tubes and tiles; panels in Light Blue #D4DEF2 and White; Orange #F55B41 = alerts, failing rows and corruption; Turquoise #47BFD9 = the checks/tools; Green #91C461 = validated; Yellow #FDC400 = deadline and warnings; Violet #9C7DCC = the mentor's accent. Characters are drawn from flat shapes with big expressive faces that change per line, each with a different silhouette. Signature: every hero has a \"power label\" tag that visibly corrupts (a noodle scribble where the gold should be). No emoji, no plain circles standing in for figures. *(palette: you said; rest: guessed)*"
+    item: "Look: 2D flat vector, static scenes, a bright lab-corporate-comic feel. Light Blue #D4DEF2 and White are the ground (walls, HUD, board, trace and report screens); Night Blue #24226A and Royal Blue #323C8E are accents only (outlines, headers, a few anchor panels, the pipeline's idle steps); Orange #F55B41 = alerts, failing rows and corruption; Turquoise #47BFD9 = the checks/tools; Green #91C461 = validated; Yellow #FDC400 = deadline and warnings; Violet #9C7DCC = the mentor's accent. Characters are drawn from flat shapes with big expressive faces that change per line, each with a different silhouette. Signature: every hero has a \"power label\" tag that visibly corrupts (a noodle scribble where the gold should be). No emoji, no plain circles standing in for figures. *(palette: you said; rest: guessed)*"
   - id: L2
     result: not_run
     mark: not assessed
@@ -42,27 +42,27 @@ brief_checklist:
     item: "References: the taxheaven3000-style serious game (short scenes, a point to prove, humour carries it), described by you; the link itself was not opened. *(inferred)*"
   - id: L3
     result: pass
-    evidence: "evidence/play.png"
+    evidence: "evidence/iteration-2-play.png"
     item: "View: 2D · Camera: static (renderer: dom)."
   - id: F1
     result: pass
-    evidence: "evidence/play.png"
+    evidence: "evidence/iteration-2-play.png"
     item: "Dialogue box with speaker names, faces that change with the line, a soft blip per speaker, a text-speed setting and a log"
   - id: F2
     result: pass
-    evidence: "evidence/board1.png"
-    item: "Failing-rows investigation board where the player runs 4+ checks and flags suspect records"
+    evidence: "evidence/iteration-2-board1.png"
+    item: "Check board on a real dataset: the player picks a rule (completeness, uniqueness, consistency, volume) and a column, reads a monitor-style report, and logs every issue the case contains"
   - id: F3
     result: pass
-    evidence: "evidence/trace1.png"
+    evidence: "evidence/iteration-2-trace1.png"
     item: "A trace from the failing hero back through the pipeline to the source, shown as a cascade on screen"
   - id: F4
     result: pass
-    evidence: "evidence/casc_guess.png"
-    item: "Source-vs-patch choices, with consequences visible in the dashboards"
+    evidence: "evidence/iteration-2-casc_guess.png"
+    item: "Fix choices (correct the report, workaround, fix the origin), with consequences visible in an issue log and a data quality meter"
   - id: F5
     result: pass
-    evidence: "evidence/dash.png"
+    evidence: "evidence/iteration-2-dash.png"
     item: "A conviction scene with the sceptic Director, won by showing the dashboard"
   - id: F6
     result: pass
@@ -70,58 +70,60 @@ brief_checklist:
     item: "3+ named endings, an end screen, play again from the first choice"
   - id: F7
     result: pass
-    evidence: "index.html:291"
+    evidence: "index.html:599"
     item: "Save at every choice and from pause"
   - id: F8
     result: pass
-    evidence: "evidence/trace1.png"
-    item: "Launch deadline counter (thin stand-in)"
+    evidence: "evidence/iteration-2-small.png"
+    item: "Launch deadline counter, spare time hours, and a count of monitors set up"
   - id: S1
     result: pass
-    evidence: "evidence/board1.png"
+    evidence: "evidence/iteration-2-board1.png"
     item: "failing-rows investigation board · in the slice"
   - id: S2
     result: pass
-    evidence: "evidence/board1.png"
-    item: "control checks (the rituals): 4 in the slice · in the slice *(guessed)*"
+    evidence: "evidence/iteration-2-board1.png"
+    item: "data quality rules (completeness, uniqueness, consistency, volume): 4 in the slice, 4 more shown locked · in the slice *(guessed)*"
   - id: S3
     result: pass
-    evidence: "evidence/trace1.png"
+    evidence: "evidence/iteration-2-small.png"
     item: "launch deadline countdown · thin stand-in *(guessed)*"
   - id: S4
     result: pass
-    evidence: "evidence/casc_source.png"
+    evidence: "evidence/iteration-2-casc_guess.png"
     item: "cascade view from source to reports · in the slice *(guessed)*"
+  - id: S5
+    result: pass
+    evidence: "evidence/iteration-2-dash.png"
+    item: "monitors: counted when a source fix adds one; they do not run as a system · thin stand-in"
   - id: M1
     result: pass
-    evidence: "index.html:329"
-    item: "The Warden's badge prints, misspelled."
+    evidence: "index.html:355"
+    item: "A monitoring bot (H.E.R.O.) welcomes the new Data Manager and the badge prints misspelled."
   - id: M2
     result: pass
-    evidence: "evidence/play.png"
-    item: "A cheerful intercom welcomes them to the Hero Factory."
+    evidence: "evidence/iteration-2-steps.png"
+    item: "The senior data manager, Moira, explains in plain words what the lab does, how a hero moves from entry form to registry to power engine to launch report, and what the four steps of the job are."
   - id: M3
     result: pass
-    evidence: "index.html:342"
-    item: "The mentor hands over a coffee and the first alert goes off: a newly released hero, \"Golden Touch\", has turned the cafeteria into spaghetti."
+    evidence: "index.html:391"
+    item: "Then the first alert goes off: Midas Jr. has turned the cafeteria into spaghetti."
   - id: M4
-    result: fail
-    why: broken
-    evidence: "index.html:362"
-    item: "The player clicks the red alert, the board opens on 6 rows of hero records, and the first check (look for blanks) lights one row orange."
+    result: pass
+    evidence: "evidence/iteration-2-board1.png"
+    item: "The board opens on the hero_specs dataset, the player runs a Completeness check on power_type, and 3 of 8 rows fail."
   - id: M5
     result: pass
-    evidence: "evidence/trace1.png"
-    item: "The hook pays off when that blank is traced to the intake form: one missing field made a whole superpower."
+    evidence: "evidence/iteration-2-trace1.png"
+    item: "The hook pays off when the blank is traced to the entry form, where the field is optional."
   - id: C1
-    result: fail
-    why: broken
-    evidence: "index.html:383"
-    item: "Real trouble arrives at minute 3-4: three more heroes fail at once (hearing only the wrong sounds, invincible only at one exact UV level, a flight that works only downwards) and the launch clock starts ticking."
+    result: pass
+    evidence: "evidence/iteration-2-board_c3.png"
+    item: "Four cases arrive on four days, one at a time (an empty required field, a duplicate ID, values that disagree with each other, a load of 4,000 rows instead of 40), each needing a different rule and a different column, and the launch clock keeps ticking."
   - id: C2
     result: pass
-    evidence: "evidence/dash.png"
-    item: "Patching a report downstream feels fast and works for one scene, then the same error comes back bigger, with the Director louder."
+    evidence: "evidence/iteration-2-dash.png"
+    item: "Correcting a report downstream feels fast and works for one scene, then the same error comes back, with the Director louder."
   - id: C3
     result: pass
     evidence: "evidence/result_fire.png"
@@ -136,4 +138,4 @@ measures:
     value: 1.200
     unit: ms
     by: browser
-    detail: "mean 0.021 ms, slowest 1.200 ms, 222 steps"
+    detail: "mean 0.009 ms, slowest 1.200 ms, 406 steps"

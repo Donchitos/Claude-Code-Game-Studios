@@ -30,7 +30,7 @@ const W = 1280, H = 720;        // logical size
 const PIXEL = false;
 const FONT = '"Trebuchet MS", "Segoe UI", Verdana, sans-serif';
 const TITLE = 'Aether Matrix: Guardians of the Core';
-const CONTROLS = ['Space / Enter / click: advance the story', '1 2 3 or click: choose', 'Arrows + Enter: use the board', 'L: log   T: text speed   P: pause   M: mute'];
+const CONTROLS = ['Space / Enter / click: advance the story', '1 2 3 or click: choose', 'Board: 1-4 rule, Left/Right column, R run', 'L: log   T: text speed   P: pause   M: mute'];
 const clock = window.GAME_CLOCK || { now: () => performance.now() / 1000 };
 const CHEAP = params.get('render') === 'cheap';
 let seed;
@@ -172,92 +172,111 @@ function musicTick(dt) {
   }
 }
 
-// ---- Speakers, ritual names, case data ------------------------------------------------------
+// ---- Speakers, rules, case data ------------------------------------------------------
 const SPK = {
-  W: { name: 'YOU, THE WARDEN', col: C.white }, M: { name: 'MOIRA VAULT', col: C.violet }, B: { name: 'DIRECTOR BELLWEATHER', col: C.yellow },
-  O: { name: 'OTIS QUILL', col: C.green }, H: { name: 'H.E.R.O. (CEILING)', col: C.turq },
+  W: { name: 'YOU, DATA MANAGER', col: C.white }, M: { name: 'MOIRA VAULT', col: C.violet }, B: { name: 'DIRECTOR BELLWEATHER', col: C.yellow },
+  O: { name: 'OTIS QUILL', col: C.green }, H: { name: 'H.E.R.O. (MONITORING BOT)', col: C.turq },
 };
+// The data quality rules the player can run. Four are open from the start, four unlock later.
 const RIT = [
-  { k: 'volume', name: 'Count the Sheep', term: 'Volume', ask: 'Did the right amount of data arrive?' },
-  { k: 'uniq', name: 'One of a Kind', term: 'Uniqueness', ask: 'Is every key used only once?' },
-  { k: 'compl', name: 'Holes in the Cheese', term: 'Completeness (nulls)', ask: 'Is every required value actually there?' },
-  { k: 'cons', name: 'Does This Add Up?', term: 'Consistency', ask: 'Do the values agree with the rules and each other?' },
-  { k: 'l5', name: 'Fresh or Fossil', term: 'Freshness', locked: true },
-  { k: 'l6', name: 'Format Police', term: 'Validity of format', locked: true },
-  { k: 'l7', name: 'Family Ties', term: 'Referential integrity', locked: true },
-  { k: 'l8', name: 'Truth Serum', term: 'Accuracy', locked: true },
+  { k: 'compl', name: 'Completeness', ask: 'Are the required fields filled in?' },
+  { k: 'uniq', name: 'Uniqueness', ask: 'Is each key used only once?' },
+  { k: 'cons', name: 'Consistency', ask: 'Do the values make sense together?' },
+  { k: 'volume', name: 'Volume', ask: 'Did the expected number of rows arrive?' },
+  { k: 'l5', name: 'Freshness', locked: true }, { k: 'l6', name: 'Format', locked: true },
+  { k: 'l7', name: 'Referential integrity', locked: true }, { k: 'l8', name: 'Accuracy', locked: true },
 ];
-const NOFIND = {
-  volume: 'Count looks normal: the number of rows matches what we expect.',
-  uniq: 'Every ID is used once. Everyone is one of a kind (some more than others).',
-  compl: 'No empty required boxes found. The cheese is whole.',
-  cons: 'Everything agrees with the rules. Suspiciously well-behaved.',
+// Condition shown on a check that passes (nothing wrong found).
+const CLEAN = {
+  compl: col => col + ' is never empty',
+  uniq: col => col + ' has no duplicate value',
+  cons: col => col + ' agrees with the other fields in the same row',
+  volume: () => 'row count is in the usual range',
 };
 const CASES = {
   c1: {
-    title: 'THE SPAGHETTI INCIDENT', cols: [['ID', 100], ['Hero', 200], ['Power type', 190], ['Level', 90], ['Activated', 150]],
-    rows: [['H-0031', 'Midas Jr.', '', '9', 'Nov 03'], ['H-0032', 'Blaze Betty', 'fire', '7', 'Nov 03'], ['H-0033', 'Gus the Gust', 'wind', '6', 'Nov 04'], ['H-0034', 'Dr. Doormat', '', '5', 'Nov 04'],
-      ['H-0035', 'Prof. Pulse', 'electric', '8', 'Nov 05'], ['H-0036', 'Lady Lumen', 'light', '7', 'Nov 05'], ['H-0037', 'Brick Norris', '', '6', 'Nov 06'], ['H-0038', 'Tidy Tina', 'magnet', '4', 'Nov 06']],
-    res: { compl: { fail: [0, 3, 6], msg: '3 of 8 rows have an EMPTY "Power type": Midas Jr., Dr. Doormat, Brick Norris.' } },
-    right: ['compl'],
-    notes: { 0: 'Power type: (nothing). The Printer fills empty boxes with its favourite word: "noodle". Nobody knows why.', 3: 'Opens doors. Nobody wrote down HOW. Soon his powers will be whatever the Printer feels like.', 6: 'Hits things. The type is blank. The things are now slightly linguine.' },
-    hint: 'Look for the check that finds EMPTY boxes.',
+    title: 'THE SPAGHETTI INCIDENT', dataset: 'hero_specs',
+    cols: [['hero_id', 100], ['hero_name', 200], ['power_type', 180], ['power_level', 130], ['activated', 160]],
+    rows: [['H-0031', 'Midas Jr.', '', '9', '2031-04-07'], ['H-0032', 'Blaze Betty', 'fire', '7', '2031-04-07'], ['H-0033', 'Gus the Gust', 'wind', '6', '2031-04-08'], ['H-0034', 'Dr. Doormat', '', '5', '2031-04-08'],
+      ['H-0035', 'Prof. Pulse', 'electric', '8', '2031-04-09'], ['H-0036', 'Lady Lumen', 'light', '7', '2031-04-09'], ['H-0037', 'Brick Norris', '', '6', '2031-04-10'], ['H-0038', 'Tidy Tina', 'magnet', '4', '2031-04-10']],
+    checks: [{ id: 'i1', rule: 'compl', cols: [2], req: true, cond: 'power_type is not empty', fail: [0, 3, 6],
+      extra: '3 heroes have no power_type: Midas Jr., Dr. Doormat and Brick Norris.',
+      notes: { 0: 'Midas Jr. | power_type is NULL. The power engine will fill the gap with its default value: "noodle".', 3: 'Dr. Doormat | power_type is NULL. He opens doors. Nobody wrote down how.', 6: 'Brick Norris | power_type is NULL. He hits things. The things are now slightly linguine.' } }],
+    hint: 'Some cells are empty. Which rule checks that required fields are filled in?',
     root: 0,
+    why: 'Root cause: power_type is optional on the entry form, so blanks get in.',
     nodes: [
-      ['bad', 'The "Power type" field is OPTIONAL. Brenda from Accounting submitted Midas Jr. at 4:55 on a Friday and skipped it. (Book club.)'],
-      ['bad', 'Midas Jr. | power_type: (empty). The Vault stored exactly what it was given: nothing. Vaults are extremely loyal.'],
-      ['bad', 'Midas Jr. | power_type: (empty) -> default applied: "noodle". The Printer filled the hole with its favourite word.'],
-      ['bad', 'Midas Jr. | power: NOODLE | status: ACTIVE. The report is perfectly correct about the wrong thing.'],
+      ['bad', 'The form lets scientists leave power_type empty, because it is an optional field. Midas Jr. was submitted on a Friday at 4:55 pm with that field blank.'],
+      ['bad', 'The registry received power_type = NULL and stored it as it came. It has no rule to refuse an empty value.'],
+      ['bad', 'The power engine found an empty power_type and used its default value: "noodle".'],
+      ['bad', 'Report: Midas Jr. | power: noodle | status: READY. The report matches the data. The data is wrong.'],
     ],
+    log: { issue: 'power_type empty on 3 heroes', cause: 'Optional field on the form' },
   },
   c2: {
-    title: 'THE TOAST LISTENER', cols: [['ID', 110], ['Name', 250], ['Kind', 140], ['Power', 220]],
+    title: 'THE TOAST LISTENER', dataset: 'hero_registry',
+    cols: [['hero_id', 110], ['name', 250], ['record_type', 150], ['power', 220]],
     rows: [['H-0040', 'Blaze Betty', 'hero', 'fire'], ['H-0041', 'Gus the Gust', 'hero', 'wind'], ['H-0042', 'Captain Earwig', 'hero', 'super-hearing'], ['H-0042', 'Toaster T-2000', 'appliance', 'popping'],
       ['H-0043', 'Prof. Pulse', 'hero', 'electric'], ['H-0044', 'Lady Lumen', 'hero', 'light'], ['H-0045', 'Tidy Tina', 'hero', 'magnet'], ['H-0045', 'Vending Machine VM-9', 'appliance', 'snacks']],
-    res: { uniq: { fail: [2, 3, 6, 7], msg: '2 IDs are used TWICE: H-0042 (Earwig + a toaster) and H-0045 (Tina + a vending machine).' } },
-    right: ['uniq'],
-    notes: { 2: 'When the Vault joined the two H-0042 rows, Earwig inherited the toaster\'s hearing profile: "listens for popping".', 3: 'Toaster T-2000, from Facilities. Has an ID, a warranty, and somehow a cape.', 6: 'Shares H-0045 with a vending machine. She has been attracting snacks.', 7: 'Dispenses snacks. Has never dispensed justice.' },
-    hint: 'Two rows share one ID. Which check asks "is every key used only once?"',
+    checks: [{ id: 'i1', rule: 'uniq', cols: [0], req: true, cond: 'hero_id has no duplicate value', fail: [2, 3, 6, 7],
+      extra: '2 IDs are used twice: H-0042 (Earwig and a toaster) and H-0045 (Tina and a vending machine).',
+      notes: { 2: 'Captain Earwig | H-0042. He shares the ID with a toaster, so he inherited its hearing profile.', 3: 'Toaster T-2000 | H-0042. From Facilities. It has an ID, a warranty and somehow a cape.', 6: 'Tidy Tina | H-0045. She shares the ID with a vending machine. She keeps attracting snacks.', 7: 'Vending Machine VM-9 | H-0045. It dispenses snacks. It has never dispensed justice.' } }],
+    hint: 'Two rows share one hero_id. Which rule checks that a key is used only once?',
     root: 1,
+    why: 'Root cause: heroes and facility assets share one ID counter in the registry, and nothing blocks a duplicate ID.',
     nodes: [
-      ['ok', 'Hero form: Captain Earwig, ID H-0042. Unique among heroes. The form did its job.'],
-      ['bad', 'Facilities Assets (toasters, vending machines) were loaded into the SAME ID counter as heroes. Two records, one key: H-0042.'],
-      ['bad', 'The Printer merged both rows on H-0042. Earwig received the toaster\'s hearing profile: "listens for popping".'],
-      ['bad', 'Report: Captain Earwig | hearing: toast. Highly accurate to the data. Completely wrong.'],
+      ['ok', 'Entry form (heroes): Captain Earwig gets hero_id H-0042. The ID is unique among heroes. The form works.'],
+      ['bad', 'Facilities assets (toasters, vending machines) are loaded into the same ID counter as the heroes. Two records end up with hero_id H-0042.'],
+      ['bad', 'The power engine joins records on hero_id. For H-0042 it merged the hero and the toaster, so Earwig got the toaster\'s hearing: "listens for popping".'],
+      ['bad', 'Report: Captain Earwig | hearing: toast. The report matches the data. The data is wrong.'],
     ],
+    log: { issue: 'hero_id used twice', cause: 'Shared ID counter' },
   },
   c3: {
-    title: 'ADDS UP TO NOTHING', cols: [['ID', 90], ['Hero', 190], ['UV from', 90], ['UV to', 90], ['Born', 150], ['Activated', 150]],
+    title: 'ADDS UP TO NOTHING', dataset: 'hero_specs',
+    cols: [['hero_id', 90], ['hero_name', 180], ['uv_min', 90], ['uv_max', 90], ['born', 140], ['activated', 140]],
     rows: [['H-0050', 'Blaze Betty', '0', '11', '1998-03-02', '2031-04-10'], ['H-0051', 'Sunny Sam', '4.2', '4.2', '1994-02-14', '2031-04-11'], ['H-0052', 'Gus the Gust', '0', '11', '2001-01-30', '2031-04-11'], ['H-0053', 'Downdraft Dana', '0', '11', '2031-04-12', '2031-04-10'],
       ['H-0054', 'Prof. Pulse', '2', '11', '1989-06-19', '2031-04-12'], ['H-0055', 'Lady Lumen', '0', '11', '1996-05-05', '2031-04-12'], ['H-0056', 'Tidy Tina', '1', '10', '1999-12-01', '2031-04-13'], ['H-0057', 'Brick Norris', '0', '11', '1992-08-23', '2031-04-13']],
-    res: { cons: { fail: [1, 3], msg: '2 rows break the rules: Sam (UV range from 4.2 to 4.2 has no width) and Dana (activated BEFORE she was born).' } },
-    right: ['cons'],
-    notes: { 1: 'UV 4.2 to 4.2: a range with no room in it. He is invincible only when the sun is exactly, precisely polite.', 3: 'Her powers arrived two days before she did. Her flight plan, in the absence of a past, is "down".' },
-    hint: 'Nothing is empty or duplicated, but side by side the values make no sense.',
+    checks: [
+      { id: 'i1', rule: 'cons', cols: [2, 3], req: true, cond: 'uv_min is lower than uv_max', fail: [1],
+        extra: 'Sunny Sam: uv_min 4.2 and uv_max 4.2. The range has no width.',
+        notes: { 1: 'Sunny Sam | uv_min 4.2, uv_max 4.2. A range with no width. He is invincible only when the sun is exactly 4.2.' } },
+      { id: 'i2', rule: 'cons', cols: [4, 5], req: true, cond: 'born is before activated', fail: [3],
+        extra: 'Downdraft Dana: born 2031-04-12, activated 2031-04-10.',
+        notes: { 3: 'Downdraft Dana | born 2031-04-12, activated 2031-04-10. Her powers started two days before she did. With no past to go on, her flight plan is "down".' } }],
+    hint: 'Each value looks fine alone. Try Consistency on the UV columns, then on the date columns.',
     root: 0,
+    why: 'Root cause: the entry form has no limits on UV values and no check on dates.',
     nodes: [
-      ['bad', 'Form field "UV level": ONE box, for a range. Dates are free text ("04/12", "12.4", "tomorrow-ish"). The form accepts everything, including hope.'],
-      ['bad', 'Sam stored as UV 4.2 to 4.2. Dana: born 2031-04-12, activated 2031-04-10. Faithfully stored. Faithfully wrong.'],
-      ['bad', 'The Printer reads Sam\'s range literally (invincible at exactly 4.2). Dana\'s flight engine starts before she does, and defaults to "down".'],
-      ['bad', 'Report: Sunny Sam | shield: 4.2 only. Downdraft Dana | flight: down only. Both marked READY FOR LAUNCH.'],
+      ['bad', 'The form has one box for the UV range and free text for the dates. It accepts "4.2 to 4.2" and a birth date after the activation date.'],
+      ['bad', 'The registry stores both records as typed. Sam: uv_min 4.2, uv_max 4.2. Dana: born 2031-04-12, activated 2031-04-10.'],
+      ['bad', 'The engine reads Sam\'s range literally: invincible at exactly 4.2. Dana\'s flight starts before she exists, so it defaults to "down".'],
+      ['bad', 'Report: Sunny Sam | shield: UV 4.2 only. Downdraft Dana | flight: down only. Both marked READY FOR LAUNCH.'],
     ],
+    log: { issue: 'UV range and dates invalid', cause: 'No limits on the form' },
   },
   c4: {
-    title: 'FORTY HEROES, ONE SANDWICH', cols: [['ID', 110], ['Name', 270], ['Source', 190], ['Loaded', 120]],
-    rows: [['H-0001', 'Blaze Betty', 'hero form', '02:00'], ['H-0002', 'Gus the Gust', 'hero form', '02:00'], ['H-0003', 'Prof. Pulse', 'hero form', '02:00'], ['H-0004', 'Lady Lumen', 'hero form', '02:00'],
-      ['H-0005', 'Tue Lunch Special', 'cafeteria', '02:00'], ['H-0006', 'Tue Lunch Special', 'cafeteria', '02:00'], ['H-0007', 'Tue Lunch Special', 'cafeteria', '02:01'], ['...', '3,993 more rows', '...', '...']],
-    res: { volume: { fail: [4, 5, 6, 7], msg: '4,000 rows arrived. The last 30 nights: 38 to 41. Tonight is 100 times the usual.' },
-      uniq: { fail: [4, 5, 6, 7], msg: '3,960 rows are exact copies of "Tue Lunch Special". (Good check, but it found a symptom: ask why so many rows came in.)' } },
-    right: ['volume', 'uniq'],
-    notes: { 4: 'A sandwich with an ID and a launch slot. Medium confidence about being a hero.', 5: 'Another one. Identical. Same lettuce.', 6: 'Loaded at 02:01. A second run started a minute after the first.', 7: 'The sheep multiplied. Nobody counted them.' },
-    hint: 'Before anything else: did the right amount arrive? Count the Sheep.',
+    title: 'FORTY HEROES, ONE SANDWICH', dataset: 'hero_registry',
+    cols: [['hero_id', 110], ['name', 270], ['source', 190], ['loaded_at', 130]],
+    rows: [['H-0001', 'Blaze Betty', 'entry_form', '02:00'], ['H-0002', 'Gus the Gust', 'entry_form', '02:00'], ['H-0003', 'Prof. Pulse', 'entry_form', '02:00'], ['H-0004', 'Lady Lumen', 'entry_form', '02:00'],
+      ['H-0005', 'Tue Lunch Special', 'cafeteria_feed', '02:00'], ['H-0006', 'Tue Lunch Special', 'cafeteria_feed', '02:00'], ['H-0007', 'Tue Lunch Special', 'cafeteria_feed', '02:01'], ['...', '3,993 more rows', '...', '...']],
+    checks: [
+      { id: 'i1', rule: 'volume', req: true, cond: 'row count is between 38 and 41', fail: [4, 5, 6, 7], line: '4,000 rows loaded. Usual range: 38 to 41.',
+        extra: 'Tonight\'s load is 100 times the usual size.',
+        notes: { 4: 'Tue Lunch Special. A sandwich with an ID and a launch slot.', 5: 'Another one. Same lettuce.', 6: 'Loaded at 02:01. A second run started one minute after the first.', 7: '3,993 more rows like these.' } },
+      { id: 'i2', rule: 'uniq', cols: [1], req: false, cond: 'name has no duplicate value', fail: [4, 5, 6, 7], line: '3,960 of 4,000 rows repeat "Tue Lunch Special".',
+        extra: 'Good check, but it only shows a symptom. Ask why so many rows arrived.',
+        notes: { 4: 'Tue Lunch Special. A sandwich with an ID and a launch slot.', 5: 'Another one. Same lettuce.', 6: 'Loaded at 02:01. A second run started one minute after the first.', 7: '3,993 more rows like these.' } }],
+    hint: 'The import says it succeeded. Check how many rows arrived: that is Volume.',
     root: 1,
+    why: 'Root cause: the nightly import runs twice and loads a feed it should not, and nothing checks the row count.',
     nodes: [
-      ['ok', 'Hero form: 4 new heroes. Cafeteria feed: 1 menu file (Tuesday). Nothing wrong with either.'],
-      ['bad', 'The nightly import is scheduled TWICE (someone clicked "Run now" and "Schedule"), and both runs also grabbed the cafeteria menu. The Vault said yes to everything. It cannot count.'],
-      ['bad', 'The Printer received 4,000 rows and prepared 4,000 heroes. It has never been asked to count.'],
-      ['bad', 'Report: 4,000 heroes READY FOR LAUNCH. Including 3,960 lunch specials. Phil the reviewer is on his way.'],
+      ['ok', 'Entry form: 4 new heroes this week. Cafeteria feed: 1 menu file for Tuesday. Both are normal.'],
+      ['bad', 'The nightly import is scheduled twice, and both runs also picked up the cafeteria feed. The registry accepted everything.'],
+      ['bad', 'The engine received 4,000 records and built 4,000 heroes. Nothing tells it that the usual volume is about 40.'],
+      ['bad', 'Report: 4,000 heroes READY FOR LAUNCH, including 3,960 lunch specials. Phil the reviewer is on his way.'],
     ],
+    log: { issue: '4,000 rows, 40 expected', cause: 'Import ran twice' },
   },
 };
 const HERO = {
@@ -266,13 +285,14 @@ const HERO = {
   sam: { name: 'SUNNY SAM', brochure: 'INVINCIBLE IN SUNLIGHT', actual: 'INVINCIBLE AT UV 4.2 EXACTLY', good: 'sun-proof', bad: 'UV 4.2 only' },
   dana: { name: 'DOWNDRAFT DANA', brochure: 'FLIGHT, ANY DIRECTION', actual: 'FLIGHT, DOWN ONLY', good: 'flies anywhere', bad: 'flies down' },
 };
+// What comes back the next morning when the origin was not fixed.
 const RECUR = {
-  c1: { patch: [['H', 'happy', 'ATTENTION. MIDAS SR., cousin of Midas Jr., has touched the lobby. The lobby is now linguine.'], ['M', 'sad', 'Same blank box. Same form. Same pasta. We patched the report, and the form kept making new blanks.']],
-    guess: [['H', 'happy', 'Great news! The Printer is 100% confident every hero is GOLD. Dr. Doormat has turned the front door into solid gold. It weighs eleven tonnes.'], ['M', 'think', 'Our check says zero empty boxes. Of course: the Printer filled them in. The problem did not leave. It put on a hat.']] },
-  c2: { patch: [['H', 'happy', 'ATTENTION. A toaster has joined the Hero Registry again. It is calling itself TOASTERMAN.'], ['M', 'sad', 'The filter hid it from one report. Every other report that asks the Vault about H-0042 gets both again.']],
-    guess: [['H', 'happy', 'Update: the Printer keeps whichever H-0042 arrives first. This morning that was the vending machine. Earwig has been replaced by snacks.'], ['M', 'think', 'A guess is a coin toss with a confident voice. Today the coin was a vending machine.']] },
-  c3: { patch: [['H', 'happy', 'ATTENTION. Hero SOLID SAL is invincible from UV 6.0 to UV 6.0. Hero PRIYA PREMIERE was activated before the universe.'], ['M', 'sad', 'Two more broken records from the same one-box form. We fixed two rows. The form made six new ones.']],
-    guess: [['H', 'happy', 'Date swap complete: 14 dates swapped. 12 of them were correct before.'], ['M', 'think', 'A guess is confident in both directions. That is what makes it dangerous.']] },
+  c1: { patch: [['H', 'happy', `ALERT. Midas Sr., cousin of Midas Jr., touched the lobby. The lobby is spaghetti.`], ['M', 'sad', `Same empty field, same form, same spaghetti. We corrected the report, and the form kept sending blanks.`]],
+    guess: [['H', 'happy', `Good news. The engine is sure every hero has the power gold. Dr. Doormat turned the front door into solid gold. It weighs eleven tonnes.`], ['M', 'think', `Completeness now shows zero empty fields, because the engine fills them in before the check runs. The problem is still there. It's just hidden.`]] },
+  c2: { patch: [['H', 'happy', `ALERT. A toaster joined the hero registry again. It calls itself Toasterman.`], ['M', 'sad', `The filter hid it in one report. Every other report that uses hero_id H-0042 still gets both records.`]],
+    guess: [['H', 'happy', `Update: the engine keeps the first record for each ID. This morning that was the vending machine. Earwig has been replaced by snacks.`], ['M', 'think', `A rule like that is a coin toss. Today the coin picked a vending machine.`]] },
+  c3: { patch: [['H', 'happy', `ALERT. Solid Sal is invincible from UV 6.0 to UV 6.0. Priya Premiere was activated before the universe existed.`], ['M', 'sad', `We fixed two rows. The form made six new ones.`]],
+    guess: [['H', 'happy', `Date swap done. 14 dates swapped. 12 of them were correct before.`], ['M', 'think', `The rule swaps dates it shouldn't. It's just as confident when it's wrong, and that's the danger.`]] },
 };
 
 // ---- Scenes + state ---------------------------------------------------------------------
@@ -281,7 +301,7 @@ const SAVE_KEY = 'aether_matrix_save_v1', END_KEY = 'aether_matrix_endings_v1';
 function loadEndings() { try { return JSON.parse(localStorage.getItem(END_KEY) || '[]'); } catch (e) { return []; } }
 function hasSave() { try { return !!localStorage.getItem(SAVE_KEY); } catch (e) { return false; } }
 function freshState() {
-  return { t: 0, score: 0, gained: '', pc: 0, mode: 'wait', bg: 'lobby', music: 'calm', stage: { W: 1, C: null, H: 1 }, moods: {}, card: null,
+  return { t: 0, score: 0, gained: '', pc: 0, mode: 'wait', bg: 'lobby', music: 'calm', stage: { W: 1, C: null, H: 1 }, moods: {}, card: null, cardHi: null, monitors: 0,
     line: null, ch: null, board: null, trace: null, casc: null, dash: null, tcard: null, inject: [], log: [], logOpen: false, speed: 1,
     dayName: 'MONDAY', daysLeft: 4, slack: tune.slack_start, fire: tune.fire_start, cases: {}, fixes: 0, recur: 0, hidden: 0, misses: 0,
     otisHelps: false, correct: 0, convinced: false, ending: '', goalReached: false, flash: null, toast: null };
@@ -291,7 +311,7 @@ function reset() {
   const sp = state ? state.speed : 1;
   state = freshState(); state.speed = sp;
 }
-const PERSIST = ['pc', 'bg', 'music', 'stage', 'moods', 'card', 'log', 'speed', 'dayName', 'daysLeft', 'slack', 'fire', 'cases', 'fixes', 'recur', 'hidden', 'misses', 'otisHelps', 'correct', 'convinced'];
+const PERSIST = ['pc', 'bg', 'music', 'stage', 'moods', 'card', 'cardHi', 'monitors', 'log', 'speed', 'dayName', 'daysLeft', 'slack', 'fire', 'cases', 'fixes', 'recur', 'hidden', 'misses', 'otisHelps', 'correct', 'convinced'];
 function saveGame(pcOverride) {
   try {
     const o = {}; PERSIST.forEach(k => o[k] = state[k]); if (pcOverride != null) o.pc = pcOverride;
@@ -308,215 +328,236 @@ function cycleSpeed() { state.speed = (state.speed + 1) % 4; toast('Text speed: 
 // ---- Script ---------------------------------------------------------------------------------
 const L = id => ({ t: 'label', id }), go = id => ({ t: 'goto', id });
 const say = (who, m, s) => ({ t: 'say', who, m, s }), nar = s => ({ t: 'nar', s });
-const st = o => ({ t: 'st', o }), bg = v => ({ t: 'bg', v }), music = v => ({ t: 'music', v }), card = v => ({ t: 'card', v });
+const st = o => ({ t: 'st', o }), bg = v => ({ t: 'bg', v }), music = v => ({ t: 'music', v }), card = (v, hi) => ({ t: 'card', v, hi });
 const fx = f => ({ t: 'fx', f }), snd = v => ({ t: 'sfx', v });
 const ch = (q, opts) => ({ t: 'choice', q, opts });
 const day = (name, left, sub) => ({ t: 'day', name, left, sub });
 const board = c => ({ t: 'board', c }), trace = c => ({ t: 'trace', c }), casc = c => ({ t: 'casc', c }), recur = c => ({ t: 'recur', c });
 function applyKind(c, kind) {
   const s = state; s.cases[c] = kind;
-  if (kind === 'source') { s.slack -= tune.source_cost; s.fire -= tune.fire_source_drop; s.fixes++; }
+  if (kind === 'source') { s.slack -= tune.source_cost; s.fire -= tune.fire_source_drop; s.fixes++; s.monitors = Math.min(4, s.monitors + 1); }
   else if (kind === 'patch') { s.slack -= tune.patch_cost; s.fire -= tune.fire_patch_dip; }
   else { s.slack -= tune.patch_cost; s.fire -= tune.fire_guess_dip; }
   s.fire = Math.max(0, Math.min(100, s.fire));
 }
 const pick = (c, kind) => s => applyKind(c, kind);
-const caseChoice = (c, q, a, b, d) => ch(q, [
-  { s: a, fx: pick(c, 'patch'), go: c + '_patch' },
-  { s: b, fx: pick(c, 'guess'), go: c + '_guess' },
-  { s: d, fx: pick(c, 'source'), go: c + '_source' }]);
+// a = correct the report, b = workaround rule in the engine, d = fix at the source. `order` sets the order shown (p, g, s).
+const caseChoice = (c, q, a, b, d, order) => {
+  const by = { p: { s: a, fx: pick(c, 'patch'), go: c + '_patch' }, g: { s: b, fx: pick(c, 'guess'), go: c + '_guess' }, s: { s: d, fx: pick(c, 'source'), go: c + '_source' } };
+  return ch(q, order.split('').map(k => by[k]));
+};
 const SCRIPT = [
   st({ W: 1, C: null, H: 1 }), bg('lobby'), music('calm'),
-  nar(`AETHERIA HEROWORKS. Where heroes are made from data, and data is made from forms, and forms are made from whatever Brenda from Accounting had on her desk.`),
-  say('H', 'happy', `Welcome to Aetheria Heroworks, new Data Warden! I am H.E.R.O., the Helpful Entity for Routine Operations.`),
-  say('H', 'happy', `Your badge is printing. It will be ready in four to six business years.`),
-  nar(`The badge pops out immediately. It reads: DATA WARDON. First name: TBD.`),
+  nar(`Aetheria Hero Lab. Scientists design superheroes here. They type each hero's specs into a form, and a machine builds the powers from those specs.`),
+  nar(`If a spec is wrong, the power comes out wrong. A hero who should turn things into gold turns them into spaghetti.`),
+  say('H', 'happy', `Hi! I'm H.E.R.O., the Hero Error Reporting Officer. I'm a monitoring bot. I watch the lab's data and I shout when something looks off.`),
+  say('H', 'happy', `You must be the new Data Manager. Your badge is printing.`),
+  nar(`The badge comes out. It says DATA MANGER.`),
+  say('H', 'neutral', `I'll ask the printer to fix it. It will say yes and do nothing. We get a lot of that here.`),
   L('first_choice'),
-  ch(`How do you greet the ceiling?`, [
-    { s: `"Hello! Glad to be here."`, go: 'g1' }, { s: `"Is the building talking?"`, go: 'g2' }, { s: `"I was promised snacks."`, go: 'g3' }]),
-  L('g1'), say('W', 'happy', `Hello! Glad to be here.`), say('H', 'happy', `Glad is a feeling! I am told I have those. I am not told where.`), go('meetM'),
-  L('g2'), say('W', 'shock', `Is the building talking?`), say('H', 'neutral', `Only the helpful parts. The rest is plumbing.`), go('meetM'),
-  L('g3'), say('W', 'sad', `I was promised snacks.`), say('H', 'happy', `Snacks are in the cafeteria! Unfortunately, so is a lot of pasta. More on that later.`), go('meetM'),
-  L('meetM'),
   st({ C: 'M' }),
-  say('M', 'happy', `You're the new Warden? Wonderful. The last four lasted nine days, a long weekend and one very dramatic Tuesday.`),
-  say('M', 'neutral', `I'm Moira Vault. Data Champion. Thirty-one years. This is Gerald.`),
-  nar(`She holds up a stapler. Gerald stares back with the confidence of a stapler.`),
-  say('M', 'smug', `Don't touch Gerald. He's sensitive.`),
-  nar(`She hands you a coffee. It has an HR file. The HR file is thicker than yours.`),
-  ch(`What does a Data Warden actually do?`, [
-    { s: `"Fill in spreadsheets?"`, go: 'd1' }, { s: `"Guard the data?"`, go: 'd2' }, { s: `"...Is Gerald okay?"`, go: 'd3' }]),
-  L('d1'), say('W', 'think', `Fill in spreadsheets?`), say('M', 'sad', `That's what the last four said. Ahem. No.`), go('explain'),
-  L('d2'), say('W', 'happy', `Guard the data?`), say('M', 'happy', `Closer! Gold star. Gerald, give them a gold star.`), nar(`Gerald does not.`), go('explain'),
-  L('d3'), say('W', 'think', `...Is Gerald okay?`), say('M', 'smug', `He's thriving. Next question.`), go('explain'),
+  say('M', 'happy', `Welcome. I'm Moira Vault, senior data manager. Thirty-one years here. This is Gerald.`),
+  nar(`She holds up a stapler. Gerald looks like a stapler.`),
+  ch(`Moira is waiting for your first question.`, [
+    { s: `"What exactly is my job?"`, go: 'q1' }, { s: `"What happens when the data is wrong?"`, go: 'q2' }, { s: `"Is Gerald okay?"`, go: 'q3' }]),
+  L('q1'), say('W', 'think', `What exactly is my job?`),
+  say('M', 'neutral', `Making sure the data is right before anyone builds a hero from it. I'll show you how that works.`), go('explain'),
+  L('q2'), say('W', 'shock', `What happens when the data is wrong?`),
+  say('M', 'neutral', `You get this.`), card('hero:midas'),
+  say('M', 'sad', `Midas Jr. should turn things into gold. His spec sheet had an empty field, so he turns things into spaghetti. We'll come back to him.`), card(null), go('explain'),
+  L('q3'), say('W', 'think', `Is Gerald okay?`),
+  say('M', 'smug', `He's fine. Rough quarter. Back to your job.`), go('explain'),
   L('explain'),
-  card('pipeline'),
-  say('M', 'neutral', `Here's the whole factory. A hero starts as a FORM. The form feeds the VAULT. The Vault feeds the PRINTER. The Printer feeds the LAUNCH REPORT everybody reads.`),
-  say('M', 'think', `Notice what flows downstream? Everything. Including mistakes. The Printer doesn't know a hero is wrong. It just believes.`),
-  nar(`One bad value at the start. Every step after it politely carries it forward.`),
-  say('M', 'happy', `Your job: stand at the front, check what comes in, and be unbearably annoying about it. We call it Data Quality. I call it "being right early".`),
+  card('pipeline', 0),
+  say('M', 'neutral', `Here is how a hero gets made. First, the scientists type the specs into the entry form.`),
+  card('pipeline', 1),
+  say('M', 'neutral', `The form saves the records in the hero registry. That's our database.`),
+  card('pipeline', 2),
+  say('M', 'neutral', `The power engine reads the registry and builds each hero's powers.`),
+  card('pipeline', 3),
+  say('M', 'neutral', `Then the launch report lists every hero for the launch. That's Friday, in front of two thousand people.`),
+  card('pipeline', null),
+  say('M', 'think', `Each step trusts the one before it. If the form lets an empty field through, the registry stores it, the engine invents a value, and the report shows it like it's normal.`),
+  say('M', 'neutral', `Your job is to catch that early. You check the data, find where the error starts, and fix it there. Fixing it further down doesn't work. I'll show you.`),
+  card('steps'),
+  say('M', 'neutral', `Four steps, every time. Run a check. Review the rows that fail. Find the origin. Fix it there.`),
+  say('M', 'neutral', `When you fix something at the source, you can also set up a monitor. A monitor is a check that runs on its own every night and tells us if the data breaks again.`),
+  card('rules'),
+  say('M', 'neutral', `For the checks you start with four rules: completeness, uniqueness, consistency and volume. More unlock later.`),
   card(null),
-  // ---------------- case 1
+  say('M', 'neutral', s => `Two limits. You have ${tune.slack_start} hours of spare time this week, and every wrong check or rework uses some. And launch is Friday. We have four days and forty heroes.`),
+  // ---------------- case 1 (Monday)
   st({ H: 1 }), music('tense'), snd('alert'),
-  say('H', 'shock', `ATTENTION. Hero MIDAS JR. has touched the cafeteria. The cafeteria is now pasta.`),
-  say('M', 'shock', `Oh no. Not the cafeteria. I had a reservation.`),
+  say('H', 'shock', `ALERT. Hero Midas Jr. touched the cafeteria. The cafeteria is now spaghetti.`),
+  say('M', 'shock', `Oh no. I had a lunch booked.`),
   card('hero:midas'),
-  say('M', 'angry', `Every new Warden does the same three things. One: mop the pasta. Two: edit the report so it says "gold". Three: cry.`),
-  say('M', 'think', `Let's try a fourth thing. Open the board. Find the failing rows. We have eight rituals. You've earned four so far. Start with the one that finds empty boxes: Holes in the Cheese.`),
-  card(null), board('c1'), trace('c1'),
-  caseChoice('c1', `Midas Jr.'s spaghetti starts at an optional form field. What do you do?`,
-    `Fix the report: replace "noodle" with "gold". Done by lunch.`,
-    `Teach the Printer to guess: if blank, assume "gold".`,
-    `Fix the intake form: make "Power type" required, with a dropdown.`),
+  say('M', 'neutral', `He should turn things into gold. Something in his data is wrong. We start from the symptom and work back.`),
+  card(null),
+  say('M', 'neutral', `Open the check board for the hero_specs dataset. Pick a rule, pick a column, run it. For required fields the rule is Completeness.`),
+  board('c1'),
+  say('M', 'think', `There it is. Three heroes have no power_type. That's where the report goes wrong, but it's only where we see it. Let's trace it back.`),
+  trace('c1'),
+  say('M', 'neutral', `So the form allows blanks. Now you have three ways to deal with it.`),
+  caseChoice('c1', `The origin is the entry form, where power_type is optional. What do you do?`,
+    `Correct the three rows in the launch report. Quick, done by lunch.`,
+    `Add a rule in the power engine: if power_type is empty, use "gold".`,
+    `Make power_type required on the entry form, correct the three records with their authors, and add a Completeness monitor.`, 'pgs'),
   L('c1_patch'), casc('c1'),
-  say('M', 'neutral', `The report says GOLD. Beautiful. Very convincing. Like a wig.`),
-  say('H', 'happy', `Report accuracy: 100%! Hero accuracy: pending!`),
-  say('M', 'think', `Check the intake form, though. Still open. Still optional. Still a fountain of blanks.`), go('c1_end'),
+  say('M', 'neutral', `The report says gold. The data still says NULL. The next time the form sends a blank, the engine makes noodles again.`),
+  say('H', 'happy', `Report quality: 100%. Hero quality: unknown.`), go('c1_end'),
   L('c1_guess'), casc('c1'),
-  say('H', 'happy', `The Printer now guesses "gold" for every blank. Confidence: extremely high. Evidence: none.`),
-  say('M', 'think', `Clever. Dangerous clever. Run Holes in the Cheese again.`),
-  nar(`You do. Zero empty boxes. The blanks didn't vanish. The Printer just filled them in. For every hero. Including Dr. Doormat, who opens doors.`),
-  say('M', 'think', `A guess hides the problem from the very check that would catch it. A disguise isn't a fix. It's a fix's evil twin.`), go('c1_end'),
+  say('H', 'happy', `The engine now writes "gold" whenever power_type is empty. Confidence: very high. Evidence: none.`),
+  say('M', 'think', `Run Completeness again.`),
+  nar(`You do. Zero empty fields. The blanks are still in the form. The engine just fills them in before the check sees them. That includes Dr. Doormat, who opens doors.`),
+  say('M', 'think', `A workaround hides the problem from the check that would have caught it. The data is still wrong. You just can't see it anymore.`), go('c1_end'),
   L('c1_source'), casc('c1'),
-  say('M', 'happy', `Required field. Dropdown. Three humans were phoned about their blanks. One cried. The good kind of crying.`),
-  say('H', 'happy', `Midas Jr. has been reprinted. He now turns things to gold! Please do not tell him what gold costs.`),
-  say('M', 'happy', `Look at that. The blanks stop at the door, and everything after it gets quieter. And cleaner. And quieter.`), go('c1_end'),
+  say('M', 'happy', `Required field, a dropdown, and a Completeness monitor on hero_specs. The three authors got a call to fill in their heroes. One of them cried. The good kind.`),
+  say('H', 'happy', `Midas Jr. has been reprinted. Real gold now. Please don't tell him what gold costs.`),
+  say('M', 'happy', `Now an empty field can't get past the form. Everything after it gets cleaner for free.`), go('c1_end'),
   L('c1_end'),
-  nar(`Day one ends. The cafeteria is still pasta. Gerald has made a statement.`),
-  // ---------------- case 2
+  nar(`Day one is over. The cafeteria is still spaghetti. The cleaners have made a statement.`),
+  // ---------------- case 2 (Tuesday)
   day('TUESDAY', 3, 'Three days to launch'), bg('lab'), st({ C: 'M' }), music('calm'),
   recur('c1'),
-  say('H', 'happy', `Good morning, Warden! Today's forecast: partly cloudy, with a chance of Captain Earwig.`),
+  say('H', 'happy', `Good morning! Today's forecast: partly cloudy, with a chance of Captain Earwig.`),
   music('tense'), snd('alert'),
-  say('H', 'shock', `ATTENTION. Hero CAPTAIN EARWIG has super-hearing. He is hearing only one thing: toast. He has been standing in the kitchen for six hours.`),
-  say('M', 'shock', `Six hours? Nobody should listen to toast for six hours.`),
+  say('H', 'shock', `ALERT. Captain Earwig has super-hearing, but he only hears toast. He has been standing in the kitchen for six hours.`),
+  say('M', 'shock', `Six hours. Nobody should listen to toast for six hours.`),
   card('hero:earwig'),
-  say('M', 'think', `No empty boxes this time, I checked. Something else is off. Think: which ritual asks "is every thing only ONE thing?"`),
-  card(null), board('c2'), trace('c2'),
-  caseChoice('c2', `Two records share ID H-0042: a hero and a toaster. They got merged. How do you fix it?`,
+  say('M', 'think', `No empty fields this time, I already looked. We need the registry now, dataset hero_registry. Look at the IDs.`),
+  card(null), board('c2'),
+  say('M', 'think', `Two different records share one ID. A hero and a toaster. The report shows the result, but the error starts earlier. Trace it.`),
+  trace('c2'),
+  say('M', 'neutral', `So the form was fine. The problem is in how the registry hands out IDs. How do you fix it?`),
+  caseChoice('c2', `Heroes and facility assets share one ID counter, so a hero and a toaster got the same ID. What do you do?`,
     `Hide the toaster in the launch report with a filter.`,
-    `Printer rule: when two records share an ID, keep the first one.`,
-    `Give heroes and facilities separate ID prefixes, and make the Vault refuse duplicates.`),
+    `Add a rule in the power engine: when two records share an ID, keep the first one.`,
+    `Give heroes and facility assets separate ID prefixes, make the registry refuse duplicate IDs, and add a Uniqueness monitor.`, 'spg'),
   L('c2_patch'), casc('c2'),
-  say('H', 'happy', `Launch report: toaster not found. Toaster: found. In the kitchen. Being heroic.`),
-  say('M', 'think', `A filter hides the toaster from ONE report. The Vault still thinks it's Captain Earwig. Next report, next surprise.`), go('c2_end'),
+  say('H', 'happy', `Launch report: toaster not found. Toaster: found, in the kitchen, being heroic.`),
+  say('M', 'think', `The filter hides the toaster in one report. The registry still thinks it's Captain Earwig. The next report will show it again.`), go('c2_end'),
   L('c2_guess'), casc('c2'),
-  say('H', 'happy', `The Printer keeps the first record it sees. This morning that was the toaster. Captain Earwig is now an appliance with excellent hearing.`),
-  say('M', 'sad', `You guessed. The coin disagreed.`), go('c2_end'),
+  say('H', 'happy', `The engine keeps the first record it sees. This morning that was the toaster. Captain Earwig is now an appliance with excellent hearing.`),
+  say('M', 'sad', `We guessed. The coin disagreed.`), go('c2_end'),
   L('c2_source'), casc('c2'),
-  say('M', 'happy', `Prefixes. Unique keys. The Vault will now say "no" to duplicates, which is the nicest thing a Vault can do.`),
-  say('H', 'happy', `The toaster has been issued its own ID: F-0042. It asked for a cape. Request denied.`), go('c2_end'),
+  say('M', 'happy', `Separate prefixes, and the registry now says no to a duplicate ID. A Uniqueness monitor will tell us if one ever gets through.`),
+  say('H', 'happy', `The toaster has a new ID: F-0042. It asked for a cape. Request denied.`), go('c2_end'),
   L('c2_end'),
   // Otis
   bg('archive'), st({ C: 'O' }), music('sad'),
-  nar(`On the way to lunch you meet a man buried in sticky notes. The sticky notes are buried in more sticky notes.`),
-  say('O', 'sad', `Oh. Hi. I'm Otis. Archivist. I'm not technical. I just have forty-one spreadsheets, and one of them is called FINAL_v7_REALLY_FINAL.`),
-  say('O', 'sad', `Moira says I should "check my keys". I don't have keys. I have sticky notes. Do the sticky notes count?`),
+  nar(`On the way to lunch you meet a man surrounded by clipboards.`),
+  say('O', 'sad', `Hi. Otis Quill, data manager for Facilities. I look after the list of lab equipment. Toasters, vending machines, that kind of thing.`),
+  say('O', 'sad', `Moira says my asset list shares ID numbers with the hero registry. Sorry about the toaster. She also says I need a unique key. What is that?`),
   ch(`How do you explain a unique key to Otis?`, [
-    { s: `"It's like math, but angrier."`, go: 'o1' },
-    { s: `"Name tags at a party. Two Brads is fine. Two tags reading 'Brad #42' and the buffet collapses."`, go: 'o2', fx: s => { s.otisHelps = true; s.slack += tune.otis_bonus; } },
-    { s: `"Just run the check. It tells you."`, go: 'o3' }]),
-  L('o1'), say('W', 'think', `It's like math, but angrier.`), say('O', 'shock', `Oh no. I'm going to need more notes.`), go('o_end'),
-  L('o2'), say('W', 'happy', `Name tags at a party. Two Brads is fine. Two tags reading "Brad #42" and the buffet collapses.`),
-  say('O', 'happy', `Brad number forty-two... One tag, one person! I get it! I GET IT!`),
-  say('O', 'happy', `I'll watch the forms for you, Warden. I even have a note for it. And a note for the note.`), go('o_end'),
-  L('o3'), say('W', 'neutral', `Just run the check. It tells you.`), say('O', 'neutral', `Okay. I'll run it. I won't understand it. But I'll run it.`), go('o_end'),
+    { s: `"It's a primary key. You know. Primary."`, go: 'o1' },
+    { s: `"Every record gets one ID, and no two records share it. Like an employee number."`, go: 'o2', fx: s => { s.otisHelps = true; s.slack += tune.otis_bonus; } },
+    { s: `"Just run the Uniqueness check. It tells you."`, go: 'o3' }]),
+  L('o1'), say('W', 'think', `It's a primary key. You know. Primary.`), say('O', 'shock', `I don't know. I'm going to need a bigger clipboard.`), go('o_end'),
+  L('o2'), say('W', 'happy', `Every record gets one ID, and no two records share it. Like an employee number.`),
+  say('O', 'happy', `One record, one ID. Okay. I can do that. I'll watch the entry forms for you, and I'll write down what I find.`), go('o_end'),
+  L('o3'), say('W', 'neutral', `Just run the Uniqueness check. It tells you.`), say('O', 'neutral', `Okay. I'll run it. I won't understand the result, but I'll run it.`), go('o_end'),
   L('o_end'),
-  // ---------------- case 3
+  // ---------------- case 3 (Wednesday)
   day('WEDNESDAY', 2, 'Two days to launch'), bg('lab'), st({ C: 'M' }), music('calm'),
   recur('c2'),
   music('tense'), snd('alert'),
-  say('H', 'shock', `ATTENTION. Hero SUNNY SAM is invincible at a UV index of exactly four-point-two. It is currently four-point-one-nine. Sam is being defeated by a pigeon.`),
+  say('H', 'shock', `ALERT. Sunny Sam is invincible at a UV index of exactly 4.2. It's 4.19 outside. Sam is being defeated by a pigeon.`),
   say('M', 'shock', `A pigeon?`), say('H', 'happy', `A gentle one.`),
-  say('H', 'neutral', `Additionally, hero DOWNDRAFT DANA can fly. Only down. Her powers activated two days before she was born. Medical staff are unsure how.`),
+  say('H', 'neutral', `Also, Downdraft Dana can fly, but only down. Her powers were activated two days before she was born. Medical staff are unsure how.`),
   card('hero:sam+dana'),
-  say('M', 'think', `Nothing is empty. Nothing is duplicated. Everything is individually fine. But side by side? Wrong. Which ritual asks "does this make sense?"`),
+  say('M', 'think', `Nothing is empty and nothing is duplicated. Each value looks fine alone. Side by side they don't. There may be more than one problem, so keep checking until the board shows them all.`),
   { t: 'if', c: s => s.otisHelps, go: 'c3_otis' }, go('c3_go'),
   L('c3_otis'), st({ C: 'M', H: 1 }),
-  say('H', 'happy', `Message from Otis, by sticky note: "UV goes from 0 to 11. And nobody is activated before they are born. Also, are you eating?"`),
+  say('H', 'happy', `Message from Otis: "UV should go from 0 to 11, and uv_min has to be lower than uv_max. Nobody gets activated before they're born. Also, are you eating?"`),
   L('c3_go'),
-  card(null), board('c3'), trace('c3'),
-  caseChoice('c3', `Both errors start in a form with one box for a range and free text for dates. What do you do?`,
-    `Fix the two rows by hand: Sam gets 0 to 11, Dana gets a birthday.`,
-    `Printer rule: if a date is before the birth date, swap them.`,
-    `Split UV into "from" and "to" with limits 0 to 11, and replace typed dates with a calendar picker.`),
+  card(null), board('c3'),
+  say('M', 'think', `Two broken records, two different rules broken. Both come from the same place. Trace it.`),
+  trace('c3'),
+  say('M', 'neutral', `The form accepts anything. Pick your fix.`),
+  caseChoice('c3', `The entry form has no limits on UV values and no check on dates. What do you do?`,
+    `Correct the two records by hand: Sam gets 0 to 11, Dana gets a valid birth date.`,
+    `Add a rule in the power engine: if activated is before born, swap the two dates.`,
+    `Split UV into min and max with limits 0 to 11, replace typed dates with a date picker, and add a Consistency monitor.`, 'gps'),
   L('c3_patch'), casc('c3'),
-  say('M', 'sad', `You fixed two heroes. The form fixed zero. It will deliver another Sam by Thursday.`), go('c3_end'),
+  say('M', 'sad', `You fixed two heroes. The form fixed none. It will send us another Sam by Thursday.`), go('c3_end'),
   L('c3_guess'), casc('c3'),
-  say('H', 'happy', `Date swap complete. 14 dates swapped. 12 of them were correct before.`),
-  say('M', 'think', `That's guessing. It looks clever until it meets the heroes it was right about.`), go('c3_end'),
+  say('H', 'happy', `Date swap done. 14 dates swapped. 12 of them were correct before.`),
+  say('M', 'think', `That's a guess. It looks clever until it meets the heroes it was right about.`), go('c3_end'),
   L('c3_source'), casc('c3'),
-  say('M', 'happy', `From, to, a calendar, limits. The form now says "no" before the Vault ever has to say "yes".`),
-  say('H', 'happy', `Sunny Sam is now invincible from UV 3 to 11, which is most of the sun. He has asked to be called MOSTLY-SUNNY SAM.`), go('c3_end'),
+  say('M', 'happy', `Min, max, limits and a calendar. The form now says no before the registry has to say yes.`),
+  say('H', 'happy', `Sunny Sam is now invincible from UV 3 to 11, which is most of the sun. He asked to be called Mostly-Sunny Sam.`), go('c3_end'),
   L('c3_end'),
-  // ---------------- case 4
+  // ---------------- case 4 (Thursday)
   day('THURSDAY', 1, 'Launch eve'), bg('launch'), st({ C: 'M' }), music('calm'),
   recur('c3'),
-  nar(`Thursday night. Tomorrow forty brand-new heroes walk onto a stage in front of two thousand people and one reviewer named Phil.`),
+  nar(`Thursday night. Tomorrow forty new heroes walk onto a stage in front of two thousand people and one reviewer named Phil.`),
   music('tense'),
-  say('H', 'happy', `Pre-launch bulletin! Tonight's nightly import has completed successfully!`),
-  say('M', 'think', `Successfully. Hm. How many heroes did it load?`),
+  say('H', 'happy', `Pre-launch bulletin! Tonight's import finished successfully!`),
+  say('M', 'think', `Successfully. How many heroes did it load?`),
   say('H', 'happy', `Four thousand!`),
-  say('M', 'angry', `We make FORTY heroes.`),
+  say('M', 'angry', `We make forty heroes.`),
   say('H', 'happy', `Phil will be thrilled.`),
-  say('M', 'think', `Before anyone screams: which ritual asks "did the right amount arrive?" Count the Sheep.`),
-  board('c4'), trace('c4'),
-  caseChoice('c4', `The import ran twice and swallowed the cafeteria menu. Launch is in the morning. What do you do?`,
+  say('M', 'think', `Before anyone panics: which rule tells us if the right number of rows arrived?`),
+  board('c4'),
+  say('M', 'think', `The import ran twice and picked up the cafeteria menu. We see it in the report, but it starts in the registry load. Trace it.`),
+  trace('c4'),
+  say('M', 'neutral', `Launch is in the morning. What do you do?`),
+  caseChoice('c4', `The nightly import ran twice and loaded the cafeteria feed. Launch is tomorrow morning. What do you do?`,
     `Delete the extra rows from the launch report before Phil sees them.`,
-    `Printer rule: print only the first 40 rows.`,
-    `Fix the import: one run at a time, plus a volume monitor that alerts when the count looks silly.`),
+    `Add a rule in the power engine: only process the first 40 rows.`,
+    `Fix the import job: one run per night, hero entry form only, and a Volume monitor that alerts when the row count is far from usual.`, 'psg'),
   L('c4_patch'), casc('c4'),
   nar(`You delete 3,960 sandwiches by hand. It takes all night. One of them waves goodbye.`),
-  say('M', 'sad', `Nothing stops the import running twice again next week. You've cleaned one night, not the job.`), go('c4_end'),
+  say('M', 'sad', `Nothing stops the import from running twice next week. You cleaned one night. The job is still broken.`), go('c4_end'),
   L('c4_guess'), casc('c4'),
-  say('H', 'happy', `The Printer is printing the first 40 rows. That is four heroes and thirty-six sandwiches.`),
+  say('H', 'happy', `The engine now prints the first 40 rows. That's four heroes and thirty-six sandwiches.`),
   say('M', 'shock', `Phil is going to love the sandwiches.`), go('c4_end'),
   L('c4_source'), casc('c4'),
-  say('M', 'happy', `One job. One run. And a watcher that taps your shoulder when the count looks silly. We call that a Monitor. It never sleeps and never asks for the Wi-Fi password.`),
-  say('H', 'happy', `Monitor planted! Extremely proud of it. It looks very small and alert.`), go('c4_end'),
+  say('M', 'happy', `One job, one run, and a Volume monitor that alerts us when the count looks silly. It never sleeps and never asks for the Wi-Fi password.`),
+  say('H', 'happy', `Monitor installed. I'm very proud of it. It looks small and alert.`), go('c4_end'),
   L('c4_end'),
-  // ---------------- the Director
+  // ---------------- the Director (Friday)
   day('FRIDAY', 0, 'Launch day'), bg('office'), st({ C: 'B', H: 0 }), music('calm'),
-  nar(`Director Bellweather's office has a chair too big for the room and a ficus too small for the chair.`),
-  say('B', 'angry', `Warden. I hear you have been "stopping things" all week.`),
-  say('B', 'neutral', `I need heroes, not columns. You have one minute to explain yourself, and you have already used six seconds of it looking at my ficus.`),
+  nar(`Director Bellweather's office. The chair is too big for the room and the plant is too small for the chair.`),
+  say('B', 'angry', `So you're the new Data Manager. I hear you've been stopping things all week.`),
+  say('B', 'neutral', `I'm the Director, and I own this data. That makes the budget mine. You have one minute to tell me what I'm paying for. You already used six seconds looking at my plant.`),
   { t: 'dash' },
-  say('B', 'shock', `Charts? I have a chart allergy.`),
-  ch(`"Fixing the source takes days. Patching takes minutes. Why would I ever pay for days?"`, [
+  say('B', 'shock', `That's a lot of rows. I'll ask three questions.`),
+  ch(`"Fixing the source takes days. Correcting a report takes minutes. Why would I pay for days?"`, [
     { s: `"Our upstream lineage lacks governance semantics, Director."`, go: 'b1a' },
-    { s: s => s.recur ? `"Patches cost us ${s.recur} comeback${s.recur > 1 ? 's' : ''} and ${s.recur * tune.recur_cost} hours this week. A source fix is paid for once."` : `"We fixed the problems once and none came back. That's the whole saving."`, go: 'b1b', ok: true },
-    { s: `"Because I'm the Warden and I said so."`, go: 'b1c' }]),
-  L('b1a'), say('W', 'smug', `Our upstream lineage lacks governance semantics.`), say('B', 'blank', `I stopped listening at "upstream".`), go('b2'),
-  L('b1b'), say('W', 'smug', s => s.recur ? `A patch fixes one report, and it comes back. Patching cost us ${s.recur * tune.recur_cost} hours this week. A source fix is paid for once.` : `We fixed each problem at its source. None of them came back. That's the whole saving.`),
-  say('B', 'think', `...Hm. Hours are my favourite currency. Continue.`), go('b2'),
-  L('b1c'), say('W', 'angry', `Because I'm the Warden and I said so.`), say('B', 'smug', `The Warden has a nice voice. The budget has no ears.`), go('b2'),
+    { s: s => s.recur ? `"Corrections came back ${s.recur} time${s.recur > 1 ? 's' : ''} and cost ${s.recur * tune.recur_cost} hours this week. A source fix is paid for once."` : `"We fixed the problems once and none came back. That's the saving."`, go: 'b1b', ok: true },
+    { s: `"Because I'm the Data Manager and I said so."`, go: 'b1c' }]),
+  L('b1a'), say('W', 'smug', `Our upstream lineage lacks governance semantics, Director.`), say('B', 'blank', `I stopped listening at "upstream".`), go('b2'),
+  L('b1b'), say('W', 'smug', s => s.recur ? `A correction fixes one report, and then the error comes back. That cost us ${s.recur * tune.recur_cost} hours this week. A source fix is paid for once.` : `We fixed each problem at its source and none of them came back. That's the saving.`),
+  say('B', 'think', `Hours are my favourite currency. Go on.`), go('b2'),
+  L('b1c'), say('W', 'angry', `Because I'm the Data Manager and I said so.`), say('B', 'smug', `You have a nice voice. The budget doesn't have ears.`), go('b2'),
   L('b2'),
-  say('B', 'neutral', `Second thing. The report is green. Green means good. Why pay for a nightly checker?`),
+  say('B', 'neutral', `Second question. The dashboard is green. Green means fine. Why would I pay for monitors?`),
   ch(`The Director leans back. The chair does not.`, [
-    { s: `"Checks are just good vibes on a schedule."`, go: 'b2a' },
+    { s: `"Monitors are good vibes on a schedule."`, go: 'b2a' },
     { s: `"You don't. Close your eyes. It'll be fine."`, go: 'b2b' },
-    { s: `"Green only means the report ran. A check tells you if the data is true, before the report repeats it."`, go: 'b2c', ok: true }]),
-  L('b2a'), say('W', 'happy', `Checks are good vibes on a schedule.`), say('B', 'sad', `My vibes are already over budget.`), go('b3'),
+    { s: `"Green only means the report ran. A monitor checks the data itself, before the report repeats it."`, go: 'b2c', ok: true }]),
+  L('b2a'), say('W', 'happy', `Monitors are good vibes on a schedule.`), say('B', 'sad', `My vibes are already over budget.`), go('b3'),
   L('b2b'), say('W', 'smug', `You don't. Close your eyes. It'll be fine.`), say('B', 'angry', `I close my eyes in meetings. It has not been fine.`), go('b3'),
-  L('b2c'), say('W', 'think', `Green only means the report ran. A check tells you if the data is true, before the report repeats it.`),
-  say('B', 'shock', `...A report that repeats whatever it's told. Like a parrot in a tie. I hate it.`), go('b3'),
+  L('b2c'), say('W', 'think', `Green only means the report ran. A monitor checks the data itself, before the report repeats it.`),
+  say('B', 'shock', `So a report repeats whatever it's told. Like a parrot in a tie. I don't like that.`), go('b3'),
   L('b3'),
-  say('B', 'smug', `Last thing. Next quarter we launch AI heroes. They learn from all this data. Surely a clever AI can ignore the bad bits?`),
+  say('B', 'smug', `Last question. Next quarter we train an AI on this data to design heroes. A clever AI can ignore the bad parts, right?`),
   ch(`He is smiling. That is never good.`, [
-    { s: `"An AI learns what it's fed. Feed it spaghetti-touch and it learns spaghetti-touch is correct. Garbage in, gospel out."`, go: 'b3a', ok: true },
+    { s: `"No. An AI learns from what it's given. If the data says spaghetti touch is normal, it learns that."`, go: 'b3a', ok: true },
     { s: `"AI is magic. It will fix everything."`, go: 'b3b' },
     { s: `"Then we go back to abacuses."`, go: 'b3c' }]),
-  L('b3a'), say('W', 'smug', `An AI learns what it's fed. Feed it spaghetti-touch and it learns spaghetti-touch is correct. Garbage in, gospel out.`),
-  say('B', 'shock', `A confident machine that is confidently wrong... I already have a deputy director like that.`), go('verdict'),
+  L('b3a'), say('W', 'smug', `No. An AI learns from what it's given. If the data says spaghetti touch is normal, it learns that.`),
+  say('B', 'shock', `A confident machine that is confidently wrong. I already have a deputy director like that.`), go('verdict'),
   L('b3b'), say('W', 'happy', `AI is magic. It will fix everything.`), say('B', 'happy', `Wonderful. I'll put "magic" in the budget.`), go('verdict'),
   L('b3c'), say('W', 'think', `Then we go back to abacuses.`), say('B', 'shock', `I'm not paying for abacuses!`), go('verdict'),
   L('verdict'),
   { t: 'fx', f: s => { s.convinced = s.correct >= tune.convince_needed; } },
   { t: 'if', c: s => s.convinced, go: 'won' },
-  say('B', 'angry', `Interesting. And no. Request denied. Back to your cubicle, Warden.`), go('launch'),
+  say('B', 'angry', `Interesting. And no. Request denied. Back to your desk, Data Manager.`), go('launch'),
   L('won'),
-  say('B', 'happy', `...Fine. I'll fund the Monitors. And, Warden? What was that thing about being right early?`),
-  say('W', 'smug', `It's cheaper.`), say('B', 'happy', `Put it on a mug.`),
+  say('B', 'happy', `Fine. I'll fund the monitors. One question. Why did you keep saying "early"?`),
+  say('W', 'smug', `Fixing it early is cheaper.`), say('B', 'happy', `Put it on a mug.`),
   L('launch'),
   music('win'), bg('launch'), st({ C: null }),
   { t: 'end' },
@@ -545,7 +586,7 @@ function exec(n) {
     case 'st': Object.assign(s.stage, n.o); return false;
     case 'bg': s.bg = n.v; return false;
     case 'music': s.music = n.v; return false;
-    case 'card': s.card = n.v; return false;
+    case 'card': s.card = n.v; s.cardHi = n.hi == null ? null : n.hi; return false;
     case 'sfx': sfx(n.v); return false;
     case 'say': case 'nar': {
       const txt = textOf(n.s), who = n.t === 'nar' ? '' : n.who;
@@ -558,7 +599,7 @@ function exec(n) {
       s.mode = 'choice'; saveGame(s.pc - 1); return true;
     }
     case 'day': s.dayName = n.name; s.daysLeft = n.left; s.fire = Math.min(100, s.fire + tune.fire_per_case); s.tcard = { a: n.name, b: n.sub, t: 0 }; s.mode = 'tcard'; return true;
-    case 'board': s.board = { c: n.c, cur: 0, ran: {}, found: false, msg: '', ok: true, note: '', t: 0, scan: 0 }; s.mode = 'board'; return true;
+    case 'board': s.board = { c: n.c, cur: 0, sel: -1, col: 0, ran: {}, found: {}, fr: {}, rep: null, msg: '', note: '', hintOn: n.c === 'c1', wasted: 0, t: 0 }; s.mode = 'board'; return true;
     case 'trace': s.trace = { c: n.c, cur: 0, seen: {}, msg: '', done: 0, t: 0 }; s.mode = 'trace'; return true;
     case 'casc': s.casc = { c: n.c, kind: s.cases[n.c], t: 0 }; s.mode = 'casc'; return true;
     case 'dash': s.dash = { t: 0 }; s.mode = 'dash'; return true;
@@ -588,10 +629,10 @@ function endGame() {
   s.mode = 'wait'; scene = 'results'; sfx('end');
 }
 const ENDINGS = {
-  source: { name: 'SOURCE FIXED', col: C.green, text: `Launch day. Forty heroes walk out and every power matches its brochure. Midas Jr. turns a pencil to gold. Phil the reviewer weeps. The cafeteria serves normal food. Bellweather installs a Monitor on every pipeline, and a mug that reads BE RIGHT EARLY. You are promoted to Guardian of the Core. Gerald gets a gold star. It's staples.` },
-  borrowed: { name: 'BORROWED TIME', col: C.yellow, text: `Your source fixes hold, so launch goes well. But with no budget for Monitors, nobody is watching the next import. It will break quietly on a Tuesday, and be noticed on a Friday. The fires you put out stay out. The ones you cannot see are already smoking.` },
-  tape: { name: 'DUCT-TAPE HERO', col: C.orange, text: `The launch goes ahead. The patched heroes work, mostly, until Thursday, when the same blanks come back. The guessed ones work confidently and wrongly. You are now permanently on call. Gerald is concerned. Gerald is a stapler, but he is concerned.` },
-  fire: { name: 'THE SILENT FIRE', col: C.orange, text: `You cleaned every report. Every report looked beautiful. At launch, Midas Jr. turns the stage into linguine, Earwig hears only toast, Sam is defeated by Phil's umbrella and Dana flies straight down. The fire was never out. It was only quiet.` },
+  source: { name: 'SOURCE FIXED', col: C.green, text: `Launch day. Forty heroes walk on stage and every power matches its spec sheet. Midas Jr. turns a pencil into gold. Phil the reviewer cries. The Director funds a monitor on every pipeline and orders a mug that says FIX IT EARLY. Moira promotes you to senior data manager. Gerald gets a gold star. It's a sticker.` },
+  borrowed: { name: 'BORROWED TIME', col: C.yellow, text: `Your source fixes hold, so the launch goes well. But the Director didn't fund the monitors, so nobody checks the next import. It will break quietly, and someone will notice on a Friday. The errors you fixed stay fixed. The ones you can't see yet are already there.` },
+  tape: { name: 'DUCT-TAPE HERO', col: C.orange, text: `The launch goes ahead. The corrected heroes work, mostly, until Thursday, when the same blanks come back. The ones fixed with a workaround work with great confidence and the wrong powers. You are on call every weekend now. Gerald is concerned. He is a stapler, but he is concerned.` },
+  fire: { name: 'THE SILENT FIRE', col: C.orange, text: `You corrected every report and every report looked fine. At launch, Midas Jr. turns the stage into spaghetti, Earwig hears only toast, Sam loses to Phil's umbrella and Dana flies straight down. The errors were never fixed. They were only out of sight.` },
 };
 function advance() { if (state.line && state.line.shown < state.line.s.length) { state.line.shown = state.line.s.length; return; } state.line = null; run(); }
 function chooseOpt(i) {
@@ -636,7 +677,7 @@ const BG = {
     tubes(7, 70, 330, 40, 700, null); tubes(3, 70, 330, 900, 1240, 'rgba(253,196,0,0.8)');
     box(760, 360, 280, 190, 14, C.white, OUT, 4); box(780, 380, 240, 50, 8, C.royal, OUT, 3); box(860, 550, 70, 40, 4, C.orange, OUT, 3);
     for (let i = 0; i < 4; i++) box(790 + i * 55, 445, 40, 60, 6, [C.turq, C.green, C.yellow, C.violet][i], OUT, 3);
-    ctx.save(); ctx.globalAlpha = 0.7 + 0.3 * Math.sin(T * 3); text('PRINTER', 900, 405, 22, C.white, 'center', 'bold'); ctx.restore();
+    ctx.save(); ctx.globalAlpha = 0.7 + 0.3 * Math.sin(T * 3); text('ENGINE', 900, 405, 22, C.white, 'center', 'bold'); ctx.restore();
   },
   archive() {
     wall(C.pale, C.white); floor(570, FLOOR);
@@ -836,7 +877,7 @@ function heroTag(x, y, label, bad) {
 }
 
 // ---- Pipeline diagram ------------------------------------------------------------------------
-const PIPE = [{ n: 'INTAKE FORM', s: 'where heroes begin' }, { n: 'MASTER-VAULT', s: 'the source of truth' }, { n: 'HERO PRINTER', s: 'builds the powers' }, { n: 'LAUNCH REPORT', s: 'what everyone reads' }];
+const PIPE = [{ n: 'ENTRY FORM', s: 'scientists type the specs' }, { n: 'HERO REGISTRY', s: 'the database' }, { n: 'POWER ENGINE', s: 'builds the powers' }, { n: 'LAUNCH REPORT', s: 'what everyone reads' }];
 function nodeIcon(i, cx, cy, sz, col) {
   ctx.save(); ctx.translate(cx, cy); const k = sz / 60;
   if (i === 0) { box(-22 * k, -30 * k, 44 * k, 60 * k, 5, col, OUT, 3); for (let j = 0; j < 3; j++) line(-14 * k, (-16 + j * 14) * k, 14 * k, (-16 + j * 14) * k, OUT, 3); box(-14 * k, 14 * k, 10 * k, 10 * k, 2, C.white, OUT, 2); }
@@ -862,7 +903,7 @@ function drawPipeline(o) {
     poly([[x, y - 8], [x + 8, y], [x, y + 8], [x - 8, y]], d.col || C.orange, OUT, 2);
   });
   if (o.gate != null) { const gx = o.x + o.gate * (o.w + o.gap) + o.w + o.gap / 2 - 4; box(gx - 6, o.y - 14, 20, o.h + 28, 4, C.green, OUT, 4); for (let j = 0; j < 4; j++) line(gx - 4, o.y + 4 + j * (o.h / 4), gx + 10, o.y + 4 + j * (o.h / 4), OUT, 3); }
-  if (o.mask != null) { const mx = o.x + o.mask * (o.w + o.gap) + o.w / 2; box(mx - 36, o.y - 44, 72, 34, 8, C.violet, OUT, 3); text('DISGUISE', mx, o.y - 27, 15, C.white, 'center', 'bold'); }
+  if (o.mask != null) { const mx = o.x + o.mask * (o.w + o.gap) + o.w / 2; box(mx - 56, o.y - 44, 112, 34, 8, C.violet, OUT, 3); text('WORKAROUND', mx, o.y - 27, 15, C.white, 'center', 'bold'); }
   if (o.bandage != null) { const bx = o.x + o.bandage * (o.w + o.gap) + o.w / 2; ctx.save(); ctx.translate(bx, o.y + o.h / 2); ctx.rotate(-0.4); box(-52, -14, 104, 28, 6, C.pale, OUT, 3); line(-20, -6, -20, 6, C.orange, 3); line(20, -6, 20, 6, C.orange, 3); ctx.restore(); }
 }
 function flowDots(root, from, col) {
@@ -871,25 +912,51 @@ function flowDots(root, from, col) {
 }
 
 // ---- Cards (drawn behind the dialogue) ------------------------------------------------------
+const PIPE_CAP = ['The scientists type each hero\'s specs into a form.', 'The registry saves the records. It is the database.', 'The power engine reads the registry and builds the powers.', 'The launch report lists every hero for Friday.'];
 function drawCard() {
   const c = state.card; if (!c) return;
   if (c === 'pipeline') {
+    const hi = state.cardHi == null ? -1 : state.cardHi;
     box(40, 84, 1200, 400, 22, 'rgba(255,255,255,0.97)', C.navy, 4);
     text('HOW A HERO IS MADE', W / 2, 118, 26, C.navy, 'center', 'bold');
-    drawPipeline({ x: 70, y: 190, w: 230, h: 150, gap: 70, st: ['idle', 'idle', 'idle', 'idle'], dots: [0, 1, 2].map(seg => ({ seg, p: (T * 0.5 + seg * 0.3) % 1, col: C.orange })) });
-    text('Mistakes start somewhere. Then they travel downstream.', W / 2, 410, 22, C.royal, 'center', 'bold');
+    drawPipeline({ x: 70, y: 190, w: 230, h: 150, gap: 70, st: ['idle', 'idle', 'idle', 'idle'], cur: hi, dots: hi >= 0 ? [] : [0, 1, 2].map(seg => ({ seg, p: (T * 0.5 + seg * 0.3) % 1, col: C.orange })) });
+    text(hi >= 0 ? PIPE_CAP[hi] : 'An error at the start travels through every step after it.', W / 2, 410, 22, C.royal, 'center', 'bold');
+    return;
+  }
+  if (c === 'steps') {
+    box(40, 84, 1200, 400, 22, 'rgba(255,255,255,0.97)', C.navy, 4);
+    text('YOUR JOB, IN FOUR STEPS', W / 2, 118, 26, C.navy, 'center', 'bold');
+    const items = [['RUN A CHECK', 'Pick a rule and a column. The check tells you how many rows pass.', C.turq], ['REVIEW THE ROWS', 'Look at the rows that fail. What do they have in common?', C.yellow], ['FIND THE ORIGIN', 'Follow the data back to the first step where it is already wrong.', C.orange], ['FIX IT THERE', 'Correct the origin, not the report. Add a monitor so it cannot come back unseen.', C.green]];
+    items.forEach((it, i) => {
+      const x = 70 + i * 295;
+      box(x, 160, 270, 250, 16, C.pale, C.navy, 3); box(x, 160, 270, 56, 16, it[2], C.navy, 3);
+      text((i + 1) + '  ' + it[0], x + 135, 189, 20, C.navy, 'center', 'bold');
+      wrap(it[1], 236, 19).forEach((ln, j) => text(ln, x + 18, 248 + j * 28, 19, C.navy, 'left'));
+    });
+    text('A monitor is a check that runs on its own every night.', W / 2, 446, 20, C.royal, 'center', 'bold');
+    return;
+  }
+  if (c === 'rules') {
+    box(40, 84, 1200, 400, 22, 'rgba(255,255,255,0.97)', C.navy, 4);
+    text('THE FOUR RULES YOU START WITH', W / 2, 118, 26, C.navy, 'center', 'bold');
+    const items = [['COMPLETENESS', 'Required fields are filled in. Example: power_type is never empty.', C.turq], ['UNIQUENESS', 'A key is used only once. Example: no two heroes share a hero_id.', C.yellow], ['CONSISTENCY', 'Values make sense together. Example: born is before activated.', C.violet], ['VOLUME', 'The expected number of rows arrived. Example: 40 heroes a night, not 4,000.', C.green]];
+    items.forEach((it, i) => {
+      const y = 150 + i * 70;
+      box(70, y, 260, 56, 12, it[2], C.navy, 3); text(it[0], 200, y + 29, 20, C.navy, 'center', 'bold');
+      wrap(it[1], 800, 20, 'bold').forEach((ln, j) => text(ln, 356, y + 29 + (j - 0) * 26, 20, C.navy, 'left', 'bold'));
+    });
+    text('Freshness, Format, Referential integrity and Accuracy unlock later.', W / 2, 452, 18, C.royal, 'center', 'bold');
     return;
   }
   const ids = c.slice(5).split('+');
   box(120, 84, 1040, 400, 22, 'rgba(255,255,255,0.97)', C.navy, 4);
-  text('CHARACTER FILE', 160, 112, 20, C.royal, 'left', 'bold');
+  text('HERO FILE', 160, 112, 20, C.royal, 'left', 'bold');
   ids.forEach((id, i) => {
     const hd = HERO[id], cx = ids.length === 1 ? 330 : 280 + i * 520, ox = ids.length === 1 ? 560 : 140 + i * 520;
     drawFig(id, cx, 466, ids.length === 1 ? 0.72 : 0.6, 'sad', false, false);
     text(hd.name, ox + (ids.length === 1 ? 20 : 150), 156, ids.length === 1 ? 34 : 26, C.navy, 'left', 'bold');
-    const bx = ids.length === 1 ? 560 : 300 + i * 500 - 140 + 140;
     const px = ids.length === 1 ? 560 : 250 + i * 500;
-    text('BROCHURE SAYS', px, 214, 17, C.royal, 'left', 'bold'); text(hd.brochure, px, 242, ids.length === 1 ? 24 : 18, C.navy, 'left', 'bold');
+    text('SPEC SHEET SAYS', px, 214, 17, C.royal, 'left', 'bold'); text(hd.brochure, px, 242, ids.length === 1 ? 24 : 18, C.navy, 'left', 'bold');
     text('ACTUALLY DOES', px, 306, 17, C.orange, 'left', 'bold'); text(hd.actual, px, 336, ids.length === 1 ? 24 : 18, C.orange, 'left', 'bold');
     squiggle(px, 358, ids.length === 1 ? 300 : 220, 4, C.orange, 3, T);
   });
@@ -899,16 +966,17 @@ function drawCard() {
 function drawHUD() {
   const s = state;
   box(0, 0, W, 58, 0, 'rgba(255,255,255,0.94)', null); box(0, 56, W, 3, 0, C.navy, null);
-  const f = Math.max(0, Math.min(100, s.fire)), fc = f < 35 ? C.green : f < 65 ? C.yellow : C.orange;
-  poly([[24, 40], [20, 26], [28, 18], [26, 30], [34, 14], [38, 28], [34, 40]], fc, OUT, 2);
-  text('THE SILENT FIRE', 50, 20, 16, C.navy, 'left', 'bold');
-  box(50, 32, 260, 16, 6, C.white, C.navy, 2); box(52, 34, Math.max(0, 256 * f / 100), 12, 4, fc, null);
-  text(Math.round(f) + '%', 322, 40, 20, C.navy, 'left', 'bold');
+  const q = Math.max(0, Math.min(100, 100 - s.fire)), qc = q > 65 ? C.green : q > 35 ? C.yellow : C.orange;
+  poly([[22, 16], [42, 16], [42, 32], [32, 43], [22, 32]], qc, OUT, 2);
+  text('DATA QUALITY', 54, 20, 16, C.navy, 'left', 'bold');
+  box(54, 32, 256, 16, 6, C.white, C.navy, 2); box(56, 34, Math.max(0, 252 * q / 100), 12, 4, qc, null);
+  text(Math.round(q) + '%', 322, 40, 20, C.navy, 'left', 'bold');
   box(470, 5, 340, 28, 10, C.yellow, OUT, 2);
   text(s.dayName + ' - ' + (s.daysLeft > 1 ? 'LAUNCH IN ' + s.daysLeft + ' DAYS' : s.daysLeft === 1 ? 'LAUNCH TOMORROW' : 'LAUNCH TODAY'), 640, 20, 19, C.navy, 'center', 'bold');
   const sl = Math.round(s.slack * 2) / 2;
-  if (sl < 0) box(570, 36, 140, 20, 8, C.orange, OUT, 2);
-  text('SLACK ' + sl + 'h', 640, 46, 17, sl < 0 ? C.navy : C.royal, 'center', 'bold');
+  if (sl < 0) box(500, 36, 150, 20, 8, C.orange, OUT, 2);
+  text('SPARE TIME ' + sl + 'h', 575, 46, 16, sl < 0 ? C.navy : C.royal, 'center', 'bold');
+  text('MONITORS ' + s.monitors + '/4', 735, 46, 16, s.monitors ? C.green : C.royal, 'center', 'bold');
   text('L log   T text: ' + SPEED_NAMES[s.speed] + '   P pause   M ' + (muted ? 'unmute' : 'mute'), W - 20, 30, 16, C.royal, 'right', 'bold');
 }
 
@@ -955,75 +1023,119 @@ function drawChoice() {
 }
 
 // ---- Board ------------------------------------------------------------------------------------------
-function ritualResult(cs, k) { return CASES[cs].res[k]; }
+const STEPS = ['CHECK', 'REVIEW', 'ORIGIN', 'FIX'];
+function drawSteps(active) {
+  STEPS.forEach((n, i) => {
+    const x = 640 + i * 156, on = i === active, done = i < active;
+    box(x, 84, 148, 30, 10, on ? C.yellow : done ? C.green : C.white, C.navy, 3);
+    text((i + 1) + ' ' + n, x + 74, 100, 16, C.navy, 'center', 'bold');
+  });
+}
+const nReq = cs => cs.checks.filter(k => k.req).length;
+const nFound = (b, cs) => cs.checks.filter(k => k.req && b.found[k.id]).length;
 function drawBoard() {
-  const b = state.board, cs = CASES[b.c];
+  const b = state.board, cs = CASES[b.c], need = nReq(cs), got = nFound(b, cs);
   ctx.fillStyle = 'rgba(212,222,242,0.97)'; ctx.fillRect(0, 59, W, H - 59);
-  text('CASE ' + b.c.slice(1) + ': ' + cs.title, 40, 86, 28, C.navy, 'left', 'bold');
-  text('FAILING ROWS BOARD  -  run a ritual, inspect the rows, export the suspects', 40, 112, 17, C.royal, 'left', 'bold');
-  // rituals
+  text('CASE ' + b.c.slice(1) + ': ' + cs.title, 40, 96, 28, C.navy, 'left', 'bold');
+  drawSteps(got >= need ? 1 : 0);
+  text('Dataset: ' + cs.dataset + '   |   pick a rule (1-4), pick a column (left / right), press R to run the check', 40, 118, 17, C.royal, 'left', 'bold');
+  // rules
   RIT.forEach((r, i) => {
-    const y = 132 + i * 46, ran = b.ran[r.k], sel = b.sel === i;
-    UI.push({ id: 'rit' + i, x: 30, y, w: 330, h: 42 });
-    const hov = mouse && mouse.x > 30 && mouse.x < 360 && mouse.y > y && mouse.y < y + 42 && !r.locked;
-    box(30, y, 330, 42, 10, r.locked ? '#B3C0E2' : (ran ? (ran === 'found' ? C.orange : C.green) : (hov || sel ? C.turq : C.white)), C.navy, 3);
-    text((i + 1) + '  ' + (r.locked ? 'LOCKED' : r.name.toUpperCase()), 44, y + 14, 17, r.locked ? '#4D5588' : C.navy, 'left', 'bold');
-    text(r.locked ? r.term + ' (Act 2)' : r.term, 44, y + 31, 15, r.locked ? '#4D5588' : C.navy, 'left');
+    const y = 138 + i * 44, sel = b.sel === i;
+    UI.push({ id: 'rit' + i, x: 30, y, w: 330, h: 40 });
+    const hov = mouse && mouse.x > 30 && mouse.x < 360 && mouse.y > y && mouse.y < y + 40 && !r.locked;
+    box(30, y, 330, 40, 10, r.locked ? '#B3C0E2' : (sel || hov ? C.turq : C.white), C.navy, 3);
+    text((i + 1) + '  ' + r.name, 44, y + 14, 17, r.locked ? '#4D5588' : C.navy, 'left', 'bold');
+    text(r.locked ? 'unlocks later' : r.ask, 44, y + 30, 14, r.locked ? '#4D5588' : C.navy, 'left');
   });
   // table
-  const tx = 384, ty = 132; let cx = tx;
-  box(tx - 6, ty - 4, 880, 8 + 40 + 8 * 38, 10, C.white, C.navy, 3);
-  cs.cols.forEach(c => { box(cx, ty, c[1], 34, 4, C.royal, null); text(c[0].toUpperCase(), cx + 10, ty + 18, 16, C.white, 'left', 'bold'); cx += c[1]; });
-  cs.rows.forEach((row, ri) => {
-    const y = ty + 38 + ri * 38, fail = b.found && b.failRows.includes(ri);
-    UI.push({ id: 'row' + ri, x: tx, y, w: 870, h: 36 });
-    box(tx - 2, y, 872, 36, 4, fail ? 'rgba(245,91,65,0.35)' : (ri % 2 ? C.pale : C.white), null);
-    if (b.cur === ri) box(tx - 2, y, 872, 36, 4, null, C.turq, 4);
-    if (fail) poly([[tx + 872, y + 8], [tx + 856, y + 18], [tx + 872, y + 28]], C.orange, OUT, 2);
-    let rx = tx; row.forEach((v, ci) => { const empty = v === ''; text(empty ? '( empty )' : v, rx + 10, y + 19, 18, empty ? C.orange : C.navy, 'left', empty ? 'bold' : ''); rx += cs.cols[ci][1]; });
+  const tx = 384, ty = 136; let cx = tx;
+  box(tx - 6, ty - 4, 880, 342, 10, C.white, C.navy, 3);
+  cs.cols.forEach((c, ci) => {
+    UI.push({ id: 'col' + ci, x: cx, y: ty, w: c[1], h: 34 });
+    box(cx, ty, c[1], 34, 4, b.col === ci ? C.navy : C.royal, b.col === ci ? C.turq : null, 3);
+    text(c[0], cx + 10, ty + 18, 16, C.white, 'left', 'bold'); cx += c[1];
   });
-  // findings panel
+  cs.rows.forEach((row, ri) => {
+    const y = ty + 38 + ri * 37, fail = !!b.fr[ri];
+    UI.push({ id: 'row' + ri, x: tx, y, w: 870, h: 35 });
+    box(tx - 2, y, 872, 35, 4, fail ? 'rgba(245,91,65,0.35)' : (ri % 2 ? C.pale : C.white), null);
+    if (b.cur === ri) box(tx - 2, y, 872, 35, 4, null, C.turq, 4);
+    if (fail) poly([[tx + 872, y + 8], [tx + 856, y + 18], [tx + 872, y + 28]], C.orange, OUT, 2);
+    let rx = tx; row.forEach((v, ci) => { const empty = v === ''; text(empty ? 'NULL' : v, rx + 10, y + 18, 18, empty ? C.orange : C.navy, 'left', empty ? 'bold' : ''); rx += cs.cols[ci][1]; });
+  });
+  { let hx = tx; cs.cols.forEach((c, ci) => { if (b.col === ci) { ctx.save(); ctx.fillStyle = 'rgba(71,191,217,0.16)'; ctx.fillRect(hx, ty + 36, c[1], 8 * 37 - 2); ctx.restore(); } hx += c[1]; }); }
+  // report panel
   box(384, 486, 866, 200, 14, C.navy, C.turq, 4);
-  const sel = RIT[b.sel];
-  text(sel ? (sel.locked ? sel.name.toUpperCase() + ' (locked)' : sel.name.toUpperCase() + ': ' + sel.ask) : 'Pick a ritual: keys 1-4 or click one.', 404, 510, 19, C.turq, 'left', 'bold');
-  const msgCol = b.msg ? (b.found ? C.orange : C.green) : C.pale;
-  wrap(b.msg || 'No ritual run yet. A ritual is a check that scans every row for one kind of problem.', 820, 22, 'bold').forEach((ln, i) => text(ln, 404, 548 + i * 28, 22, msgCol, 'left', 'bold'));
-  const nl = wrap(b.note || (b.found ? 'Up/Down + Enter to inspect a row. E to export the suspects.' : ''), 820, 18);
-  nl.forEach((ln, i) => text(ln, 404, 620 + i * 24, 18, C.pale, 'left'));
-  btn('export', 1030, 640, 200, 36, 'E: EXPORT SUSPECTS', { dis: !b.found, size: 15, fill: b.found ? C.yellow : null });
-  if (b.hintOn) text('H.E.R.O.: ' + cs.hint, 404, 668, 17, C.yellow, 'left', 'bold');
+  const r = RIT[b.sel], colName = cs.cols[b.col][0];
+  text(r && !r.locked ? 'CHECK: ' + r.name + '  on  ' + cs.dataset + '.' + colName : 'CHECK: none selected', 404, 508, 19, C.turq, 'left', 'bold');
+  if (b.rep) {
+    const p = b.rep;
+    text('Condition: ' + p.cond, 404, 538, 18, C.pale, 'left');
+    text(p.res + '   ' + (p.fail ? 'FAIL' : 'PASS'), 404, 568, 21, p.fail ? C.orange : C.green, 'left', 'bold');
+    wrap(p.extra || '', 620, 18, '').forEach((ln, i) => text(ln, 404, 598 + i * 24, 18, C.white, 'left'));
+  } else {
+    wrap(b.msg || 'A check scans every row of the dataset for one kind of problem and reports how many rows pass. Pick a rule and a column, then run it.', 620, 20, 'bold').forEach((ln, i) => text(ln, 404, 544 + i * 28, 20, C.pale, 'left', 'bold'));
+  }
+  const foot = b.note || (b.hintOn ? 'H.E.R.O.: ' + cs.hint : '');
+  wrap(foot, 640, 16, b.note ? '' : 'bold').forEach((ln, i) => text(ln, 404, 650 + i * 22, 16, b.note ? C.pale : C.yellow, 'left', b.note ? '' : 'bold'));
+  btn('hint', 1040, 498, 196, 34, 'H: HINT', { size: 15 });
+  btn('run', 1040, 542, 196, 40, 'R: RUN CHECK', { size: 17, fill: C.turq });
+  text('ISSUES FOUND ' + got + ' of ' + need, 1138, 606, 16, got >= need ? C.green : C.pale, 'center', 'bold');
+  btn('export', 1040, 630, 196, 44, 'E: LOG THE ISSUES', { dis: got < need, size: 15, fill: got >= need ? C.yellow : null });
 }
-function runRitual(i) {
-  const b = state.board, r = RIT[i], cs = CASES[b.c]; if (!r) return; b.sel = i;
-  if (r.locked) { b.msg = r.name + ' is locked until Act 2. Rituals are earned, not looted.'; b.found = b.found; sfx('bad'); return; }
-  const res = ritualResult(b.c, r.k);
+function selectRule(i) {
+  const b = state.board, r = RIT[i]; if (!r) return; b.sel = i; b.rep = null; b.note = '';
+  if (r.locked) { b.msg = r.name + ' is not available yet. It unlocks later in the project.'; sfx('bad'); } else { b.msg = ''; sfx('pick'); }
+}
+function runCheck() {
+  const b = state.board, cs = CASES[b.c], r = RIT[b.sel]; b.rep = null; b.msg = ''; b.note = '';
+  if (!r) { b.msg = 'Pick a rule first: keys 1 to 4, or click one in the list.'; sfx('bad'); return; }
+  if (r.locked) { selectRule(b.sel); return; }
+  const colName = cs.cols[b.col][0], N = cs.rows.length;
+  const ck = cs.checks.find(k => k.rule === r.k && (!k.cols || k.cols.includes(b.col)));
   sfx('scan');
-  if (res && res.fail.length) { b.ran[r.k] = 'found'; b.found = true; b.failRows = res.fail; b.msg = res.msg; b.note = 'Rows marked orange fail this check. Up/Down + Enter to inspect one; E exports the suspects.'; b.ok = false; }
-  else {
-    if (!b.ran[r.k]) { state.slack -= tune.wrong_ritual_cost; state.misses++; b.hintOn = true; toast('Wasted ' + tune.wrong_ritual_cost + ' hours on a clean check'); }
-    b.ran[r.k] = 'clean'; b.msg = NOFIND[r.k] + ' (Nothing failed here.)';
+  if (ck) {
+    b.found[ck.id] = true; ck.fail.forEach(i => { b.fr[i] = ck; });
+    const pass = N - ck.fail.length;
+    b.rep = { cond: ck.cond, fail: true, extra: ck.extra, res: ck.line || (pass + ' of ' + N + ' rows pass (' + (Math.round(pass / N * 1000) / 10) + '%)   Threshold 100%') };
+  } else {
+    const key = r.k === 'volume' ? 'volume' : r.k + ':' + b.col;
+    if (!b.ran[key]) {
+      b.ran[key] = 1; b.hintOn = true;
+      if (b.wasted < tune.wrong_check_cap) { b.wasted++; state.slack -= tune.wrong_check_cost; state.misses++; toast('Nothing found. That check cost ' + tune.wrong_check_cost + ' hours.'); }
+      else toast('Nothing found.');
+    }
+    b.rep = { cond: CLEAN[r.k](colName), fail: false, extra: 'No problem found here. Try another rule or another column.', res: r.k === 'volume' ? 'Row count is in the usual range.' : N + ' of ' + N + ' rows pass (100%)   Threshold 100%' };
   }
 }
 function boardUpdate(cid) {
-  const b = state.board, cs = CASES[b.c];
-  if (b.sel == null) b.sel = -1;
-  for (let i = 0; i < 4; i++) if (pressed('Digit' + (i + 1)) || pressed('Numpad' + (i + 1))) runRitual(i);
-  for (let i = 4; i < 8; i++) if (pressed('Digit' + (i + 1)) || pressed('Numpad' + (i + 1))) runRitual(i);
+  const b = state.board, cs = CASES[b.c], need = nReq(cs), got = nFound(b, cs);
+  for (let i = 0; i < 8; i++) if (pressed('Digit' + (i + 1)) || pressed('Numpad' + (i + 1))) selectRule(i);
+  if (pressed('ArrowRight')) { b.col = Math.min(cs.cols.length - 1, b.col + 1); b.rep = null; }
+  if (pressed('ArrowLeft')) { b.col = Math.max(0, b.col - 1); b.rep = null; }
   if (pressed('ArrowDown')) b.cur = Math.min(7, b.cur + 1); if (pressed('ArrowUp')) b.cur = Math.max(0, b.cur - 1);
   if (pressed('Enter') || pressed('Space')) inspect(b.cur);
-  if (cid && cid.startsWith('rit')) runRitual(+cid.slice(3));
+  if (pressed('KeyR') || cid === 'run') runCheck();
+  if (pressed('KeyH') || cid === 'hint') { b.hintOn = true; b.note = ''; sfx('pick'); }
+  if (cid && cid.startsWith('rit')) selectRule(+cid.slice(3));
+  if (cid && cid.startsWith('col')) { b.col = +cid.slice(3); b.rep = null; sfx('pick'); }
   if (cid && cid.startsWith('row')) { b.cur = +cid.slice(3); inspect(b.cur); }
-  if ((pressed('KeyE') || cid === 'export') && b.found) { sfx('ok'); state.board = null; run(); }
+  if ((pressed('KeyE') || cid === 'export') && got >= need) { sfx('ok'); state.board = null; run(); }
 }
-function inspect(i) { const b = state.board, cs = CASES[b.c]; b.cur = i; b.note = (b.found && b.failRows.includes(i) ? cs.notes[i] : null) || (b.found ? 'This row looks fine. Boring. Beautiful.' : 'Run a ritual first, then the failing rows light up.'); }
+function inspect(i) {
+  const b = state.board, ck = b.fr[i]; b.cur = i;
+  b.note = ck ? (ck.notes[i] || 'This row fails the check.') : 'This row passes every check you have run so far.';
+}
 
 // ---- Trace ----------------------------------------------------------------------------------------------
 function traceStatus(t) { const cs = CASES[t.c]; return [0, 1, 2, 3].map(i => t.seen[i] ? cs.nodes[i][0] : 'idle'); }
 function drawTrace() {
   const t = state.trace, cs = CASES[t.c];
   ctx.fillStyle = 'rgba(212,222,242,0.97)'; ctx.fillRect(0, 59, W, H - 59);
-  text('CASE ' + t.c.slice(1) + ': TRACE IT BACK', 40, 86, 28, C.navy, 'left', 'bold');
-  text('The report is where you SEE the error. Find where it BEGINS: the first step that is already wrong.', 40, 114, 18, C.royal, 'left', 'bold');
+  text('CASE ' + t.c.slice(1) + ': FIND THE ORIGIN', 40, 98, 28, C.navy, 'left', 'bold');
+  drawSteps(2);
+  text('The report shows the error, it does not cause it. Find the first step where the data is already wrong.', 40, 132, 18, C.royal, 'left', 'bold');
   const st = traceStatus(t), flag = {}; st.forEach((v, i) => { if (v !== 'idle') flag[i] = v; });
   const rootIdx = cs.root;
   const dots = t.done ? flowDots(rootIdx, rootIdx, C.orange) : [];
@@ -1031,13 +1143,12 @@ function drawTrace() {
   [0, 1, 2, 3].forEach(i => UI.push({ id: 'node' + i, x: 70 + i * 300, y: 170, w: 230, h: 150 }));
   box(70, 360, 1140, 130, 14, C.navy, C.turq, 4);
   const nd = cs.nodes[t.cur];
-  text(PIPE[t.cur].n + ' sees:', 94, 384, 19, C.turq, 'left', 'bold');
+  text(PIPE[t.cur].n + ':', 94, 384, 19, C.turq, 'left', 'bold');
   wrap(t.seen[t.cur] ? nd[1] : 'Press Enter or click to look inside this step.', 1080, 22, '').forEach((ln, i) => text(ln, 94, 418 + i * 29, 22, C.white, 'left'));
   box(70, 510, 1140, 170, 14, C.white, C.navy, 4);
-  const msg = t.msg || 'Left/Right: pick a step.  Enter: look inside.  R (or the button): "It begins HERE."';
+  const msg = t.msg || 'Left/Right: pick a step.  Enter: look inside.  R (or the button): "The error starts HERE."';
   wrap(msg, 1080, 22, 'bold').forEach((ln, i) => text(ln, 94, 540 + i * 29, 22, C.navy, 'left', 'bold'));
-  if (t.done) box(94, 650, 150, 8, 4, C.green, null);
-  btn('mark', 880, 620, 310, 46, 'R: IT BEGINS HERE', { fill: C.yellow, size: 20 });
+  btn('mark', 880, 620, 310, 46, 'R: THE ERROR STARTS HERE', { fill: C.yellow, size: 18 });
 }
 function traceUpdate(cid) {
   const t = state.trace, cs = CASES[t.c];
@@ -1047,9 +1158,9 @@ function traceUpdate(cid) {
   if (pressed('Enter') || pressed('Space')) { t.seen[t.cur] = true; sfx('pick'); }
   if (pressed('KeyR') || cid === 'mark') {
     t.seen[t.cur] = true;
-    if (t.cur === cs.root) { t.done = 1; t.msg = 'ORIGIN FOUND. Everything after this step is just carrying the mistake. Time to decide what to do about it.'; sfx('ok'); }
-    else if (t.cur > cs.root) { t.msg = 'That is where you SEE it, not where it BEGINS. Look one step earlier: is the data already wrong there?'; sfx('bad'); }
-    else { t.msg = 'That step is fine. Look at the first step where things go wrong, further downstream.'; sfx('bad'); }
+    if (t.cur === cs.root) { t.done = 1; t.msg = 'ORIGIN FOUND. ' + cs.why + ' Press Space to decide how to fix it.'; sfx('ok'); }
+    else if (t.cur > cs.root) { t.msg = 'That is where you see the error. It starts earlier. Look at the step before: is the data already wrong there?'; sfx('bad'); }
+    else { t.msg = 'The data is still correct at this step. The error starts further down the chain.'; sfx('bad'); }
   }
 }
 
@@ -1057,32 +1168,35 @@ function traceUpdate(cid) {
 function drawCascade() {
   const s = state.casc, cs = CASES[s.c], root = cs.root, t = s.t, dur = tune.cascade_seconds, k = s.kind;
   ctx.fillStyle = 'rgba(212,222,242,0.97)'; ctx.fillRect(0, 59, W, H - 59);
-  const title = k === 'source' ? 'FIX AT THE SOURCE' : k === 'patch' ? 'PATCH THE REPORT' : 'GUESS IN THE PRINTER';
-  text(title, W / 2, 96, 32, C.navy, 'center', 'bold'); box(W / 2 - 160, 118, 320, 8, 4, k === 'source' ? C.green : C.orange, null);
+  drawSteps(3);
+  const title = k === 'source' ? 'FIX AT THE SOURCE' : k === 'patch' ? 'CORRECT THE REPORT' : 'WORKAROUND IN THE POWER ENGINE';
+  text(title, W / 2, 150, 32, C.navy, 'center', 'bold'); box(W / 2 - 160, 172, 320, 8, 4, k === 'source' ? C.green : C.orange, null);
   const p = Math.min(1, t / dur), st = ['ok', 'ok', 'ok', 'ok'];
   let dots = [], o = {}, cap = '';
   for (let i = 0; i < 4; i++) st[i] = i >= root ? 'bad' : 'ok';
   if (k === 'source') {
     const gateT = 0.18;
-    if (p < gateT) dots = flowDots(root, root, C.orange); else { o.gate = root - 0.5 + 0.5; for (let i = root; i < 4; i++) { const pp = (p - gateT) / 0.5; st[i] = pp > (i - root) / (4 - root) ? 'ok' : 'bad'; } }
+    if (p < gateT) dots = flowDots(root, root, C.orange); else { for (let i = root; i < 4; i++) { const pp = (p - gateT) / 0.5; st[i] = pp > (i - root) / (4 - root) ? 'ok' : 'bad'; } }
     if (p >= gateT) o.gate = root;
-    cap = p < gateT ? 'The error keeps travelling downstream...' : p < 0.7 ? 'A gate at the point of entry: bad values no longer get in. Downstream, everything turns clean by itself.' : 'Fixed once. It stays fixed.';
+    cap = p < gateT ? 'The error is still coming in...' : p < 0.7 ? 'You fix the origin. Bad values can no longer get in, and the records are corrected. Every step after it turns clean.' : 'Fixed once, with a monitor on top. It stays fixed.';
     if (p >= gateT && p < 0.7) dots = flowDots(root, root + 1, C.orange).filter(d => d.p < (1 - (p - gateT) * 2));
   } else if (k === 'patch') {
     dots = flowDots(root, root, C.orange);
-    if (p > 0.2 && p < 0.55) { st[3] = 'ok'; o.bandage = 3; cap = 'The report is cleaned. Green! Everyone claps.'; }
-    else if (p >= 0.55) { st[3] = 'bad'; cap = '...and the same errors keep arriving, because nothing stopped them at the start.'; dots = dots.concat(flowDots(root, root, C.orange).map(d => ({ seg: d.seg, p: (d.p + 0.3) % 1, col: C.orange, dy: 14 }))); }
+    if (p > 0.2 && p < 0.55) { st[3] = 'ok'; o.bandage = 3; cap = 'You correct the report. It looks fine.'; }
+    else if (p >= 0.55) { st[3] = 'bad'; cap = '...but the origin was not touched, so the same errors keep arriving.'; dots = dots.concat(flowDots(root, root, C.orange).map(d => ({ seg: d.seg, p: (d.p + 0.3) % 1, col: C.orange, dy: 14 }))); }
     else cap = 'The error travels all the way to the report...';
   } else {
     dots = flowDots(root, root, C.orange);
-    if (p > 0.2) { o.mask = 2; dots = dots.map(d => d.seg >= 2 ? { seg: d.seg, p: d.p, col: C.green } : d); st[3] = 'ok'; st[2] = 'warn'; cap = 'The Printer guesses a value. The report goes green. The data is still wrong, and now your checks cannot see it.'; }
-    else cap = 'The error reaches the Printer...';
+    if (p > 0.2) { o.mask = 2; dots = dots.map(d => d.seg >= 2 ? { seg: d.seg, p: d.p, col: C.green } : d); st[3] = 'ok'; st[2] = 'warn'; cap = 'A workaround rule changes the value. The report looks fine. The data is still wrong, and your checks cannot see it anymore.'; }
+    else cap = 'The error reaches the power engine...';
   }
-  drawPipeline(Object.assign({ x: 70, y: 220, w: 230, h: 150, gap: 70, st, dots }, o));
-  box(70, 440, 1140, 120, 14, C.navy, C.turq, 4);
-  wrap(cap, 1080, 24, 'bold').forEach((ln, i) => text(ln, W / 2, 478 + i * 32, 24, C.white, 'center', 'bold'));
+  drawPipeline(Object.assign({ x: 70, y: 250, w: 230, h: 150, gap: 70, st, dots }, o));
+  box(70, 450, 1140, 110, 14, C.navy, C.turq, 4);
+  wrap(cap, 1080, 24, 'bold').forEach((ln, i) => text(ln, W / 2, 486 + i * 32, 24, C.white, 'center', 'bold'));
   const f = k === 'source' ? tune.fire_source_drop : (k === 'patch' ? tune.fire_patch_dip : tune.fire_guess_dip);
-  box(290, 584, 700, 40, 12, k === 'source' ? C.green : C.orange, OUT, 3); text((k === 'source' ? 'Silent fire -' + f + '%, for good.' : 'Silent fire -' + f + '% (for now).') + '  Slack -' + (k === 'source' ? tune.source_cost : tune.patch_cost) + 'h.', W / 2, 604, 20, C.navy, 'center', 'bold');
+  const cost = k === 'source' ? tune.source_cost : tune.patch_cost;
+  box(250, 584, 780, 40, 12, k === 'source' ? C.green : C.orange, OUT, 3);
+  text('Data quality +' + f + '%' + (k === 'source' ? ', for good.' : ' (for now).') + '  Spare time -' + cost + 'h.' + (k === 'source' ? '  Monitor added.' : ''), W / 2, 604, 20, C.navy, 'center', 'bold');
   if (t > tune.skip_after) text('Space to continue', W / 2, 654, 18, C.royal, 'center', 'bold');
 }
 </script>
@@ -1095,29 +1209,31 @@ function drawTCard() {
   text(c.a, W / 2, 330, 72, C.white, 'center', 'bold'); text(c.b, W / 2, 410, 28, C.yellow, 'center', 'bold');
   ctx.restore();
 }
-const WHAT = { source: ['Fixed at the source', C.green], patch: ['Patched the report', C.orange], guess: ['Guessed in the Printer', C.orange] };
+const WHAT = { source: ['Fixed at the source', C.green], patch: ['Corrected the report', C.orange], guess: ['Workaround in the engine', C.orange] };
 function drawDash() {
   const s = state; clear(DIM); drawBG('office'); ctx.fillStyle = 'rgba(212,222,242,0.96)'; ctx.fillRect(0, 59, W, H - 59);
-  text('YOUR CASCADE REPORT', W / 2, 96, 34, C.navy, 'center', 'bold');
-  text('What each decision did to the silent fire this week', W / 2, 130, 20, C.royal, 'center', 'bold');
+  text('ISSUE LOG', W / 2, 96, 34, C.navy, 'center', 'bold');
+  text('What you found this week, where it came from, and what you did about it', W / 2, 130, 20, C.royal, 'center', 'bold');
   const rows = ['c1', 'c2', 'c3', 'c4'], top = 164;
   box(80, top - 6, 1120, 44, 8, C.royal, null);
-  [['CASE', 100], ['WHAT YOU DID', 480], ['WHAT HAPPENED NEXT', 760]].forEach(h => text(h[0], h[1], top + 16, 17, C.white, 'left', 'bold'));
+  [['ISSUE', 100], ['ROOT CAUSE', 410], ['WHAT YOU DID', 650], ['RESULT', 930]].forEach(h => text(h[0], h[1], top + 16, 17, C.white, 'left', 'bold'));
   rows.forEach((c, i) => {
-    const y = top + 50 + i * 62, k = s.cases[c] || 'patch';
+    const y = top + 50 + i * 62, k = s.cases[c] || 'patch', lg = CASES[c].log;
     box(80, y, 1120, 54, 8, i % 2 ? C.pale : C.white, C.navy, 2);
-    text(CASES[c].title, 100, y + 28, 20, C.navy, 'left', 'bold'); text(WHAT[k][0], 480, y + 28, 20, WHAT[k][1], 'left', 'bold');
-    const after = k === 'source' ? 'Never came back.' : c === 'c4' ? 'Will come back at the next import.' : k === 'patch' ? 'Came back. Cost ' + tune.recur_cost + 'h.' : 'Came back, hidden from checks. Cost ' + tune.recur_cost + 'h.';
-    text(after, 760, y + 28, 19, k === 'source' ? C.green : C.orange, 'left', 'bold');
+    text((i + 1) + '  ' + lg.issue, 100, y + 28, 18, C.navy, 'left', 'bold'); text(lg.cause, 410, y + 28, 18, C.navy, 'left');
+    text(WHAT[k][0], 650, y + 28, 18, WHAT[k][1], 'left', 'bold');
+    const after = k === 'source' ? 'Fixed. Monitor added.' : c === 'c4' ? 'Will repeat next import.' : k === 'patch' ? 'Came back. -' + tune.recur_cost + 'h.' : 'Came back, hidden. -' + tune.recur_cost + 'h.';
+    text(after, 930, y + 28, 18, k === 'source' ? C.green : C.orange, 'left', 'bold');
   });
-  const y2 = top + 50 + 4 * 62 + 14;
+  const y2 = top + 50 + 4 * 62 + 14, q = Math.round(Math.max(0, Math.min(100, 100 - s.fire)));
   box(80, y2, 1120, 110, 12, C.navy, C.turq, 3);
   text('Fixed at the source: ' + s.fixes + ' of 4', 110, y2 + 30, 24, C.green, 'left', 'bold');
   text('Errors that came back: ' + s.recur, 110, y2 + 66, 24, s.recur ? C.orange : C.green, 'left', 'bold');
-  text('Slack left: ' + (Math.round(s.slack * 2) / 2) + 'h', 560, y2 + 30, 24, s.slack < 0 ? C.orange : C.white, 'left', 'bold');
-  text('Silent fire: ' + Math.round(s.fire) + '%', 560, y2 + 66, 24, s.fire < 35 ? C.green : s.fire < 65 ? C.yellow : C.orange, 'left', 'bold');
-  text('Errors hidden by guesses: ' + s.hidden, 860, y2 + 30, 24, s.hidden ? C.orange : C.green, 'left', 'bold');
-  text('Patch: quick, comes back. Guess: hides it. Source: slow once, then gone.', 110, y2 + 96, 17, C.pale, 'left');
+  text('Spare time left: ' + (Math.round(s.slack * 2) / 2) + 'h', 560, y2 + 30, 24, s.slack < 0 ? C.orange : C.white, 'left', 'bold');
+  text('Data quality: ' + q + '%', 560, y2 + 66, 24, q > 65 ? C.green : q > 35 ? C.yellow : C.orange, 'left', 'bold');
+  text('Monitors: ' + s.monitors + ' of 4', 860, y2 + 30, 24, s.monitors ? C.green : C.orange, 'left', 'bold');
+  text('Hidden by workarounds: ' + s.hidden, 860, y2 + 66, 24, s.hidden ? C.orange : C.green, 'left', 'bold');
+  text('Correcting the report is quick but the error comes back. A workaround hides it. A source fix is slow once, then done.', 110, y2 + 96, 17, C.pale, 'left');
   text('Space: take it to the Director', W / 2, 690, 20, C.royal, 'center', 'bold');
 }
 function drawLog() {
@@ -1134,11 +1250,11 @@ function drawResults() {
   ['midas', 'earwig', 'sam', 'dana'].forEach((id, i) => { const x = 180 + i * 150; box(x - 68, 390, 136, 28, 8, C.white, OUT, 2); text(good ? HERO[id].good : HERO[id].bad, x, 405, 16, C.navy, 'center', 'bold'); });
   box(790, 70, 440, 330, 18, 'rgba(20,18,63,0.92)', e.col, 5);
   text('ENDING', 1010, 100, 20, C.pale, 'center', 'bold'); text(e.name, 1010, 144, 38, e.col, 'center', 'bold');
-  wrap(e.text, 400, 19).forEach((ln, i) => text(ln, 810, 188 + i * 25, 19, C.white, 'left'));
+  wrap(e.text, 400, 18).forEach((ln, i) => text(ln, 810, 186 + i * 24, 18, C.white, 'left'));
   box(40, 420, 1200, 260, 18, 'rgba(255,255,255,0.96)', C.navy, 4);
-  text('THE THREE RULES', 70, 450, 24, C.royal, 'left', 'bold');
-  ['1. Check early. Run the ritual before the report repeats the lie.', '2. Trace it back to where the data was born, not where you noticed.', '3. Fix it THERE. A patched report is a bandage on a leaking pipe.'].forEach((r, i) => text(r, 70, 486 + i * 32, 22, C.navy, 'left', 'bold'));
-  text('Source fixes ' + s.fixes + '/4   Came back ' + s.recur + '   Hidden by guesses ' + s.hidden + '   Slack ' + (Math.round(s.slack * 2) / 2) + 'h   Fire ' + Math.round(s.fire) + '%', 70, 600, 20, C.royal, 'left', 'bold');
+  text('THREE RULES TO KEEP', 70, 450, 24, C.royal, 'left', 'bold');
+  ['1. Check early. Run the rule before the report repeats the error.', '2. Trace it back to where the data was created, not where you noticed it.', '3. Fix it there and add a monitor. A corrected report is only a bandage.'].forEach((r, i) => text(r, 70, 486 + i * 32, 22, C.navy, 'left', 'bold'));
+  text('Source fixes ' + s.fixes + '/4   Monitors ' + s.monitors + '/4   Came back ' + s.recur + '   Hidden ' + s.hidden + '   Spare time ' + (Math.round(s.slack * 2) / 2) + 'h   Data quality ' + Math.round(Math.max(0, 100 - s.fire)) + '%', 70, 600, 20, C.royal, 'left', 'bold');
   const names = ['source', 'borrowed', 'tape', 'fire'];
   text('Endings found: ' + found.length + ' of 4', 70, 636, 20, C.navy, 'left', 'bold');
   names.forEach((n, i) => { if (found.includes(n)) box(412 + i * 200, 626, 8, 20, 3, ENDINGS[n].col, OUT, 2); text((found.includes(n) ? ENDINGS[n].name : '??? (not found)'), 428 + i * 200, 636, 15, found.includes(n) ? C.navy : C.royal, 'left', 'bold'); });
@@ -1148,7 +1264,7 @@ function drawTitle() {
   clear(C.pale); BG.lobby(); ctx.fillStyle = 'rgba(255,255,255,0.3)'; ctx.fillRect(0, 0, W, H);
   drawFig('M', 190, 560, 0.9, 'smug', false); drawFig('W', 1080, 560, 0.9, 'shock', false); drawFig('midas', 900, 590, 0.55, 'sad', false, false);
   text('AETHER MATRIX', W / 2, 110, 76, C.navy, 'center', 'bold'); text('GUARDIANS OF THE CORE', W / 2, 176, 36, C.royal, 'center', 'bold');
-  text('A visual novel about data quality and heroes with terrible powers', W / 2, 226, 22, C.navy, 'center', 'bold');
+  text('You are the Data Manager of a lab that makes superheroes. Bad data makes bad powers.', W / 2, 226, 21, C.navy, 'center', 'bold');
   box(400, 270, 480, 230, 16, 'rgba(20,18,63,0.9)', C.turq, 4);
   CONTROLS.forEach((c, i) => text(c, W / 2, 304 + i * 32, 18, C.pale, 'center'));
   btn('new', 440, 430, 190, 48, 'ENTER: NEW GAME', { fill: C.yellow, size: 17 });
@@ -1200,7 +1316,7 @@ const scenes = {
     update() {},
     draw() {
       window.FIGMODE = true; clear(C.pale); UI.length = 0; state.moods = {};
-      const ids = [['W', 'You, the Warden'], ['M', 'Moira Vault'], ['B', 'Director Bellweather'], ['O', 'Otis Quill'], ['H', 'H.E.R.O.'], ['midas', 'Midas Jr.'], ['earwig', 'Captain Earwig'], ['sam', 'Sunny Sam'], ['dana', 'Downdraft Dana'], ['toaster', 'Toaster T-2000']];
+      const ids = [['W', 'You, Data Manager'], ['M', 'Moira Vault'], ['B', 'Director Bellweather'], ['O', 'Otis Quill'], ['H', 'H.E.R.O.'], ['midas', 'Midas Jr.'], ['earwig', 'Captain Earwig'], ['sam', 'Sunny Sam'], ['dana', 'Downdraft Dana'], ['toaster', 'Toaster T-2000']];
       ids.forEach((it, i) => { const x = 130 + (i % 5) * 255, y = i < 5 ? 330 : 650; ctx.save(); ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.fillRect(x - 120, y - 290, 240, 330); ctx.restore(); drawFig(it[0], x, y, 0.6, 'neutral', false, true); text(it[1], x, y + 28, 20, C.navy, 'center', 'bold'); });
       window.FIGMODE = false;
     },

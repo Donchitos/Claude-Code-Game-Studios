@@ -1,24 +1,25 @@
-L1	pass	evidence/figures.png	Flat-vector figures with distinct silhouettes in the given palette; board and cascade screens use the roles (orange corruption, turquoise tools, green validated). evidence/board1.png
+L1	pass	evidence/figures.png	Flat-vector figures with distinct silhouettes in the given palette; board and cascade screens use the roles (orange corruption, turquoise tools, green validated). evidence/iteration-2-board1.png
 L2	not_assessed	-	The reference link was never opened (the skill never opens links); the look takes the format as the person described it.
-L3	pass	evidence/play.png	2D, static camera (built on canvas, not dom: the starter's check hooks need it).
-F1	pass	evidence/play.png	Speaker tab, face moods and typed text on screen; blips (index.html:152), speed (index.html:302) and log (index.html:1117) in code. Sound was not heard.
-F2	pass	evidence/board1.png	4 rituals plus 4 locked, failing rows tinted, inspect notes, export.
-F3	pass	evidence/trace1.png	Four-step pipeline, inspect each, mark the origin; cascade animation in evidence/casc_source.png.
-F4	pass	evidence/casc_guess.png	Patch, guess and source each play their own cascade; the dashboard shows the outcomes (evidence/dash.png).
-F5	pass	evidence/dash.png	Dashboard then three objections with one right answer each; verdict at the script label 'verdict' (index.html:509).
-F6	pass	evidence/result_fire.png	4 named endings, found-count, play again from first_choice; a scripted walk reached an ending on 4 paths.
-F7	pass	index.html:291	Autosave on every choice (index.html:554) and a pause menu save; not exercised in a headless run.
-F8	pass	evidence/trace1.png	Launch day count and slack hours in the HUD on every screen.
-S1	pass	evidence/board1.png	Built for real, three cases plus a volume case.
-S2	pass	evidence/board1.png	Volume, Uniqueness, Completeness, Consistency each find rows in a case; four others shown locked.
-S3	pass	evidence/trace1.png	HUD counts days and slack; slack is spent and earned by choices.
-S4	pass	evidence/casc_source.png	The pipeline view with dots, a gate, a disguise and a bandage.
-M1	pass	index.html:329	The badge reads DATA WARDON, first name TBD.
-M2	pass	evidence/play.png	H.E.R.O. welcomes the Warden in the first lines.
-M3	pass	index.html:342	Coffee with an HR file, the alert, and the pasta cafeteria are all there, though the alert comes after Moira's pipeline explainer rather than inside the first minute.
-M4	broken	index.html:362	The player does not click a red alert: it is spoken. The board has 8 rows with 3 failing, not 6 with 1.
-M5	pass	evidence/trace1.png	Tracing the blank to the optional intake field is the case 1 payoff.
-C1	broken	index.html:383	Trouble arrives as cases 2 to 4 on later days, one at a time, not three heroes at once at minute 3-4.
-C2	pass	evidence/dash.png	Patched and guessed errors return with costs (recur nodes, index.html:561).
-C3	pass	evidence/result_fire.png	No dead end: a scripted walk of all-patch, all-guess, all-source and a mix each reached an ending.
+L3	pass	evidence/iteration-2-play.png	2D, static camera (built on canvas, not dom: the starter's check hooks need it).
+F1	pass	evidence/iteration-2-play.png	Speaker tab, face moods and typed text on screen; blips (index.html:156), speed (index.html:326) and log (index.html:1239) in code. Sound was not heard.
+F2	pass	evidence/iteration-2-board1.png	Rule list (4 open, 4 locked), column picker, monitor-style report (rows pass, threshold, FAIL), failing rows tinted, issues counter, inspect notes. Case 3 needs two checks (evidence/iteration-2-board_c3.png).
+F3	pass	evidence/iteration-2-trace1.png	Four-step pipeline, inspect each, mark the origin, root cause explained; cascade animation in evidence/iteration-2-casc_guess.png.
+F4	pass	evidence/iteration-2-casc_guess.png	Correct-the-report, workaround and source fix each play their own cascade; the issue log shows the outcomes (evidence/iteration-2-dash.png).
+F5	pass	evidence/iteration-2-dash.png	Issue log then three objections with one right answer each; verdict at the script label 'verdict' (index.html:554).
+F6	pass	evidence/result_fire.png	4 named endings, found-count, play again from first_choice; a scripted walk reached an ending on 5 paths.
+F7	pass	index.html:599	Autosave on every choice (index.html:599) and a pause menu save; not exercised in a headless run.
+F8	pass	evidence/iteration-2-small.png	Launch day count, spare time hours and monitors count in the HUD on every screen.
+S1	pass	evidence/iteration-2-board1.png	Check board built for real on four datasets.
+S2	pass	evidence/iteration-2-board1.png	Completeness, Uniqueness, Consistency and Volume each find rows in a case; four other rules shown locked.
+S3	pass	evidence/iteration-2-small.png	HUD counts days and spare time; time is spent by wrong checks and rework and earned by choices.
+S4	pass	evidence/iteration-2-casc_guess.png	The pipeline view with dots, a gate, a workaround tag and a bandage.
+S5	pass	evidence/iteration-2-dash.png	Monitors are counted (HUD, issue log) when a source fix adds one; they do not run as a system, as the brief says.
+M1	pass	index.html:355	The badge reads DATA MANGER, introduced by the monitoring bot H.E.R.O.
+M2	pass	evidence/iteration-2-steps.png	Moira explains the lab, the pipeline, the four steps of the job and the rules before the first alert (index.html:362-390).
+M3	pass	index.html:391	The first alert: Midas Jr. touched the cafeteria and it is spaghetti.
+M4	pass	evidence/iteration-2-board1.png	The board opens on hero_specs; Completeness on power_type shows 5 of 8 rows pass, 3 fail.
+M5	pass	evidence/iteration-2-trace1.png	Tracing the blank to the optional field on the entry form is the case 1 payoff.
+C1	pass	evidence/iteration-2-board_c3.png	Four cases on four days, one at a time, each with a different rule and column.
+C2	pass	evidence/iteration-2-dash.png	Corrected and workaround errors return with costs (index.html:606).
+C3	pass	evidence/result_fire.png	No dead end: a scripted walk of source, patch, guess, mix and a wrong-check path each reached an ending.
 C4	not_assessed	-	Describes what grows later; nothing in the slice to look at.

@@ -9,11 +9,13 @@ Palette: Bleu Nuit #24226A, Bleu Royal #323C8E, Bleu Clair #D4DEF2, Orange #F55B
 
 After play: pour le style visuel, c'est très bleu bleu, possible de nuancer un peu plus avec le bleu clair pour éviter la surcharge ?
 
-**Pitch:** In a lab that manufactures superheroes, you are the new Data Warden, and every bad value that slips into the source vault comes out the other end as a hero with a useless power. *(inferred (strong))*
+After play (2): "ok, après essai, le scenario et le dialogue sont assez étranges, l'humour fonctionne à peu près mais ça manque de logique et d'explications, il n'y a pas d'explications sur qui ont est ce qu'on fait la et dans l'ensemble c'est complexe à suivre. pour les exercices, pareils, gros manque de clarté je trouve, il faudrait peut etre revoir pour qu'ils soient bien plus sérieux er proche d'une strucutre réelle. On va enlever le terme data warden et remettre data manager, dont le but est d'aider les scientifiques qui créent des super héros et les erreurs entrainent des faux pouvoirs pourris comme mis en avant précédemment. Pour le style d'écriture, tu peux regarder comment j'écris pour t'en inspirer, évitons les phrases qui font trop ia notamment"
+
+**Pitch:** In a lab that manufactures superheroes, you are the new Data Manager at Aetheria Hero Lab. Scientists type each hero's specs into a form, a machine builds the powers from them, and every bad value that gets in comes out as a hero with a rotten power. You help the scientists by running data quality checks, finding where each error starts, and fixing it there. *(inferred (strong))*
 
 **Genre:** visual novel with an investigation board (a short scene, choices, 3+ endings).
 
-**Controls:** click or Space/Enter to advance, click or keys 1-3 to choose, click rows and tool buttons on the investigation board, `L` for the log, a text-speed setting, `P` or Esc for pause.
+**Controls:** click or Space/Enter to advance, click or keys 1-3 to choose, on the check board: keys 1-4 pick a rule, Left/Right pick a column, `R` runs the check, Up/Down + Enter inspect a row, `E` logs the issues, `L` for the log, a text-speed setting, `P` or Esc for pause.
 
 **Question:** does a short, absurd scene make "fix it at the source, not in the report" stick, because the player watches the damage travel downstream? *(guessed)*
 
@@ -27,15 +29,15 @@ After play: pour le style visuel, c'est très bleu bleu, possible de nuancer un 
 - View: 2D · Camera: static (renderer: dom).
 
 ## First minute
-The Warden's badge prints, misspelled. A cheerful intercom welcomes them to the Hero Factory. The mentor hands over a coffee and the first alert goes off: a newly released hero, "Golden Touch", has turned the cafeteria into spaghetti. The player clicks the red alert, the board opens on 6 rows of hero records, and the first check (look for blanks) lights one row orange. The hook pays off when that blank is traced to the intake form: one missing field made a whole superpower.
+A monitoring bot (H.E.R.O.) welcomes the new Data Manager and the badge prints misspelled. The senior data manager, Moira, explains in plain words what the lab does, how a hero moves from entry form to registry to power engine to launch report, and what the four steps of the job are. Then the first alert goes off: Midas Jr. has turned the cafeteria into spaghetti. The board opens on the hero_specs dataset, the player runs a Completeness check on power_type, and 3 of 8 rows fail. The hook pays off when the blank is traced to the entry form, where the field is optional.
 
 ## Challenge
-Real trouble arrives at minute 3-4: three more heroes fail at once (hearing only the wrong sounds, invincible only at one exact UV level, a flight that works only downwards) and the launch clock starts ticking. Patching a report downstream feels fast and works for one scene, then the same error comes back bigger, with the Director louder. A wrong call never ends the game: it sends you to a worse ending. What grows later: more checks, more feeds, more owners.
+Four cases arrive on four days, one at a time (an empty required field, a duplicate ID, values that disagree with each other, a load of 4,000 rows instead of 40), each needing a different rule and a different column, and the launch clock keeps ticking. Correcting a report downstream feels fast and works for one scene, then the same error comes back, with the Director louder. A wrong call never ends the game: it sends you to a worse ending. What grows later: more checks, more feeds, more owners.
 
 ## Core loop
-- An alert fires on a hero → open the failing rows and run a check to find the pattern.
-- Trace the pattern to the point of entry in the source vault.
-- Choose: patch the report downstream (fast, dull, comes back) or fix it at the source (slower, holds).
+- An alert fires on a hero → pick a rule and a column on the check board, run it, and read the report (rows that pass, threshold, pass or fail).
+- Review the failing rows, then trace the error through entry form, registry, power engine and report to the first step where the data is wrong.
+- Choose: correct the report (fast, comes back), add a workaround rule in the engine (hides it), or fix the origin and add a monitor (slower, holds).
 - The story answers at once (faces, a sound, a dashboard that changes) → next alert, until the launch.
 
 ## Goal & fail state
@@ -43,34 +45,34 @@ Real trouble arrives at minute 3-4: three more heroes fail at once (hearing only
 
 ## Features
 - [x] Dialogue box with speaker names, faces that change with the line, a soft blip per speaker, a text-speed setting and a log
-- [x] Failing-rows investigation board where the player runs 4+ checks and flags suspect records
+- [x] Check board on a real dataset: the player picks a rule (completeness, uniqueness, consistency, volume) and a column, reads a monitor-style report, and logs every issue the case contains
 - [x] A trace from the failing hero back through the pipeline to the source, shown as a cascade on screen
-- [x] Source-vs-patch choices, with consequences visible in the dashboards
+- [x] Fix choices (correct the report, workaround, fix the origin), with consequences visible in an issue log and a data quality meter
 - [x] A conviction scene with the sceptic Director, won by showing the dashboard
 - [x] 3+ named endings, an end screen, play again from the first choice
 - [x] Save at every choice and from pause
-- [x] Launch deadline counter (thin stand-in)
+- [x] Launch deadline counter, spare time hours, and a count of monitors set up
 
 ## Your systems
 - failing-rows investigation board · in the slice
-- control checks (the rituals): 4 in the slice · in the slice *(guessed)*
+- data quality rules (completeness, uniqueness, consistency, volume): 4 in the slice, 4 more shown locked · in the slice *(guessed)*
 - launch deadline countdown · thin stand-in *(guessed)*
 - cascade view from source to reports · in the slice *(guessed)*
-- automated sentinels (Monitors) · later
+- monitors: counted when a source fix adds one; they do not run as a system · thin stand-in
 - Acts 2 and 3, the full cast, the other checks · later
 
 ## Keep
 -
 
 ## Avoid
-- No lecture: no wall of text explaining data quality; the player learns by seeing the damage.
+- No wall of text: the job, the pipeline and the four steps are explained in short plain steps with a picture each, and after that the player learns by doing and by seeing the damage.
 - No emoji as art.
 - No dead-end game over.
 - Never a copy of taxheaven3000's name, art or text.
 
 ## Out of scope
 - Acts 2 and 3, the full cast and the other 4 checks: grow it
-- Automated sentinels (Monitors): grow it
+- Monitors as a running system: grow it
 - A skip key for lines already read: change it after play
 - A gallery of art and endings: grow it
 
