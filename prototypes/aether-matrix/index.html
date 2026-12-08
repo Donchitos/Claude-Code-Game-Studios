@@ -8,7 +8,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Aether Matrix: Guardians of the Core</title>
 <style>
-  html, body { margin: 0; height: 100%; background: #14123F; overflow: hidden; }
+  html, body { margin: 0; height: 100%; background: #D4DEF2; overflow: hidden; }
   body { font-variant-numeric: tabular-nums; }
   canvas { display: block; margin: 0 auto; }
 </style>
@@ -609,47 +609,48 @@ function startGame(fromChoice) {
 function tubes(n, y0, y1, x0, x1, col) {
   for (let i = 0; i < n; i++) {
     const x = x0 + (x1 - x0) * (i + 0.5) / n;
-    box(x - 26, y0, 52, y1 - y0, 22, 'rgba(71,191,217,0.16)', 'rgba(212,222,242,0.5)', 3);
+    box(x - 26, y0, 52, y1 - y0, 22, 'rgba(255,255,255,0.6)', 'rgba(36,34,106,0.5)', 3);
     const lv = 0.55 + 0.25 * Math.sin(T * 0.8 + i * 1.7);
-    box(x - 20, y0 + (y1 - y0) * (1 - lv), 40, (y1 - y0) * lv - 6, 16, col || 'rgba(71,191,217,0.45)');
-    for (let b = 0; b < 3; b++) { const by = y1 - 20 - ((T * 40 + b * 55 + i * 31) % (y1 - y0 - 40)); poly([[x + Math.sin(T + b + i) * 8, by - 6], [x + 6 + Math.sin(T + b + i) * 8, by], [x + Math.sin(T + b + i) * 8, by + 6], [x - 6 + Math.sin(T + b + i) * 8, by]], 'rgba(255,255,255,0.6)'); }
+    box(x - 20, y0 + (y1 - y0) * (1 - lv), 40, (y1 - y0) * lv - 6, 16, col || 'rgba(71,191,217,0.8)');
+    for (let b = 0; b < 3; b++) { const by = y1 - 20 - ((T * 40 + b * 55 + i * 31) % (y1 - y0 - 40)); poly([[x + Math.sin(T + b + i) * 8, by - 6], [x + 6 + Math.sin(T + b + i) * 8, by], [x + Math.sin(T + b + i) * 8, by + 6], [x - 6 + Math.sin(T + b + i) * 8, by]], 'rgba(255,255,255,0.9)'); }
   }
 }
 function wall(c1, c2) { const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, c1); g.addColorStop(1, c2); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
-function floor(y, col) { ctx.fillStyle = col; ctx.fillRect(0, y, W, H - y); for (let i = 0; i < 14; i++) line(i * 100 - 50, y, i * 130 - 330, H, 'rgba(212,222,242,0.12)', 2); }
+function floor(y, col) { ctx.fillStyle = col; ctx.fillRect(0, y, W, H - y); for (let i = 0; i < 14; i++) line(i * 100 - 50, y, i * 130 - 330, H, 'rgba(36,34,106,0.12)', 2); }
+const FLOOR = 'rgba(50,60,142,0.2)';
 const BG = {
   lobby() {
-    wall(C.navy, C.royal); floor(570, '#2B2E80');
-    for (let i = 0; i < 6; i++) { const bx = 80 + i * 210, bh = 120 + (i * 53) % 130; box(bx, 400 - bh, 120, bh + 170, 6, 'rgba(50,60,142,0.8)', 'rgba(71,191,217,0.4)', 2); for (let w = 0; w < 4; w++) box(bx + 14 + (w % 2) * 56, 400 - bh + 20 + Math.floor(w / 2) * 40, 36, 24, 4, Math.sin(T * 0.3 + i + w) > 0 ? C.yellow : 'rgba(212,222,242,0.35)'); }
-    box(330, 60, 620, 310, 24, null, C.pale, 6);
+    wall(C.pale, C.white); floor(570, FLOOR);
+    for (let i = 0; i < 6; i++) { const bx = 80 + i * 210, bh = 120 + (i * 53) % 130; box(bx, 400 - bh, 120, bh + 170, 6, 'rgba(50,60,142,0.16)', 'rgba(36,34,106,0.3)', 2); for (let w = 0; w < 4; w++) box(bx + 14 + (w % 2) * 56, 400 - bh + 20 + Math.floor(w / 2) * 40, 36, 24, 4, Math.sin(T * 0.3 + i + w) > 0 ? C.yellow : 'rgba(255,255,255,0.85)'); }
+    box(330, 60, 620, 310, 24, 'rgba(71,191,217,0.1)', C.royal, 6);
     tubes(5, 100, 330, 120, 480, null);
-    box(850, 430, 360, 70, 12, C.royal, C.pale, 4); box(870, 400, 70, 40, 8, C.turq, OUT, 3);
+    box(850, 430, 360, 70, 12, C.white, OUT, 4); box(870, 400, 70, 40, 8, C.turq, OUT, 3);
     box(520, 480, 70, 100, 12, C.green, OUT, 3); poly([[555, 410], [520, 480], [590, 480]], C.green, OUT, 3);
   },
   lab() {
-    wall(C.navy, '#2A2D7C'); floor(560, '#30347F');
-    tubes(7, 70, 330, 40, 700, null); tubes(3, 70, 330, 900, 1240, 'rgba(244,196,0,0.4)');
-    box(760, 360, 280, 190, 14, C.pale, OUT, 4); box(780, 380, 240, 50, 8, C.royal, OUT, 3); box(860, 550, 70, 40, 4, C.orange, OUT, 3);
+    wall(C.pale, C.white); floor(560, FLOOR);
+    tubes(7, 70, 330, 40, 700, null); tubes(3, 70, 330, 900, 1240, 'rgba(253,196,0,0.8)');
+    box(760, 360, 280, 190, 14, C.white, OUT, 4); box(780, 380, 240, 50, 8, C.royal, OUT, 3); box(860, 550, 70, 40, 4, C.orange, OUT, 3);
     for (let i = 0; i < 4; i++) box(790 + i * 55, 445, 40, 60, 6, [C.turq, C.green, C.yellow, C.violet][i], OUT, 3);
-    ctx.save(); ctx.globalAlpha = 0.5 + 0.4 * Math.sin(T * 3); text('PRINTER', 900, 405, 22, C.white, 'center', 'bold'); ctx.restore();
+    ctx.save(); ctx.globalAlpha = 0.7 + 0.3 * Math.sin(T * 3); text('PRINTER', 900, 405, 22, C.white, 'center', 'bold'); ctx.restore();
   },
   archive() {
-    wall('#2A2D7C', C.navy); floor(570, '#262878');
-    for (let r = 0; r < 4; r++) { line(60, 150 + r * 105, 1220, 150 + r * 105, C.pale, 6); for (let i = 0; i < 20; i++) { const hh = 50 + ((i * 37 + r * 19) % 40); box(70 + i * 57, 150 + r * 105 - hh, 46, hh, 4, [C.royal, C.violet, C.turq, C.pale][(i + r) % 4], OUT, 2); if (i % 3 === 0) box(78 + i * 57, 150 + r * 105 - hh + 8, 20, 18, 2, C.yellow, OUT, 2); } }
+    wall(C.pale, C.white); floor(570, FLOOR);
+    for (let r = 0; r < 4; r++) { line(60, 150 + r * 105, 1220, 150 + r * 105, C.royal, 6); for (let i = 0; i < 20; i++) { const hh = 50 + ((i * 37 + r * 19) % 40); box(70 + i * 57, 150 + r * 105 - hh, 46, hh, 4, [C.royal, C.violet, C.turq, C.white][(i + r) % 4], OUT, 2); if (i % 3 === 0) box(78 + i * 57, 150 + r * 105 - hh + 8, 20, 18, 2, C.yellow, OUT, 2); } }
   },
   office() {
-    wall('#2D2F80', '#1E1C5C'); floor(580, '#23266E');
-    box(110, 70, 420, 300, 18, C.royal, C.pale, 6); line(320, 70, 320, 370, C.pale, 4); line(110, 220, 530, 220, C.pale, 4);
-    for (let i = 0; i < 6; i++) box(130 + i * 62, 240 + (i % 3) * 18, 44, 110 - (i % 3) * 18, 4, 'rgba(71,191,217,0.6)', null);
-    box(760, 360, 420, 40, 8, '#4A3B7A', OUT, 4); box(780, 400, 20, 180, 4, '#4A3B7A', OUT, 3); box(1140, 400, 20, 180, 4, '#4A3B7A', OUT, 3);
+    wall(C.pale, C.white); floor(580, FLOOR);
+    box(110, 70, 420, 300, 18, 'rgba(71,191,217,0.28)', C.royal, 6); line(320, 70, 320, 370, C.royal, 4); line(110, 220, 530, 220, C.royal, 4);
+    for (let i = 0; i < 6; i++) box(130 + i * 62, 240 + (i % 3) * 18, 44, 110 - (i % 3) * 18, 4, 'rgba(50,60,142,0.35)', null);
+    box(760, 360, 420, 40, 8, C.violet, OUT, 4); box(780, 400, 20, 180, 4, C.violet, OUT, 3); box(1140, 400, 20, 180, 4, C.violet, OUT, 3);
     box(1190, 450, 36, 36, 4, C.orange, OUT, 3); box(1196, 410, 24, 44, 6, C.green, OUT, 3);
   },
   launch() {
-    wall('#14123F', C.navy); floor(560, '#1E1C5C');
+    wall(C.royal, C.pale); floor(560, 'rgba(36,34,106,0.3)');
     box(0, 0, 150, 560, 0, C.orange, null); box(1130, 0, 150, 560, 0, C.orange, null);
-    for (let i = 0; i < 8; i++) { line(i * 18, 0, i * 18, 560, 'rgba(26,24,80,0.4)', 4); line(1130 + i * 18, 0, 1130 + i * 18, 560, 'rgba(26,24,80,0.4)', 4); }
-    for (let k = 0; k < 3; k++) { const sx = 360 + k * 280, a = 0.14 + 0.06 * Math.sin(T + k); ctx.fillStyle = `rgba(253,196,0,${a})`; ctx.beginPath(); ctx.moveTo(sx, 0); ctx.lineTo(sx - 150, 560); ctx.lineTo(sx + 150, 560); ctx.closePath(); ctx.fill(); }
-    for (let r = 0; r < 3; r++) for (let i = 0; i < 20; i++) box(190 + i * 45 + r * 12, 585 + r * 36, 32, 26, 6, r === 0 ? C.royal : '#2C2F86', OUT, 2);
+    for (let i = 0; i < 8; i++) { line(i * 18, 0, i * 18, 560, 'rgba(26,24,80,0.35)', 4); line(1130 + i * 18, 0, 1130 + i * 18, 560, 'rgba(26,24,80,0.35)', 4); }
+    for (let k = 0; k < 3; k++) { const sx = 360 + k * 280, a = 0.22 + 0.08 * Math.sin(T + k); ctx.fillStyle = `rgba(253,196,0,${a})`; ctx.beginPath(); ctx.moveTo(sx, 0); ctx.lineTo(sx - 150, 560); ctx.lineTo(sx + 150, 560); ctx.closePath(); ctx.fill(); }
+    for (let r = 0; r < 3; r++) for (let i = 0; i < 20; i++) box(190 + i * 45 + r * 12, 585 + r * 36, 32, 26, 6, r === 0 ? C.royal : C.navy, OUT, 2);
   },
 };
 function drawBG(name) { (BG[name] || BG.lobby)(); }
@@ -746,8 +747,8 @@ const FIG = {
     ctx.restore();
   },
   H(m, tk) {
-    if (!window.FIGMODE) line(0, -340, 0, -1000, C.pale, 6);
-    else line(0, -340, 0, -420, C.pale, 6);
+    if (!window.FIGMODE) line(0, -340, 0, -1000, C.royal, 6);
+    else line(0, -340, 0, -420, C.royal, 6);
     box(-70, -340, 140, 120, 36, C.turq, OUT, 4); box(-56, -330, 112, 18, 8, 'rgba(255,255,255,0.45)');
     line(0, -340, 0, -372, OUT, 4); poly([[0, -394], [10, -378], [0, -362], [-10, -378]], C.yellow, OUT, 3);
     const mood = m || 'neutral', eh = mood === 'shock' ? 40 : mood === 'happy' ? 20 : 30;
@@ -843,7 +844,7 @@ function nodeIcon(i, cx, cy, sz, col) {
 function drawPipeline(o) {
   for (let i = 0; i < 4; i++) {
     const x = o.x + i * (o.w + o.gap);
-    if (i < 3) { const ay = o.y + o.h / 2; line(x + o.w, ay, x + o.w + o.gap - 12, ay, C.pale, 5); poly([[x + o.w + o.gap - 18, ay - 11], [x + o.w + o.gap, ay], [x + o.w + o.gap - 18, ay + 11]], C.pale); }
+    if (i < 3) { const ay = o.y + o.h / 2; line(x + o.w, ay, x + o.w + o.gap - 12, ay, C.royal, 5); poly([[x + o.w + o.gap - 18, ay - 11], [x + o.w + o.gap, ay], [x + o.w + o.gap - 18, ay + 11]], C.royal); }
     const sc = o.st[i], fill = sc === 'bad' ? C.orange : sc === 'ok' ? C.green : sc === 'warn' ? C.yellow : C.royal;
     box(x, o.y, o.w, o.h, 16, fill, C.navy, 4);
     if (o.cur === i) box(x - 7, o.y - 7, o.w + 14, o.h + 14, 20, null, C.turq, 5);
@@ -869,22 +870,22 @@ function flowDots(root, from, col) {
 function drawCard() {
   const c = state.card; if (!c) return;
   if (c === 'pipeline') {
-    box(40, 84, 1200, 400, 22, 'rgba(20,18,63,0.88)', C.turq, 4);
-    text('HOW A HERO IS MADE', W / 2, 118, 26, C.yellow, 'center', 'bold');
+    box(40, 84, 1200, 400, 22, 'rgba(255,255,255,0.97)', C.navy, 4);
+    text('HOW A HERO IS MADE', W / 2, 118, 26, C.navy, 'center', 'bold');
     drawPipeline({ x: 70, y: 190, w: 230, h: 150, gap: 70, st: ['idle', 'idle', 'idle', 'idle'], dots: [0, 1, 2].map(seg => ({ seg, p: (T * 0.5 + seg * 0.3) % 1, col: C.orange })) });
-    text('Mistakes start somewhere. Then they travel downstream.', W / 2, 410, 22, C.pale, 'center');
+    text('Mistakes start somewhere. Then they travel downstream.', W / 2, 410, 22, C.royal, 'center', 'bold');
     return;
   }
   const ids = c.slice(5).split('+');
-  box(120, 84, 1040, 400, 22, 'rgba(20,18,63,0.92)', C.turq, 4);
-  text('CHARACTER FILE', 160, 112, 20, C.turq, 'left', 'bold');
+  box(120, 84, 1040, 400, 22, 'rgba(255,255,255,0.97)', C.navy, 4);
+  text('CHARACTER FILE', 160, 112, 20, C.royal, 'left', 'bold');
   ids.forEach((id, i) => {
     const hd = HERO[id], cx = ids.length === 1 ? 330 : 280 + i * 520, ox = ids.length === 1 ? 560 : 140 + i * 520;
     drawFig(id, cx, 466, ids.length === 1 ? 0.72 : 0.6, 'sad', false, false);
-    text(hd.name, ox + (ids.length === 1 ? 20 : 150), 156, ids.length === 1 ? 34 : 26, C.white, 'left', 'bold');
+    text(hd.name, ox + (ids.length === 1 ? 20 : 150), 156, ids.length === 1 ? 34 : 26, C.navy, 'left', 'bold');
     const bx = ids.length === 1 ? 560 : 300 + i * 500 - 140 + 140;
     const px = ids.length === 1 ? 560 : 250 + i * 500;
-    text('BROCHURE SAYS', px, 214, 17, C.turq, 'left', 'bold'); text(hd.brochure, px, 242, ids.length === 1 ? 24 : 18, C.white, 'left', 'bold');
+    text('BROCHURE SAYS', px, 214, 17, C.royal, 'left', 'bold'); text(hd.brochure, px, 242, ids.length === 1 ? 24 : 18, C.navy, 'left', 'bold');
     text('ACTUALLY DOES', px, 306, 17, C.orange, 'left', 'bold'); text(hd.actual, px, 336, ids.length === 1 ? 24 : 18, C.orange, 'left', 'bold');
     squiggle(px, 358, ids.length === 1 ? 300 : 220, 4, C.orange, 3, T);
   });
@@ -893,18 +894,18 @@ function drawCard() {
 // ---- HUD ---------------------------------------------------------------------------------------
 function drawHUD() {
   const s = state;
-  box(0, 0, W, 58, 0, 'rgba(20,18,63,0.82)', null);
-  // fire
+  box(0, 0, W, 58, 0, 'rgba(255,255,255,0.94)', null); box(0, 56, W, 3, 0, C.navy, null);
   const f = Math.max(0, Math.min(100, s.fire)), fc = f < 35 ? C.green : f < 65 ? C.yellow : C.orange;
   poly([[24, 40], [20, 26], [28, 18], [26, 30], [34, 14], [38, 28], [34, 40]], fc, OUT, 2);
-  text('THE SILENT FIRE', 50, 20, 16, C.pale, 'left', 'bold');
-  box(50, 32, 260, 16, 6, C.navy, C.pale, 2); box(52, 34, Math.max(0, 256 * f / 100), 12, 4, fc, null);
-  text(Math.round(f) + '%', 322, 40, 20, fc, 'left', 'bold');
-  // days
-  text(s.dayName + ' - ' + (s.daysLeft > 1 ? 'LAUNCH IN ' + s.daysLeft + ' DAYS' : s.daysLeft === 1 ? 'LAUNCH TOMORROW' : 'LAUNCH TODAY'), 640, 20, 20, C.yellow, 'center', 'bold');
+  text('THE SILENT FIRE', 50, 20, 16, C.navy, 'left', 'bold');
+  box(50, 32, 260, 16, 6, C.white, C.navy, 2); box(52, 34, Math.max(0, 256 * f / 100), 12, 4, fc, null);
+  text(Math.round(f) + '%', 322, 40, 20, C.navy, 'left', 'bold');
+  box(470, 5, 340, 28, 10, C.yellow, OUT, 2);
+  text(s.dayName + ' - ' + (s.daysLeft > 1 ? 'LAUNCH IN ' + s.daysLeft + ' DAYS' : s.daysLeft === 1 ? 'LAUNCH TOMORROW' : 'LAUNCH TODAY'), 640, 20, 19, C.navy, 'center', 'bold');
   const sl = Math.round(s.slack * 2) / 2;
-  text('SLACK ' + sl + 'h', 640, 42, 18, sl < 0 ? C.orange : C.pale, 'center', 'bold');
-  text('L log   T text: ' + SPEED_NAMES[s.speed] + '   P pause   M ' + (muted ? 'unmute' : 'mute'), W - 20, 30, 16, C.pale, 'right');
+  if (sl < 0) box(570, 36, 140, 20, 8, C.orange, OUT, 2);
+  text('SLACK ' + sl + 'h', 640, 46, 17, sl < 0 ? C.navy : C.royal, 'center', 'bold');
+  text('L log   T text: ' + SPEED_NAMES[s.speed] + '   P pause   M ' + (muted ? 'unmute' : 'mute'), W - 20, 30, 16, C.royal, 'right', 'bold');
 }
 
 // ---- Dialogue, stage -----------------------------------------------------------------------------
@@ -922,19 +923,19 @@ function drawStage() {
 function drawDialogue() {
   const l = state.line; if (!l) return;
   const sp = SPK[l.who];
-  if (l.nar) { box(60, 540, 1160, 150, 18, 'rgba(20,18,63,0.94)', C.turq, 4); }
+  if (l.nar) { box(60, 540, 1160, 150, 18, 'rgba(255,255,255,0.96)', C.royal, 4); }
   else {
     box(60, 540, 1160, 150, 18, C.pale, C.navy, 5);
     box(84, 502, Math.max(220, 14 * sp.name.length + 40), 44, 12, sp.col, C.navy, 4);
     text(sp.name, 104, 525, 20, C.navy, 'left', 'bold');
   }
-  const col = l.nar ? C.white : C.navy, lines = wrap(l.s, 1090, 26, l.nar ? 'italic' : '');
+  const col = C.navy, lines = wrap(l.s, 1090, 26, l.nar ? 'italic' : '');
   let left = Math.floor(l.shown);
   lines.forEach((ln, i) => { text(ln.slice(0, Math.max(0, left)), 90, 578 + i * 34, 26, col, 'left', l.nar ? 'italic' : ''); left -= ln.length + 1; });
-  if (l.shown >= l.s.length) { const a = 4 * Math.sin(T * 6); poly([[1180, 660 + a], [1204, 660 + a], [1192, 676 + a]], l.nar ? C.turq : C.navy); }
+  if (l.shown >= l.s.length) { const a = 4 * Math.sin(T * 6); poly([[1180, 660 + a], [1204, 660 + a], [1192, 676 + a]], C.navy); }
 }
 function drawChoice() {
-  const c = state.ch; ctx.fillStyle = 'rgba(20,18,63,0.55)'; ctx.fillRect(0, 58, W, H - 58);
+  const c = state.ch; ctx.fillStyle = 'rgba(212,222,242,0.72)'; ctx.fillRect(0, 59, W, H - 59);
   const qlines = wrap(c.q, 1000, 28, 'bold'), qh = qlines.length * 36 + 30;
   box(100, 110, 1080, qh, 16, C.navy, C.turq, 4); qlines.forEach((ln, i) => text(ln, W / 2, 110 + 30 + i * 36, 28, C.white, 'center', 'bold'));
   let y = 110 + qh + 24;
@@ -942,7 +943,7 @@ function drawChoice() {
     const ls = wrap(o.s, 960, 22, 'bold'), h = Math.max(64, ls.length * 28 + 26);
     const hov = mouse && mouse.x > 120 && mouse.x < 1160 && mouse.y > y && mouse.y < y + h;
     UI.push({ id: 'opt' + i, x: 120, y, w: 1040, h });
-    box(120, y, 1040, h, 14, (c.sel === i || hov) ? C.turq : C.pale, C.navy, 4);
+    box(120, y, 1040, h, 14, (c.sel === i || hov) ? C.turq : C.white, C.navy, 4);
     ell(160, y + h / 2, 22, 22, C.navy); text(String(i + 1), 160, y + h / 2 + 1, 24, C.white, 'center', 'bold');
     ls.forEach((ln, j) => text(ln, 200, y + h / 2 + (j - (ls.length - 1) / 2) * 28, 22, C.navy, 'left', 'bold'));
     y += h + 14;
@@ -953,17 +954,17 @@ function drawChoice() {
 function ritualResult(cs, k) { return CASES[cs].res[k]; }
 function drawBoard() {
   const b = state.board, cs = CASES[b.c];
-  ctx.fillStyle = 'rgba(20,18,63,0.94)'; ctx.fillRect(0, 58, W, H - 58);
-  text('CASE ' + b.c.slice(1) + ': ' + cs.title, 40, 86, 28, C.yellow, 'left', 'bold');
-  text('FAILING ROWS BOARD  -  run a ritual, inspect the rows, export the suspects', 40, 112, 17, C.pale, 'left');
+  ctx.fillStyle = 'rgba(212,222,242,0.97)'; ctx.fillRect(0, 59, W, H - 59);
+  text('CASE ' + b.c.slice(1) + ': ' + cs.title, 40, 86, 28, C.navy, 'left', 'bold');
+  text('FAILING ROWS BOARD  -  run a ritual, inspect the rows, export the suspects', 40, 112, 17, C.royal, 'left', 'bold');
   // rituals
   RIT.forEach((r, i) => {
     const y = 132 + i * 46, ran = b.ran[r.k], sel = b.sel === i;
     UI.push({ id: 'rit' + i, x: 30, y, w: 330, h: 42 });
     const hov = mouse && mouse.x > 30 && mouse.x < 360 && mouse.y > y && mouse.y < y + 42 && !r.locked;
-    box(30, y, 330, 42, 10, r.locked ? '#3A3C86' : (ran ? (ran === 'found' ? C.orange : C.green) : (hov || sel ? C.turq : C.pale)), C.navy, 3);
-    text((i + 1) + '  ' + (r.locked ? 'LOCKED' : r.name.toUpperCase()), 44, y + 14, 17, r.locked ? '#9AA3C8' : C.navy, 'left', 'bold');
-    text(r.locked ? r.term + ' (Act 2)' : r.term, 44, y + 31, 15, r.locked ? '#9AA3C8' : C.navy, 'left');
+    box(30, y, 330, 42, 10, r.locked ? '#B3C0E2' : (ran ? (ran === 'found' ? C.orange : C.green) : (hov || sel ? C.turq : C.white)), C.navy, 3);
+    text((i + 1) + '  ' + (r.locked ? 'LOCKED' : r.name.toUpperCase()), 44, y + 14, 17, r.locked ? '#4D5588' : C.navy, 'left', 'bold');
+    text(r.locked ? r.term + ' (Act 2)' : r.term, 44, y + 31, 15, r.locked ? '#4D5588' : C.navy, 'left');
   });
   // table
   const tx = 384, ty = 132; let cx = tx;
@@ -1016,9 +1017,9 @@ function inspect(i) { const b = state.board, cs = CASES[b.c]; b.cur = i; b.note 
 function traceStatus(t) { const cs = CASES[t.c]; return [0, 1, 2, 3].map(i => t.seen[i] ? cs.nodes[i][0] : 'idle'); }
 function drawTrace() {
   const t = state.trace, cs = CASES[t.c];
-  ctx.fillStyle = 'rgba(20,18,63,0.95)'; ctx.fillRect(0, 58, W, H - 58);
-  text('CASE ' + t.c.slice(1) + ': TRACE IT BACK', 40, 86, 28, C.yellow, 'left', 'bold');
-  text('The report is where you SEE the error. Find where it BEGINS: the first step that is already wrong.', 40, 114, 18, C.pale, 'left');
+  ctx.fillStyle = 'rgba(212,222,242,0.97)'; ctx.fillRect(0, 59, W, H - 59);
+  text('CASE ' + t.c.slice(1) + ': TRACE IT BACK', 40, 86, 28, C.navy, 'left', 'bold');
+  text('The report is where you SEE the error. Find where it BEGINS: the first step that is already wrong.', 40, 114, 18, C.royal, 'left', 'bold');
   const st = traceStatus(t), flag = {}; st.forEach((v, i) => { if (v !== 'idle') flag[i] = v; });
   const rootIdx = cs.root;
   const dots = t.done ? flowDots(rootIdx, rootIdx, C.orange) : [];
@@ -1028,9 +1029,10 @@ function drawTrace() {
   const nd = cs.nodes[t.cur];
   text(PIPE[t.cur].n + ' sees:', 94, 384, 19, C.turq, 'left', 'bold');
   wrap(t.seen[t.cur] ? nd[1] : 'Press Enter or click to look inside this step.', 1080, 22, '').forEach((ln, i) => text(ln, 94, 418 + i * 29, 22, C.white, 'left'));
-  box(70, 510, 1140, 170, 14, 'rgba(50,60,142,0.85)', C.pale, 3);
+  box(70, 510, 1140, 170, 14, C.white, C.navy, 4);
   const msg = t.msg || 'Left/Right: pick a step.  Enter: look inside.  R (or the button): "It begins HERE."';
-  wrap(msg, 1080, 22, 'bold').forEach((ln, i) => text(ln, 94, 540 + i * 29, 22, t.done ? C.green : C.yellow, 'left', 'bold'));
+  wrap(msg, 1080, 22, 'bold').forEach((ln, i) => text(ln, 94, 540 + i * 29, 22, C.navy, 'left', 'bold'));
+  if (t.done) box(94, 650, 150, 8, 4, C.green, null);
   btn('mark', 880, 620, 310, 46, 'R: IT BEGINS HERE', { fill: C.yellow, size: 20 });
 }
 function traceUpdate(cid) {
@@ -1050,9 +1052,9 @@ function traceUpdate(cid) {
 // ---- Cascade -------------------------------------------------------------------------------------------------
 function drawCascade() {
   const s = state.casc, cs = CASES[s.c], root = cs.root, t = s.t, dur = tune.cascade_seconds, k = s.kind;
-  ctx.fillStyle = 'rgba(20,18,63,0.95)'; ctx.fillRect(0, 58, W, H - 58);
+  ctx.fillStyle = 'rgba(212,222,242,0.97)'; ctx.fillRect(0, 59, W, H - 59);
   const title = k === 'source' ? 'FIX AT THE SOURCE' : k === 'patch' ? 'PATCH THE REPORT' : 'GUESS IN THE PRINTER';
-  text(title, W / 2, 96, 32, k === 'source' ? C.green : C.orange, 'center', 'bold');
+  text(title, W / 2, 96, 32, C.navy, 'center', 'bold'); box(W / 2 - 160, 118, 320, 8, 4, k === 'source' ? C.green : C.orange, null);
   const p = Math.min(1, t / dur), st = ['ok', 'ok', 'ok', 'ok'];
   let dots = [], o = {}, cap = '';
   for (let i = 0; i < 4; i++) st[i] = i >= root ? 'bad' : 'ok';
@@ -1076,14 +1078,14 @@ function drawCascade() {
   box(70, 440, 1140, 120, 14, C.navy, C.turq, 4);
   wrap(cap, 1080, 24, 'bold').forEach((ln, i) => text(ln, W / 2, 478 + i * 32, 24, C.white, 'center', 'bold'));
   const f = k === 'source' ? tune.fire_source_drop : (k === 'patch' ? tune.fire_patch_dip : tune.fire_guess_dip);
-  text((k === 'source' ? 'Silent fire -' + f + '%, for good.' : 'Silent fire -' + f + '% (for now).') + '  Slack -' + (k === 'source' ? tune.source_cost : tune.patch_cost) + 'h.', W / 2, 604, 20, k === 'source' ? C.green : C.orange, 'center', 'bold');
-  if (t > tune.skip_after) text('Space to continue', W / 2, 650, 18, C.pale, 'center');
+  box(290, 584, 700, 40, 12, k === 'source' ? C.green : C.orange, OUT, 3); text((k === 'source' ? 'Silent fire -' + f + '%, for good.' : 'Silent fire -' + f + '% (for now).') + '  Slack -' + (k === 'source' ? tune.source_cost : tune.patch_cost) + 'h.', W / 2, 604, 20, C.navy, 'center', 'bold');
+  if (t > tune.skip_after) text('Space to continue', W / 2, 654, 18, C.royal, 'center', 'bold');
 }
 </script>
 <script>
 // ---- Title card, dashboard, results, scenes -----------------------------------------------------------
 function drawTCard() {
-  const c = state.tcard; clear(DIM); const a = Math.min(1, c.t * 3);
+  const c = state.tcard; clear(C.pale); const a = Math.min(1, c.t * 3);
   ctx.save(); ctx.globalAlpha = a;
   box(0, 250, W, 200, 0, C.royal, null); box(0, 244, W, 8, 0, C.yellow, null); box(0, 448, W, 8, 0, C.yellow, null);
   text(c.a, W / 2, 330, 72, C.white, 'center', 'bold'); text(c.b, W / 2, 410, 28, C.yellow, 'center', 'bold');
@@ -1091,9 +1093,9 @@ function drawTCard() {
 }
 const WHAT = { source: ['Fixed at the source', C.green], patch: ['Patched the report', C.orange], guess: ['Guessed in the Printer', C.orange] };
 function drawDash() {
-  const s = state; clear(DIM); drawBG('office'); ctx.fillStyle = 'rgba(20,18,63,0.88)'; ctx.fillRect(0, 58, W, H - 58);
-  text('YOUR CASCADE REPORT', W / 2, 96, 34, C.yellow, 'center', 'bold');
-  text('What each decision did to the silent fire this week', W / 2, 130, 20, C.pale, 'center');
+  const s = state; clear(DIM); drawBG('office'); ctx.fillStyle = 'rgba(212,222,242,0.96)'; ctx.fillRect(0, 59, W, H - 59);
+  text('YOUR CASCADE REPORT', W / 2, 96, 34, C.navy, 'center', 'bold');
+  text('What each decision did to the silent fire this week', W / 2, 130, 20, C.royal, 'center', 'bold');
   const rows = ['c1', 'c2', 'c3', 'c4'], top = 164;
   box(80, top - 6, 1120, 44, 8, C.royal, null);
   [['CASE', 100], ['WHAT YOU DID', 480], ['WHAT HAPPENED NEXT', 760]].forEach(h => text(h[0], h[1], top + 16, 17, C.white, 'left', 'bold'));
@@ -1112,42 +1114,42 @@ function drawDash() {
   text('Silent fire: ' + Math.round(s.fire) + '%', 560, y2 + 66, 24, s.fire < 35 ? C.green : s.fire < 65 ? C.yellow : C.orange, 'left', 'bold');
   text('Errors hidden by guesses: ' + s.hidden, 860, y2 + 30, 24, s.hidden ? C.orange : C.green, 'left', 'bold');
   text('Patch: quick, comes back. Guess: hides it. Source: slow once, then gone.', 110, y2 + 96, 17, C.pale, 'left');
-  text('Space: take it to the Director', W / 2, 690, 20, C.pale, 'center');
+  text('Space: take it to the Director', W / 2, 690, 20, C.royal, 'center', 'bold');
 }
 function drawLog() {
-  ctx.fillStyle = 'rgba(20,18,63,0.96)'; ctx.fillRect(0, 58, W, H - 58);
-  text('LOG (L to close)', 40, 90, 26, C.yellow, 'left', 'bold');
-  const items = []; state.log.slice(-18).forEach(l => { const n = (l.who ? SPK[l.who].name + ': ' : '') + l.s; wrap(n, 1160, 17).forEach((ln, i) => items.push([ln, i ? C.pale : (l.who ? (SPK[l.who].col) : C.pale)])); });
+  ctx.fillStyle = 'rgba(212,222,242,0.98)'; ctx.fillRect(0, 59, W, H - 59);
+  text('LOG (L to close)', 40, 90, 26, C.navy, 'left', 'bold');
+  const items = []; state.log.slice(-18).forEach(l => { const n = (l.who ? SPK[l.who].name + ': ' : '') + l.s; wrap(n, 1160, 17).forEach((ln, i) => items.push([ln, C.navy])); });
   const vis = items.slice(-19); vis.forEach((it, i) => text(it[0], 40, 126 + i * 28, 17, it[1], 'left'));
 }
 function drawResults() {
   const s = state, e = ENDINGS[s.ending] || ENDINGS.fire, found = loadEndings();
-  drawBG('launch'); ctx.fillStyle = 'rgba(20,18,63,0.5)'; ctx.fillRect(0, 0, W, H);
+  drawBG('launch');
   const good = s.ending === 'source' || s.ending === 'borrowed';
   ['midas', 'earwig', 'sam', 'dana'].forEach((id, i) => { const x = 180 + i * 150; drawFig(id, x, 380, 0.42, good ? 'happy' : 'shock', false, good); });
-  ['midas', 'earwig', 'sam', 'dana'].forEach((id, i) => { const x = 180 + i * 150; text(good ? HERO[id].good : HERO[id].bad, x, 404, 16, good ? C.green : C.orange, 'center', 'bold'); });
+  ['midas', 'earwig', 'sam', 'dana'].forEach((id, i) => { const x = 180 + i * 150; box(x - 68, 390, 136, 28, 8, C.white, OUT, 2); text(good ? HERO[id].good : HERO[id].bad, x, 405, 16, C.navy, 'center', 'bold'); });
   box(790, 70, 440, 330, 18, 'rgba(20,18,63,0.92)', e.col, 5);
   text('ENDING', 1010, 100, 20, C.pale, 'center', 'bold'); text(e.name, 1010, 144, 38, e.col, 'center', 'bold');
   wrap(e.text, 400, 19).forEach((ln, i) => text(ln, 810, 188 + i * 25, 19, C.white, 'left'));
-  box(40, 420, 1200, 260, 18, C.navy, C.turq, 4);
-  text('THE THREE RULES', 70, 450, 24, C.yellow, 'left', 'bold');
-  ['1. Check early. Run the ritual before the report repeats the lie.', '2. Trace it back to where the data was born, not where you noticed.', '3. Fix it THERE. A patched report is a bandage on a leaking pipe.'].forEach((r, i) => text(r, 70, 486 + i * 32, 22, C.white, 'left', 'bold'));
-  text('Source fixes ' + s.fixes + '/4   Came back ' + s.recur + '   Hidden by guesses ' + s.hidden + '   Slack ' + (Math.round(s.slack * 2) / 2) + 'h   Fire ' + Math.round(s.fire) + '%', 70, 600, 20, C.pale, 'left', 'bold');
+  box(40, 420, 1200, 260, 18, 'rgba(255,255,255,0.96)', C.navy, 4);
+  text('THE THREE RULES', 70, 450, 24, C.royal, 'left', 'bold');
+  ['1. Check early. Run the ritual before the report repeats the lie.', '2. Trace it back to where the data was born, not where you noticed.', '3. Fix it THERE. A patched report is a bandage on a leaking pipe.'].forEach((r, i) => text(r, 70, 486 + i * 32, 22, C.navy, 'left', 'bold'));
+  text('Source fixes ' + s.fixes + '/4   Came back ' + s.recur + '   Hidden by guesses ' + s.hidden + '   Slack ' + (Math.round(s.slack * 2) / 2) + 'h   Fire ' + Math.round(s.fire) + '%', 70, 600, 20, C.royal, 'left', 'bold');
   const names = ['source', 'borrowed', 'tape', 'fire'];
-  text('Endings found: ' + found.length + ' of 4', 70, 636, 20, C.yellow, 'left', 'bold');
-  names.forEach((n, i) => text((found.includes(n) ? ENDINGS[n].name : '??? (not found)'), 420 + i * 200, 636, 15, found.includes(n) ? ENDINGS[n].col : C.pale, 'left', 'bold'));
-  text('Enter: play again from the first choice', 70, 666, 20, C.white, 'left', 'bold');
+  text('Endings found: ' + found.length + ' of 4', 70, 636, 20, C.navy, 'left', 'bold');
+  names.forEach((n, i) => { if (found.includes(n)) box(412 + i * 200, 626, 8, 20, 3, ENDINGS[n].col, OUT, 2); text((found.includes(n) ? ENDINGS[n].name : '??? (not found)'), 428 + i * 200, 636, 15, found.includes(n) ? C.navy : C.royal, 'left', 'bold'); });
+  text('Enter: play again from the first choice', 70, 666, 20, C.navy, 'left', 'bold');
 }
 function drawTitle() {
-  clear(DIM); BG.lobby(); ctx.fillStyle = 'rgba(20,18,63,0.55)'; ctx.fillRect(0, 0, W, H);
+  clear(C.pale); BG.lobby(); ctx.fillStyle = 'rgba(255,255,255,0.3)'; ctx.fillRect(0, 0, W, H);
   drawFig('M', 190, 560, 0.9, 'smug', false); drawFig('W', 1080, 560, 0.9, 'shock', false); drawFig('midas', 900, 590, 0.55, 'sad', false, false);
-  text('AETHER MATRIX', W / 2, 110, 76, C.white, 'center', 'bold'); text('GUARDIANS OF THE CORE', W / 2, 176, 36, C.yellow, 'center', 'bold');
-  text('A visual novel about data quality and heroes with terrible powers', W / 2, 226, 22, C.pale, 'center');
+  text('AETHER MATRIX', W / 2, 110, 76, C.navy, 'center', 'bold'); text('GUARDIANS OF THE CORE', W / 2, 176, 36, C.royal, 'center', 'bold');
+  text('A visual novel about data quality and heroes with terrible powers', W / 2, 226, 22, C.navy, 'center', 'bold');
   box(400, 270, 480, 230, 16, 'rgba(20,18,63,0.9)', C.turq, 4);
   CONTROLS.forEach((c, i) => text(c, W / 2, 304 + i * 32, 18, C.pale, 'center'));
   btn('new', 440, 430, 190, 48, 'ENTER: NEW GAME', { fill: C.yellow, size: 17 });
   btn('cont', 650, 430, 190, 48, 'C: CONTINUE', { dis: !hasSave(), size: 17 });
-  text('Written in English. Rewrite the lines, judge them, break them.', W / 2, 540, 18, C.pale, 'center');
+  text('Written in English. Rewrite the lines, judge them, break them.', W / 2, 540, 18, C.navy, 'center', 'bold');
 }
 
 // ---- Mode updates -----------------------------------------------------------------------------------------------------
@@ -1175,7 +1177,7 @@ const MODES = {
   wait: () => {},
 };
 function drawPlay() {
-  const s = state; clear(DIM); UI.length = 0;
+  const s = state; clear(C.pale); UI.length = 0;
   if (s.mode === 'tcard') { drawTCard(); return; }
   if (s.mode === 'dash') { drawDash(); drawHUD(); return; }
   drawBG(s.bg); drawStage(); drawCard();
@@ -1193,9 +1195,9 @@ const scenes = {
   figures: {
     update() {},
     draw() {
-      window.FIGMODE = true; clear(DIM); UI.length = 0; state.moods = {};
+      window.FIGMODE = true; clear(C.pale); UI.length = 0; state.moods = {};
       const ids = [['W', 'You, the Warden'], ['M', 'Moira Vault'], ['B', 'Director Bellweather'], ['O', 'Otis Quill'], ['H', 'H.E.R.O.'], ['midas', 'Midas Jr.'], ['earwig', 'Captain Earwig'], ['sam', 'Sunny Sam'], ['dana', 'Downdraft Dana'], ['toaster', 'Toaster T-2000']];
-      ids.forEach((it, i) => { const x = 130 + (i % 5) * 255, y = i < 5 ? 330 : 650; ctx.save(); ctx.fillStyle = 'rgba(50,60,142,0.35)'; ctx.fillRect(x - 120, y - 290, 240, 330); ctx.restore(); drawFig(it[0], x, y, 0.6, 'neutral', false, true); text(it[1], x, y + 28, 20, C.white, 'center', 'bold'); });
+      ids.forEach((it, i) => { const x = 130 + (i % 5) * 255, y = i < 5 ? 330 : 650; ctx.save(); ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.fillRect(x - 120, y - 290, 240, 330); ctx.restore(); drawFig(it[0], x, y, 0.6, 'neutral', false, true); text(it[1], x, y + 28, 20, C.navy, 'center', 'bold'); });
       window.FIGMODE = false;
     },
   },
@@ -1231,12 +1233,12 @@ const scenes = {
       if (state.toast) { state.toast.t -= STEP; if (state.toast.t <= 0) state.toast = null; }
     },
     draw() {
-      drawPlay(); ctx.fillStyle = 'rgba(20,18,63,0.82)'; ctx.fillRect(0, 0, W, H); UI.length = 0;
-      text('PAUSED', W / 2, 170, 64, C.white, 'center', 'bold');
+      drawPlay(); ctx.fillStyle = 'rgba(212,222,242,0.9)'; ctx.fillRect(0, 0, W, H); UI.length = 0;
+      text('PAUSED', W / 2, 170, 64, C.navy, 'center', 'bold');
       btn('p_resume', 440, 230, 400, 54, 'P: RESUME', { size: 22 }); btn('p_save', 440, 300, 400, 54, 'S: SAVE GAME', { size: 22 });
       btn('p_speed', 440, 370, 400, 54, 'TEXT SPEED: ' + SPEED_NAMES[state.speed] + '  (arrows / T)', { size: 20 });
       btn('p_quit', 440, 440, 400, 54, 'Q: QUIT TO TITLE', { size: 22 });
-      text('M: ' + (muted ? 'unmute' : 'mute') + ' sound.  The game also saves at every choice.', W / 2, 540, 18, C.pale, 'center');
+      text('M: ' + (muted ? 'unmute' : 'mute') + ' sound.  The game also saves at every choice.', W / 2, 540, 18, C.royal, 'center', 'bold');
       if (state.toast) { box(W / 2 - 160, 580, 320, 40, 12, C.yellow, OUT, 3); text(state.toast.s, W / 2, 601, 18, C.navy, 'center', 'bold'); }
     },
   },

@@ -7,6 +7,8 @@ Palette: Bleu Nuit #24226A, Bleu Royal #323C8E, Bleu Clair #D4DEF2, Orange #F55B
 1. Cadre: "ok avec le ton, pour le cadre, on peut faire un truc sur un super labo qui bosse sur créer des super héros par ex, et donc les erreurs ça fait des pouvoirs pourris (type transformer ce qu'on touche en spaghetti, plutot que de l'or), la super ouie selective, invincible uniquement au soleil avec un taux d'uv ultra specifique ... pour le reste invente"
 2. Liberté: "pitch isn't revolving around the exemple, the names and rituals are ideas, if something seems like it will have more impact and be funnier / will allow people to learn and retain more about why data quality is key then go for it. ok for the rest, build it"
 
+After play: pour le style visuel, c'est très bleu bleu, possible de nuancer un peu plus avec le bleu clair pour éviter la surcharge ?
+
 **Pitch:** In a lab that manufactures superheroes, you are the new Data Warden, and every bad value that slips into the source vault comes out the other end as a hero with a useless power. *(inferred (strong))*
 
 **Genre:** visual novel with an investigation board (a short scene, choices, 3+ endings).
@@ -20,7 +22,7 @@ Palette: Bleu Nuit #24226A, Bleu Royal #323C8E, Bleu Clair #D4DEF2, Orange #F55B
 **Intent:** none.
 
 ## Look and references
-- Look: 2D flat vector, static scenes, a bright lab-corporate-comic feel. Backgrounds in Night Blue #24226A and Royal Blue #323C8E with glowing tubes and tiles; panels in Light Blue #D4DEF2 and White; Orange #F55B41 = alerts, failing rows and corruption; Turquoise #47BFD9 = the checks/tools; Green #91C461 = validated; Yellow #FDC400 = deadline and warnings; Violet #9C7DCC = the mentor's accent. Characters are drawn from flat shapes with big expressive faces that change per line, each with a different silhouette. Signature: every hero has a "power label" tag that visibly corrupts (a noodle scribble where the gold should be). No emoji, no plain circles standing in for figures. *(palette: you said; rest: guessed)*
+- Look: 2D flat vector, static scenes, a bright lab-corporate-comic feel. Light Blue #D4DEF2 and White are the ground (walls, HUD, board, trace and report screens); Night Blue #24226A and Royal Blue #323C8E are accents only (outlines, headers, a few anchor panels, the pipeline's idle steps); Orange #F55B41 = alerts, failing rows and corruption; Turquoise #47BFD9 = the checks/tools; Green #91C461 = validated; Yellow #FDC400 = deadline and warnings; Violet #9C7DCC = the mentor's accent. Characters are drawn from flat shapes with big expressive faces that change per line, each with a different silhouette. Signature: every hero has a "power label" tag that visibly corrupts (a noodle scribble where the gold should be). No emoji, no plain circles standing in for figures. *(palette: you said; rest: guessed)*
 - References: the taxheaven3000-style serious game (short scenes, a point to prove, humour carries it), described by you; the link itself was not opened. *(inferred)*
 - View: 2D · Camera: static (renderer: dom).
 
