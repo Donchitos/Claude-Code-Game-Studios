@@ -356,7 +356,8 @@ const SCRIPT = [
   say('H', 'neutral', `I'll ask the printer to fix it. It will say yes and do nothing. We get a lot of that here.`),
   L('first_choice'),
   st({ C: 'M' }),
-  say('M', 'happy', `Welcome. I'm Moira Vault, senior data manager. Thirty-one years here. This is Gerald.`),
+  say('M', 'happy', `Welcome! The last Data Manager lasted nine days.`),
+  say('M', 'neutral', `I'm Moira Vault, I've been a senior data manager for 31 years! Oh and this is Gerald.`),
   nar(`She holds up a stapler. Gerald looks like a stapler.`),
   ch(`Moira is waiting for your first question.`, [
     { s: `"What exactly is my job?"`, go: 'q1' }, { s: `"What happens when the data is wrong?"`, go: 'q2' }, { s: `"Is Gerald okay?"`, go: 'q3' }]),
