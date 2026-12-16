@@ -50,3 +50,77 @@ static func steel_chain(world: WorldSim, plot: FactoryPlot) -> String:
 			plot.sim.set_dock_product(d.id, raws[i])
 			i += 1
 	return ""
+
+
+## PC final assembly fed by five entry docks (chips, RAM, power supply, PC
+## case, circuit board) and one exit dock. Needs a plot of at least 20x20.
+## The routes never cross: the farthest column takes the outermost row.
+static func pc_assembly(world: WorldSim, plot: FactoryPlot) -> String:
+	if plot.sim.size.x < 20 or plot.sim.size.y < 20:
+		return "Braucht ein Grundstück ab 20×20 (Mittel oder Gross)."
+	plot.sim.clear()
+	var asm := Vector2i(9, 8)   # 5x3 assembly line: cells x 9..13, y 8..10
+	var err := world.build(plot, "montageband_pc", asm, 0)
+	if not err.is_empty():
+		return "Montageband: " + err
+	# [product, dock row, target column, true = from above]
+	var plan: Array = [
+		["computerchip", 1, 11, true],
+		["ram_speicher", 3, 10, true],
+		["netzteil", 5, 9, true],
+		["gehaeuse_pc", 13, 9, false],
+		["platine", 15, 10, false],
+	]
+	for f: Array in plan:
+		var row: int = f[1]
+		var col: int = f[2]
+		var above: bool = f[3]
+		err = world.build(plot, "dock_eingang", Vector2i(0, row), 0)
+		if not err.is_empty():
+			return "Dock: " + err
+		plot.sim.set_dock_product(plot.sim.dock_at(Vector2i(0, row)).id, f[0])
+		for x in range(1, col):
+			err = world.build(plot, "foerderband", Vector2i(x, row), 0)
+			if not err.is_empty():
+				return "Band %s: %s" % [Vector2i(x, row), err]
+		var dir := 1 if above else 3
+		var stop_y := asm.y - 1 if above else asm.y + 3
+		var y := row
+		while true:
+			err = world.build(plot, "foerderband", Vector2i(col, y), dir)
+			if not err.is_empty():
+				return "Band %s: %s" % [Vector2i(col, y), err]
+			if y == stop_y:
+				break
+			y += 1 if above else -1
+	for x in range(asm.x + 5, plot.sim.size.x - 1):
+		world.build(plot, "foerderband", Vector2i(x, asm.y + 1), 0)
+	err = world.build(plot, "dock_ausgang", Vector2i(plot.sim.size.x - 1, asm.y + 1), 0)
+	return "Ausgangs-Dock: " + err if not err.is_empty() else ""
+
+
+## Showroom: one machine per sector in stages I, II and III, so the build
+## shapes can be compared. Needs a 30x30 plot.
+static func showroom(world: WorldSim, plot: FactoryPlot) -> String:
+	if plot.sim.size.x < 30:
+		return "Braucht ein grosses Grundstück (/addplot gross)."
+	plot.sim.clear()
+	var reg := world.reg
+	var by_sector := {}
+	for id in reg.machine_order:
+		var sec: String = reg.machines[id].get("sector", "")
+		if by_sector.has(sec) or reg.machines[id].has("visual") or reg.needs_pipes(id):
+			continue
+		if reg.footprint(id, 0) != Vector2i(2, 2) and reg.footprint(id, 0) != Vector2i(3, 2):
+			continue
+		by_sector[sec] = id
+	var y := 1
+	for sec: String in by_sector:
+		for t in 3:
+			var o := Vector2i(2 + t * 5, y)
+			if not world.build(plot, by_sector[sec], o, 0).is_empty():
+				continue
+			var m := plot.sim.machine_at(o)
+			plot.sim.set_machine_tier(m.id, t)
+		y += 3
+	return ""

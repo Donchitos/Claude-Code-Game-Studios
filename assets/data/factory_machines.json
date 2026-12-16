@@ -1,64 +1,2448 @@
 {
-  "schema_version": 1,
-  "_doc": "Maschinen. size: [breite, tiefe] in Zellen (2x2 m). recipe: inputs/outputs pro Zyklus, craft_time in Sekunden. tiers: Stufen I-III (speed = Faktor auf craft_time). buffer: Puffer-Stücke pro Eingang bzw. Ausgang. visual: Grundformen bis echte Modelle da sind. Platzhalterwerte.",
+  "schema_version": 2,
+  "_doc": "Maschinen. size: [breite, tiefe] in Zellen (2x2 m). recipe: inputs/outputs pro Zyklus, craft_time in Sekunden. tiers: Stufen I-III (speed = Faktor auf craft_time). buffer: Puffer-Stücke pro Eingang bzw. Ausgang. visual: Grundformen bis echte Modelle da sind. Platzhalterwerte. stage: Stufe aus der Rezeptliste (1-4, final). sector wählt die Bauform aus factory_visuals.json, wenn kein eigenes visual da ist. Eingang \"a|b\" heisst a oder b. tiers: fehlt es, gelten default_tiers aus factory_balance.json.",
   "machines": [
     {
-      "id": "hochofen", "name": "Hochofen", "category": "Schwerindustrie", "sector": "metall",
-      "size": [2, 2], "cost": 2500,
-      "recipe": { "inputs": { "eisenerz": 2, "kohle": 1 }, "outputs": { "eisen": 1 }, "craft_time": 4.0 },
-      "buffer": { "input": 8, "output": 6 },
-      "tiers": [ { "name": "I", "speed": 1.0 }, { "name": "II", "speed": 1.5 }, { "name": "III", "speed": 2.2 } ],
+      "id": "hochofen",
+      "name": "Hochofen",
+      "category": "Metall",
+      "sector": "metall",
+      "stage": "1",
+      "size": [
+        2,
+        2
+      ],
+      "cost": 2500,
+      "recipe": {
+        "inputs": {
+          "eisenerz": 2,
+          "kohle": 1
+        },
+        "outputs": {
+          "eisen": 1
+        },
+        "craft_time": 4.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      },
       "visual": [
-        { "shape": "box",      "size": [3.4, 1.0, 3.4], "pos": [0, 0.5, 0],    "color": "#4a4f57" },
-        { "shape": "cylinder", "size": [1.2, 3.2, 1.2], "pos": [0, 2.6, 0],    "color": "#6b4a3a" },
-        { "shape": "cylinder", "size": [0.5, 2.0, 0.5], "pos": [1.1, 3.0, 1.1], "color": "#3d4148" },
-        { "shape": "box",      "size": [0.9, 0.5, 0.9], "pos": [0, 0.9, -1.4], "color": "#e0782f" }
+        {
+          "shape": "box",
+          "size": [
+            3.4,
+            1.0,
+            3.4
+          ],
+          "pos": [
+            0,
+            0.5,
+            0
+          ],
+          "color": "#4a4f57"
+        },
+        {
+          "shape": "cylinder",
+          "size": [
+            1.2,
+            3.2,
+            1.2
+          ],
+          "pos": [
+            0,
+            2.6,
+            0
+          ],
+          "color": "#6b4a3a"
+        },
+        {
+          "shape": "cylinder",
+          "size": [
+            0.5,
+            2.0,
+            0.5
+          ],
+          "pos": [
+            1.1,
+            3.0,
+            1.1
+          ],
+          "color": "#3d4148"
+        },
+        {
+          "shape": "box",
+          "size": [
+            0.9,
+            0.5,
+            0.9
+          ],
+          "pos": [
+            0,
+            0.9,
+            -1.4
+          ],
+          "color": "#e0782f"
+        }
       ]
     },
     {
-      "id": "stahlwerk", "name": "Stahlwerk", "category": "Schwerindustrie", "sector": "metall",
-      "size": [3, 2], "cost": 4000,
-      "recipe": { "inputs": { "eisen": 1, "kohle": 1 }, "outputs": { "stahl": 1 }, "craft_time": 3.0 },
-      "buffer": { "input": 8, "output": 6 },
-      "tiers": [ { "name": "I", "speed": 1.0 }, { "name": "II", "speed": 1.5 }, { "name": "III", "speed": 2.2 } ],
+      "id": "kupferschmelze",
+      "name": "Kupferschmelze",
+      "category": "Metall",
+      "sector": "metall",
+      "stage": "1",
+      "size": [
+        2,
+        2
+      ],
+      "cost": 2000,
+      "recipe": {
+        "inputs": {
+          "kupfererz": 1
+        },
+        "outputs": {
+          "kupfer": 1
+        },
+        "craft_time": 3.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "aluminiumhuette",
+      "name": "Aluminiumhütte",
+      "category": "Metall",
+      "sector": "metall",
+      "stage": "1",
+      "size": [
+        2,
+        2
+      ],
+      "cost": 2000,
+      "recipe": {
+        "inputs": {
+          "bauxit": 1
+        },
+        "outputs": {
+          "aluminium": 1
+        },
+        "craft_time": 3.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "lithium_raffinerie",
+      "name": "Lithium-Raffinerie",
+      "category": "Mineralien & Bau",
+      "sector": "mineral",
+      "stage": "1",
+      "size": [
+        2,
+        2
+      ],
+      "cost": 2000,
+      "recipe": {
+        "inputs": {
+          "lithium_erz": 1
+        },
+        "outputs": {
+          "lithium": 1
+        },
+        "craft_time": 3.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "seltene_erden_raffinerie",
+      "name": "Seltene-Erden-Raffinerie",
+      "category": "Mineralien & Bau",
+      "sector": "mineral",
+      "stage": "1",
+      "size": [
+        2,
+        2
+      ],
+      "cost": 2000,
+      "recipe": {
+        "inputs": {
+          "seltene_erden_erz": 1
+        },
+        "outputs": {
+          "seltene_erden": 1
+        },
+        "craft_time": 3.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "goldschmelze",
+      "name": "Goldschmelze",
+      "category": "Metall",
+      "sector": "metall",
+      "stage": "1",
+      "size": [
+        2,
+        2
+      ],
+      "cost": 2000,
+      "recipe": {
+        "inputs": {
+          "golderz": 1
+        },
+        "outputs": {
+          "gold": 1
+        },
+        "craft_time": 3.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "silberschmelze",
+      "name": "Silberschmelze",
+      "category": "Metall",
+      "sector": "metall",
+      "stage": "1",
+      "size": [
+        2,
+        2
+      ],
+      "cost": 2000,
+      "recipe": {
+        "inputs": {
+          "silbererz": 1
+        },
+        "outputs": {
+          "silber": 1
+        },
+        "craft_time": 3.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "uran_anreicherungsanlage",
+      "name": "Uran-Anreicherungsanlage",
+      "category": "Mineralien & Bau",
+      "sector": "mineral",
+      "stage": "1",
+      "size": [
+        2,
+        2
+      ],
+      "cost": 2000,
+      "recipe": {
+        "inputs": {
+          "uran_erz": 1
+        },
+        "outputs": {
+          "angereichertes_uran": 1
+        },
+        "craft_time": 3.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "silizium_reiniger",
+      "name": "Silizium-Reiniger",
+      "category": "Elektronik",
+      "sector": "elektronik",
+      "stage": "1",
+      "size": [
+        2,
+        2
+      ],
+      "cost": 2000,
+      "recipe": {
+        "inputs": {
+          "sand_quarz": 1
+        },
+        "outputs": {
+          "silizium": 1
+        },
+        "craft_time": 3.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "raffinerie_kraftstoff",
+      "name": "Raffinerie (Kraftstoff)",
+      "category": "Chemie & Kunststoff",
+      "sector": "chemie",
+      "stage": "1",
+      "size": [
+        2,
+        2
+      ],
+      "cost": 2000,
+      "recipe": {
+        "inputs": {
+          "rohoel": 1
+        },
+        "outputs": {
+          "benzin_diesel": 1
+        },
+        "craft_time": 3.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "raffinerie_kunststoff",
+      "name": "Raffinerie (Kunststoff)",
+      "category": "Chemie & Kunststoff",
+      "sector": "chemie",
+      "stage": "1",
+      "size": [
+        2,
+        2
+      ],
+      "cost": 2000,
+      "recipe": {
+        "inputs": {
+          "rohoel": 1
+        },
+        "outputs": {
+          "kunststoff_granulat": 1
+        },
+        "craft_time": 3.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "zementwerk",
+      "name": "Zementwerk",
+      "category": "Mineralien & Bau",
+      "sector": "mineral",
+      "stage": "1",
+      "size": [
+        2,
+        2
+      ],
+      "cost": 2000,
+      "recipe": {
+        "inputs": {
+          "kalkstein": 1
+        },
+        "outputs": {
+          "zement": 1
+        },
+        "craft_time": 3.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "chemiewerk_ammoniak",
+      "name": "Chemiewerk (Ammoniak)",
+      "category": "Chemie & Kunststoff",
+      "sector": "chemie",
+      "stage": "1",
+      "size": [
+        2,
+        2
+      ],
+      "cost": 2000,
+      "recipe": {
+        "inputs": {
+          "erdgas": 1
+        },
+        "outputs": {
+          "ammoniak": 1
+        },
+        "craft_time": 3.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "chemiewerk_schwefelsaeure",
+      "name": "Chemiewerk (Schwefelsäure)",
+      "category": "Chemie & Kunststoff",
+      "sector": "chemie",
+      "stage": "1",
+      "size": [
+        2,
+        2
+      ],
+      "cost": 2000,
+      "recipe": {
+        "inputs": {
+          "schwefel": 1
+        },
+        "outputs": {
+          "schwefelsaeure": 1
+        },
+        "craft_time": 3.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "pflanzenextrakt_fabrik",
+      "name": "Pflanzenextrakt-Fabrik",
+      "category": "Chemie & Kunststoff",
+      "sector": "chemie",
+      "stage": "1",
+      "size": [
+        2,
+        2
+      ],
+      "cost": 2000,
+      "recipe": {
+        "inputs": {
+          "heilpflanzen": 1
+        },
+        "outputs": {
+          "pflanzenextrakt": 1
+        },
+        "craft_time": 3.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "saegewerk_verarbeitung",
+      "name": "Sägewerk-Verarbeitung",
+      "category": "Holz, Papier & Textil",
+      "sector": "holz_textil",
+      "stage": "1",
+      "size": [
+        2,
+        2
+      ],
+      "cost": 2000,
+      "recipe": {
+        "inputs": {
+          "holz": 1
+        },
+        "outputs": {
+          "schnittholz_bretter": 1
+        },
+        "craft_time": 3.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "zellstofffabrik",
+      "name": "Zellstofffabrik",
+      "category": "Holz, Papier & Textil",
+      "sector": "holz_textil",
+      "stage": "1",
+      "size": [
+        2,
+        2
+      ],
+      "cost": 2000,
+      "recipe": {
+        "inputs": {
+          "holz": 1
+        },
+        "outputs": {
+          "zellstoff": 1
+        },
+        "craft_time": 3.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "spinnerei",
+      "name": "Spinnerei",
+      "category": "Holz, Papier & Textil",
+      "sector": "holz_textil",
+      "stage": "1",
+      "size": [
+        2,
+        2
+      ],
+      "cost": 2000,
+      "recipe": {
+        "inputs": {
+          "baumwolle|wolle": 1
+        },
+        "outputs": {
+          "garn": 1
+        },
+        "craft_time": 3.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "roestanlage",
+      "name": "Röstanlage",
+      "category": "Lebensmittel",
+      "sector": "lebensmittel",
+      "stage": "1",
+      "size": [
+        2,
+        2
+      ],
+      "cost": 2000,
+      "recipe": {
+        "inputs": {
+          "kaffeebohnen": 1
+        },
+        "outputs": {
+          "geroestete_kaffeebohnen": 1
+        },
+        "craft_time": 3.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "kakaopresse",
+      "name": "Kakaopresse",
+      "category": "Lebensmittel",
+      "sector": "lebensmittel",
+      "stage": "1",
+      "size": [
+        2,
+        2
+      ],
+      "cost": 2000,
+      "recipe": {
+        "inputs": {
+          "kakao": 1
+        },
+        "outputs": {
+          "kakaomasse": 1
+        },
+        "craft_time": 3.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "muehle",
+      "name": "Mühle",
+      "category": "Lebensmittel",
+      "sector": "lebensmittel",
+      "stage": "1",
+      "size": [
+        2,
+        2
+      ],
+      "cost": 2000,
+      "recipe": {
+        "inputs": {
+          "getreide": 1
+        },
+        "outputs": {
+          "mehl": 1
+        },
+        "craft_time": 3.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "kaeserei",
+      "name": "Käserei",
+      "category": "Lebensmittel",
+      "sector": "lebensmittel",
+      "stage": "1",
+      "size": [
+        2,
+        2
+      ],
+      "cost": 2000,
+      "recipe": {
+        "inputs": {
+          "milch": 1
+        },
+        "outputs": {
+          "kaese": 1
+        },
+        "craft_time": 3.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "kautschuk_vulkanisierer",
+      "name": "Kautschuk-Vulkanisierer",
+      "category": "Chemie & Kunststoff",
+      "sector": "chemie",
+      "stage": "1",
+      "size": [
+        2,
+        2
+      ],
+      "cost": 2000,
+      "recipe": {
+        "inputs": {
+          "naturkautschuk": 1
+        },
+        "outputs": {
+          "gummi": 1
+        },
+        "craft_time": 3.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "ziegelei",
+      "name": "Ziegelei",
+      "category": "Mineralien & Bau",
+      "sector": "mineral",
+      "stage": "1",
+      "size": [
+        2,
+        2
+      ],
+      "cost": 2000,
+      "recipe": {
+        "inputs": {
+          "ton": 1
+        },
+        "outputs": {
+          "ziegel": 1
+        },
+        "craft_time": 3.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "fliesenfabrik",
+      "name": "Fliesenfabrik",
+      "category": "Mineralien & Bau",
+      "sector": "mineral",
+      "stage": "1",
+      "size": [
+        2,
+        2
+      ],
+      "cost": 2000,
+      "recipe": {
+        "inputs": {
+          "ton": 1
+        },
+        "outputs": {
+          "fliesen": 1
+        },
+        "craft_time": 3.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "wasseraufbereitungsanlage",
+      "name": "Wasseraufbereitungsanlage",
+      "category": "Lebensmittel",
+      "sector": "lebensmittel",
+      "stage": "1",
+      "size": [
+        2,
+        2
+      ],
+      "cost": 2000,
+      "recipe": {
+        "inputs": {
+          "rohwasser": 1
+        },
+        "outputs": {
+          "trinkwasser": 1
+        },
+        "craft_time": 3.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "stahlwerk",
+      "name": "Stahlwerk",
+      "category": "Metall",
+      "sector": "metall",
+      "stage": "2",
+      "size": [
+        3,
+        2
+      ],
+      "cost": 4000,
+      "recipe": {
+        "inputs": {
+          "eisen": 1,
+          "kohle": 1
+        },
+        "outputs": {
+          "stahl": 1
+        },
+        "craft_time": 3.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      },
       "visual": [
-        { "shape": "box",      "size": [5.4, 1.6, 3.4], "pos": [0, 0.8, 0],     "color": "#535a63" },
-        { "shape": "box",      "size": [2.2, 1.2, 2.4], "pos": [-1.2, 2.2, 0],  "color": "#6c737c" },
-        { "shape": "cylinder", "size": [0.45, 3.0, 0.45], "pos": [1.6, 3.1, 0.9], "color": "#3d4148" },
-        { "shape": "cylinder", "size": [0.45, 3.0, 0.45], "pos": [1.6, 3.1, -0.9], "color": "#3d4148" }
+        {
+          "shape": "box",
+          "size": [
+            5.4,
+            1.6,
+            3.4
+          ],
+          "pos": [
+            0,
+            0.8,
+            0
+          ],
+          "color": "#535a63"
+        },
+        {
+          "shape": "box",
+          "size": [
+            2.2,
+            1.2,
+            2.4
+          ],
+          "pos": [
+            -1.2,
+            2.2,
+            0
+          ],
+          "color": "#6c737c"
+        },
+        {
+          "shape": "cylinder",
+          "size": [
+            0.45,
+            3.0,
+            0.45
+          ],
+          "pos": [
+            1.6,
+            3.1,
+            0.9
+          ],
+          "color": "#3d4148"
+        },
+        {
+          "shape": "cylinder",
+          "size": [
+            0.45,
+            3.0,
+            0.45
+          ],
+          "pos": [
+            1.6,
+            3.1,
+            -0.9
+          ],
+          "color": "#3d4148"
+        }
       ]
     },
     {
-      "id": "blechwalzwerk", "name": "Blechwalzwerk", "category": "Metallverarbeitung", "sector": "metall",
-      "size": [3, 1], "cost": 3000,
-      "recipe": { "inputs": { "stahl": 1 }, "outputs": { "stahlbleche": 2 }, "craft_time": 2.5 },
-      "buffer": { "input": 6, "output": 8 },
-      "tiers": [ { "name": "I", "speed": 1.0 }, { "name": "II", "speed": 1.5 }, { "name": "III", "speed": 2.2 } ],
+      "id": "kabelzieherei",
+      "name": "Kabelzieherei",
+      "category": "Metall",
+      "sector": "metall",
+      "stage": "2",
+      "size": [
+        2,
+        2
+      ],
+      "cost": 3000,
+      "recipe": {
+        "inputs": {
+          "kupfer": 1
+        },
+        "outputs": {
+          "kupferkabel": 1
+        },
+        "craft_time": 4.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "aluminiumwalzwerk",
+      "name": "Aluminiumwalzwerk",
+      "category": "Metall",
+      "sector": "metall",
+      "stage": "2",
+      "size": [
+        2,
+        2
+      ],
+      "cost": 3000,
+      "recipe": {
+        "inputs": {
+          "aluminium": 1
+        },
+        "outputs": {
+          "aluminiumbleche": 1
+        },
+        "craft_time": 4.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "lithium_zellen_fertiger",
+      "name": "Lithium-Zellen-Fertiger",
+      "category": "Elektronik",
+      "sector": "elektronik",
+      "stage": "2",
+      "size": [
+        2,
+        2
+      ],
+      "cost": 3000,
+      "recipe": {
+        "inputs": {
+          "lithium": 1
+        },
+        "outputs": {
+          "lithium_zellen": 1
+        },
+        "craft_time": 4.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "glaswerk",
+      "name": "Glaswerk",
+      "category": "Mineralien & Bau",
+      "sector": "mineral",
+      "stage": "2",
+      "size": [
+        2,
+        2
+      ],
+      "cost": 3000,
+      "recipe": {
+        "inputs": {
+          "sand_quarz": 1
+        },
+        "outputs": {
+          "glas": 1
+        },
+        "craft_time": 4.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "betonmischer",
+      "name": "Betonmischer",
+      "category": "Mineralien & Bau",
+      "sector": "mineral",
+      "stage": "2",
+      "size": [
+        2,
+        2
+      ],
+      "cost": 3000,
+      "recipe": {
+        "inputs": {
+          "zement": 1
+        },
+        "outputs": {
+          "beton": 1
+        },
+        "craft_time": 4.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "duengerfabrik",
+      "name": "Düngerfabrik",
+      "category": "Chemie & Kunststoff",
+      "sector": "chemie",
+      "stage": "2",
+      "size": [
+        3,
+        2
+      ],
+      "cost": 3000,
+      "recipe": {
+        "inputs": {
+          "ammoniak": 1,
+          "schwefelsaeure": 1,
+          "kalisalz": 1
+        },
+        "outputs": {
+          "kunstduenger": 1
+        },
+        "craft_time": 4.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "pharma_labor",
+      "name": "Pharma-Labor",
+      "category": "Chemie & Kunststoff",
+      "sector": "chemie",
+      "stage": "2",
+      "size": [
+        3,
+        2
+      ],
+      "cost": 3000,
+      "recipe": {
+        "inputs": {
+          "pflanzenextrakt": 1,
+          "ammoniak": 1,
+          "schwefelsaeure": 1
+        },
+        "outputs": {
+          "pharmazeutische_wirkstoffe": 1
+        },
+        "craft_time": 4.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "lackfabrik",
+      "name": "Lackfabrik",
+      "category": "Chemie & Kunststoff",
+      "sector": "chemie",
+      "stage": "2",
+      "size": [
+        2,
+        2
+      ],
+      "cost": 3000,
+      "recipe": {
+        "inputs": {
+          "schwefelsaeure": 1
+        },
+        "outputs": {
+          "schutzlack": 1
+        },
+        "craft_time": 4.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "weberei",
+      "name": "Weberei",
+      "category": "Holz, Papier & Textil",
+      "sector": "holz_textil",
+      "stage": "2",
+      "size": [
+        2,
+        2
+      ],
+      "cost": 3000,
+      "recipe": {
+        "inputs": {
+          "garn": 1
+        },
+        "outputs": {
+          "stoff": 1
+        },
+        "craft_time": 4.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "papierfabrik",
+      "name": "Papierfabrik",
+      "category": "Holz, Papier & Textil",
+      "sector": "holz_textil",
+      "stage": "2",
+      "size": [
+        2,
+        2
+      ],
+      "cost": 3000,
+      "recipe": {
+        "inputs": {
+          "zellstoff": 1
+        },
+        "outputs": {
+          "papier": 1
+        },
+        "craft_time": 4.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "diamantschleiferei",
+      "name": "Diamantschleiferei",
+      "category": "Elektronik",
+      "sector": "elektronik",
+      "stage": "2",
+      "size": [
+        2,
+        2
+      ],
+      "cost": 3000,
+      "recipe": {
+        "inputs": {
+          "rohdiamanten": 1
+        },
+        "outputs": {
+          "geschliffene_diamanten": 1
+        },
+        "craft_time": 4.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "feinkontakt_fertiger",
+      "name": "Feinkontakt-Fertiger",
+      "category": "Metall",
+      "sector": "metall",
+      "stage": "2",
+      "size": [
+        2,
+        2
+      ],
+      "cost": 3000,
+      "recipe": {
+        "inputs": {
+          "gold": 1
+        },
+        "outputs": {
+          "feinkontakte": 1
+        },
+        "craft_time": 4.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "baeckerei",
+      "name": "Bäckerei",
+      "category": "Lebensmittel",
+      "sector": "lebensmittel",
+      "stage": "2",
+      "size": [
+        2,
+        2
+      ],
+      "cost": 3000,
+      "recipe": {
+        "inputs": {
+          "mehl": 1
+        },
+        "outputs": {
+          "brot": 1
+        },
+        "craft_time": 4.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "silizium_veredler",
+      "name": "Silizium-Veredler",
+      "category": "Elektronik",
+      "sector": "elektronik",
+      "stage": "2",
+      "size": [
+        2,
+        2
+      ],
+      "cost": 3000,
+      "recipe": {
+        "inputs": {
+          "silizium": 1
+        },
+        "outputs": {
+          "gereinigtes_silizium": 1
+        },
+        "craft_time": 4.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "kunststoff_spritzguss",
+      "name": "Kunststoff-Spritzguss",
+      "category": "Chemie & Kunststoff",
+      "sector": "chemie",
+      "stage": "2",
+      "size": [
+        2,
+        2
+      ],
+      "cost": 3000,
+      "recipe": {
+        "inputs": {
+          "kunststoff_granulat": 1
+        },
+        "outputs": {
+          "kunststoffteile": 1
+        },
+        "craft_time": 4.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "display_sensor_fertiger",
+      "name": "Display-/Sensor-Fertiger",
+      "category": "Elektronik",
+      "sector": "elektronik",
+      "stage": "2",
+      "size": [
+        2,
+        2
+      ],
+      "cost": 3000,
+      "recipe": {
+        "inputs": {
+          "seltene_erden": 1
+        },
+        "outputs": {
+          "spezialkomponenten": 1
+        },
+        "craft_time": 4.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "glasfaser_weberei",
+      "name": "Glasfaser-Weberei",
+      "category": "Chemie & Kunststoff",
+      "sector": "chemie",
+      "stage": "2",
+      "size": [
+        2,
+        2
+      ],
+      "cost": 3000,
+      "recipe": {
+        "inputs": {
+          "sand_quarz": 1,
+          "kunststoff_granulat": 1
+        },
+        "outputs": {
+          "glasfaser": 1
+        },
+        "craft_time": 4.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "schraubenpresse",
+      "name": "Schraubenpresse",
+      "category": "Metall",
+      "sector": "metall",
+      "stage": "2",
+      "size": [
+        1,
+        1
+      ],
+      "cost": 1500,
+      "recipe": {
+        "inputs": {
+          "stahl": 1
+        },
+        "outputs": {
+          "schrauben": 4
+        },
+        "craft_time": 2.0
+      },
+      "buffer": {
+        "input": 6,
+        "output": 12
+      },
       "visual": [
-        { "shape": "box",      "size": [5.6, 0.8, 1.6], "pos": [0, 0.4, 0],    "color": "#5b636c" },
-        { "shape": "cylinder", "size": [0.5, 1.5, 0.5], "pos": [-1.2, 1.1, 0], "color": "#aab4bd", "rot": [90, 0, 0] },
-        { "shape": "cylinder", "size": [0.5, 1.5, 0.5], "pos": [0.0, 1.1, 0],  "color": "#aab4bd", "rot": [90, 0, 0] },
-        { "shape": "cylinder", "size": [0.5, 1.5, 0.5], "pos": [1.2, 1.1, 0],  "color": "#aab4bd", "rot": [90, 0, 0] }
+        {
+          "shape": "box",
+          "size": [
+            1.6,
+            1.0,
+            1.6
+          ],
+          "pos": [
+            0,
+            0.5,
+            0
+          ],
+          "color": "#5b636c"
+        },
+        {
+          "shape": "box",
+          "size": [
+            0.6,
+            1.2,
+            0.6
+          ],
+          "pos": [
+            0,
+            1.6,
+            0
+          ],
+          "color": "#8b939c"
+        },
+        {
+          "shape": "cylinder",
+          "size": [
+            0.3,
+            0.6,
+            0.3
+          ],
+          "pos": [
+            0,
+            1.0,
+            0
+          ],
+          "color": "#d8c27a"
+        }
       ]
     },
     {
-      "id": "schraubenpresse", "name": "Schraubenpresse", "category": "Metallverarbeitung", "sector": "metall",
-      "size": [1, 1], "cost": 1500,
-      "recipe": { "inputs": { "stahl": 1 }, "outputs": { "schrauben": 4 }, "craft_time": 2.0 },
-      "buffer": { "input": 6, "output": 12 },
-      "tiers": [ { "name": "I", "speed": 1.0 }, { "name": "II", "speed": 1.5 }, { "name": "III", "speed": 2.2 } ],
+      "id": "blechwalzwerk",
+      "name": "Blechwalzwerk",
+      "category": "Metall",
+      "sector": "metall",
+      "stage": "2",
+      "size": [
+        3,
+        1
+      ],
+      "cost": 3000,
+      "recipe": {
+        "inputs": {
+          "stahl": 1
+        },
+        "outputs": {
+          "stahlbleche": 2
+        },
+        "craft_time": 2.5
+      },
+      "buffer": {
+        "input": 6,
+        "output": 8
+      },
       "visual": [
-        { "shape": "box",      "size": [1.6, 1.0, 1.6], "pos": [0, 0.5, 0],  "color": "#5b636c" },
-        { "shape": "box",      "size": [0.6, 1.2, 0.6], "pos": [0, 1.6, 0],  "color": "#8b939c" },
-        { "shape": "cylinder", "size": [0.3, 0.6, 0.3], "pos": [0, 1.0, 0],  "color": "#d8c27a" }
+        {
+          "shape": "box",
+          "size": [
+            5.6,
+            0.8,
+            1.6
+          ],
+          "pos": [
+            0,
+            0.4,
+            0
+          ],
+          "color": "#5b636c"
+        },
+        {
+          "shape": "cylinder",
+          "size": [
+            0.5,
+            1.5,
+            0.5
+          ],
+          "pos": [
+            -1.2,
+            1.1,
+            0
+          ],
+          "color": "#aab4bd",
+          "rot": [
+            90,
+            0,
+            0
+          ]
+        },
+        {
+          "shape": "cylinder",
+          "size": [
+            0.5,
+            1.5,
+            0.5
+          ],
+          "pos": [
+            0.0,
+            1.1,
+            0
+          ],
+          "color": "#aab4bd",
+          "rot": [
+            90,
+            0,
+            0
+          ]
+        },
+        {
+          "shape": "cylinder",
+          "size": [
+            0.5,
+            1.5,
+            0.5
+          ],
+          "pos": [
+            1.2,
+            1.1,
+            0
+          ],
+          "color": "#aab4bd",
+          "rot": [
+            90,
+            0,
+            0
+          ]
+        }
       ]
+    },
+    {
+      "id": "rohrwerk",
+      "name": "Rohrwerk",
+      "category": "Metall",
+      "sector": "metall",
+      "stage": "2",
+      "size": [
+        2,
+        2
+      ],
+      "cost": 3000,
+      "recipe": {
+        "inputs": {
+          "stahl": 1
+        },
+        "outputs": {
+          "stahlrohre": 1
+        },
+        "craft_time": 4.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "werkzeugstahl_haerterei",
+      "name": "Werkzeugstahl-Härterei",
+      "category": "Metall",
+      "sector": "metall",
+      "stage": "2",
+      "size": [
+        2,
+        2
+      ],
+      "cost": 3000,
+      "recipe": {
+        "inputs": {
+          "stahl": 1
+        },
+        "outputs": {
+          "werkzeugstahl": 1
+        },
+        "craft_time": 4.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "daemmstoff_fabrik",
+      "name": "Dämmstoff-Fabrik",
+      "category": "Chemie & Kunststoff",
+      "sector": "chemie",
+      "stage": "2",
+      "size": [
+        2,
+        2
+      ],
+      "cost": 3000,
+      "recipe": {
+        "inputs": {
+          "kunststoff_granulat": 1
+        },
+        "outputs": {
+          "isoliermaterial": 1
+        },
+        "craft_time": 4.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "linsenschleiferei",
+      "name": "Linsenschleiferei",
+      "category": "Elektronik",
+      "sector": "elektronik",
+      "stage": "2",
+      "size": [
+        2,
+        2
+      ],
+      "cost": 3000,
+      "recipe": {
+        "inputs": {
+          "glas": 1
+        },
+        "outputs": {
+          "linsen": 1
+        },
+        "craft_time": 4.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "kunststoffverpackung_presse",
+      "name": "Kunststoffverpackung-Presse",
+      "category": "Chemie & Kunststoff",
+      "sector": "chemie",
+      "stage": "2",
+      "size": [
+        2,
+        2
+      ],
+      "cost": 3000,
+      "recipe": {
+        "inputs": {
+          "kunststoff_granulat": 1
+        },
+        "outputs": {
+          "kunststoffverpackung": 1
+        },
+        "craft_time": 4.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "kartonfabrik",
+      "name": "Kartonfabrik",
+      "category": "Holz, Papier & Textil",
+      "sector": "holz_textil",
+      "stage": "2",
+      "size": [
+        2,
+        2
+      ],
+      "cost": 3000,
+      "recipe": {
+        "inputs": {
+          "papier": 1
+        },
+        "outputs": {
+          "kartonverpackung": 1
+        },
+        "craft_time": 4.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "wafer_schneider",
+      "name": "Wafer-Schneider",
+      "category": "Elektronik",
+      "sector": "elektronik",
+      "stage": "3",
+      "size": [
+        3,
+        2
+      ],
+      "cost": 5000,
+      "recipe": {
+        "inputs": {
+          "gereinigtes_silizium": 1
+        },
+        "outputs": {
+          "wafer": 1
+        },
+        "craft_time": 6.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "reifenpresse",
+      "name": "Reifenpresse",
+      "category": "Fahrzeugbau",
+      "sector": "fahrzeug",
+      "stage": "3",
+      "size": [
+        3,
+        2
+      ],
+      "cost": 5000,
+      "recipe": {
+        "inputs": {
+          "gummi": 1,
+          "stahl": 1
+        },
+        "outputs": {
+          "reifen": 1
+        },
+        "craft_time": 6.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "verbundwerkstoff_presse",
+      "name": "Verbundwerkstoff-Presse",
+      "category": "Chemie & Kunststoff",
+      "sector": "chemie",
+      "stage": "3",
+      "size": [
+        3,
+        2
+      ],
+      "cost": 5000,
+      "recipe": {
+        "inputs": {
+          "glasfaser": 1
+        },
+        "outputs": {
+          "rotorblaetter": 1
+        },
+        "craft_time": 6.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "akkupack_montage",
+      "name": "Akkupack-Montage",
+      "category": "Elektronik",
+      "sector": "elektronik",
+      "stage": "3",
+      "size": [
+        3,
+        2
+      ],
+      "cost": 5000,
+      "recipe": {
+        "inputs": {
+          "lithium_zellen": 1
+        },
+        "outputs": {
+          "akkupack": 1
+        },
+        "craft_time": 6.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "medikamenten_fabrik",
+      "name": "Medikamenten-Fabrik",
+      "category": "Chemie & Kunststoff",
+      "sector": "chemie",
+      "stage": "3",
+      "size": [
+        3,
+        2
+      ],
+      "cost": 5000,
+      "recipe": {
+        "inputs": {
+          "pharmazeutische_wirkstoffe": 1
+        },
+        "outputs": {
+          "medikamente": 1
+        },
+        "craft_time": 6.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "moebelfabrik",
+      "name": "Möbelfabrik",
+      "category": "Holz, Papier & Textil",
+      "sector": "holz_textil",
+      "stage": "3",
+      "size": [
+        3,
+        2
+      ],
+      "cost": 5000,
+      "recipe": {
+        "inputs": {
+          "schnittholz_bretter": 1,
+          "stoff": 1
+        },
+        "outputs": {
+          "moebel": 1
+        },
+        "craft_time": 6.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "konfektionsfabrik",
+      "name": "Konfektionsfabrik",
+      "category": "Holz, Papier & Textil",
+      "sector": "holz_textil",
+      "stage": "3",
+      "size": [
+        3,
+        2
+      ],
+      "cost": 5000,
+      "recipe": {
+        "inputs": {
+          "stoff": 1
+        },
+        "outputs": {
+          "kleidung": 1
+        },
+        "craft_time": 6.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "schmuckmanufaktur",
+      "name": "Schmuckmanufaktur",
+      "category": "Elektronik",
+      "sector": "elektronik",
+      "stage": "3",
+      "size": [
+        3,
+        2
+      ],
+      "cost": 5000,
+      "recipe": {
+        "inputs": {
+          "gold": 1,
+          "silber": 1,
+          "geschliffene_diamanten": 1
+        },
+        "outputs": {
+          "schmuck": 1
+        },
+        "craft_time": 6.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "fischverarbeitung",
+      "name": "Fischverarbeitung",
+      "category": "Lebensmittel",
+      "sector": "lebensmittel",
+      "stage": "3",
+      "size": [
+        3,
+        2
+      ],
+      "cost": 5000,
+      "recipe": {
+        "inputs": {
+          "fisch": 1
+        },
+        "outputs": {
+          "verarbeitete_meeresfruechte": 1
+        },
+        "craft_time": 6.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "kaffeeroesterei_endprodukt",
+      "name": "Kaffeerösterei-Endprodukt",
+      "category": "Lebensmittel",
+      "sector": "lebensmittel",
+      "stage": "3",
+      "size": [
+        3,
+        2
+      ],
+      "cost": 5000,
+      "recipe": {
+        "inputs": {
+          "geroestete_kaffeebohnen": 1
+        },
+        "outputs": {
+          "kaffee": 1
+        },
+        "craft_time": 6.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "schokoladenfabrik",
+      "name": "Schokoladenfabrik",
+      "category": "Lebensmittel",
+      "sector": "lebensmittel",
+      "stage": "3",
+      "size": [
+        3,
+        2
+      ],
+      "cost": 5000,
+      "recipe": {
+        "inputs": {
+          "kakaomasse": 1
+        },
+        "outputs": {
+          "schokolade": 1
+        },
+        "craft_time": 6.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "motorenwerk",
+      "name": "Motorenwerk",
+      "category": "Fahrzeugbau",
+      "sector": "fahrzeug",
+      "stage": "3",
+      "size": [
+        3,
+        2
+      ],
+      "cost": 5000,
+      "recipe": {
+        "inputs": {
+          "stahl": 1,
+          "aluminiumbleche": 1,
+          "kupferkabel": 1
+        },
+        "outputs": {
+          "motor": 1
+        },
+        "craft_time": 6.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "getriebefabrik",
+      "name": "Getriebefabrik",
+      "category": "Fahrzeugbau",
+      "sector": "fahrzeug",
+      "stage": "3",
+      "size": [
+        3,
+        2
+      ],
+      "cost": 5000,
+      "recipe": {
+        "inputs": {
+          "stahl": 1,
+          "aluminiumbleche": 1
+        },
+        "outputs": {
+          "getriebe": 1
+        },
+        "craft_time": 6.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "elektromotorenwerk",
+      "name": "Elektromotorenwerk",
+      "category": "Fahrzeugbau",
+      "sector": "fahrzeug",
+      "stage": "3",
+      "size": [
+        3,
+        2
+      ],
+      "cost": 5000,
+      "recipe": {
+        "inputs": {
+          "kupferkabel": 1,
+          "seltene_erden": 1,
+          "stahl": 1
+        },
+        "outputs": {
+          "elektromotor": 1
+        },
+        "craft_time": 6.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "ram_fertiger",
+      "name": "RAM-Fertiger",
+      "category": "Elektronik",
+      "sector": "elektronik",
+      "stage": "3",
+      "size": [
+        3,
+        2
+      ],
+      "cost": 5000,
+      "recipe": {
+        "inputs": {
+          "wafer": 1,
+          "kupfer": 1
+        },
+        "outputs": {
+          "ram_speicher": 1
+        },
+        "craft_time": 6.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "netzteil_fertiger",
+      "name": "Netzteil-Fertiger",
+      "category": "Elektronik",
+      "sector": "elektronik",
+      "stage": "3",
+      "size": [
+        3,
+        2
+      ],
+      "cost": 5000,
+      "recipe": {
+        "inputs": {
+          "kupferkabel": 1,
+          "kunststoffteile": 1
+        },
+        "outputs": {
+          "netzteil": 1
+        },
+        "craft_time": 6.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "gehaeusefertigung",
+      "name": "Gehäusefertigung",
+      "category": "Elektronik",
+      "sector": "elektronik",
+      "stage": "3",
+      "size": [
+        3,
+        2
+      ],
+      "cost": 5000,
+      "recipe": {
+        "inputs": {
+          "aluminiumbleche": 1,
+          "kunststoffteile": 1
+        },
+        "outputs": {
+          "gehaeuse": 1
+        },
+        "craft_time": 6.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "kamerafabrik",
+      "name": "Kamerafabrik",
+      "category": "Elektronik",
+      "sector": "elektronik",
+      "stage": "3",
+      "size": [
+        3,
+        2
+      ],
+      "cost": 5000,
+      "recipe": {
+        "inputs": {
+          "linsen": 1,
+          "computerchip": 1,
+          "kunststoffteile": 1
+        },
+        "outputs": {
+          "kamera": 1
+        },
+        "craft_time": 6.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "brillenmanufaktur",
+      "name": "Brillenmanufaktur",
+      "category": "Elektronik",
+      "sector": "elektronik",
+      "stage": "3",
+      "size": [
+        3,
+        2
+      ],
+      "cost": 5000,
+      "recipe": {
+        "inputs": {
+          "linsen": 1,
+          "kunststoffteile": 1
+        },
+        "outputs": {
+          "brille": 1
+        },
+        "craft_time": 6.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "fertighaus_montage",
+      "name": "Fertighaus-Montage",
+      "category": "Energie & Schwerbau",
+      "sector": "schwerbau",
+      "stage": "3",
+      "size": [
+        3,
+        3
+      ],
+      "cost": 5000,
+      "recipe": {
+        "inputs": {
+          "ziegel": 1,
+          "stahl": 1,
+          "isoliermaterial": 1,
+          "fliesen": 1,
+          "glas": 1
+        },
+        "outputs": {
+          "fertighaus_modul": 1
+        },
+        "craft_time": 6.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "chip_fertigungsanlage",
+      "name": "Chip-Fertigungsanlage",
+      "category": "Elektronik",
+      "sector": "elektronik",
+      "stage": "4",
+      "size": [
+        3,
+        3
+      ],
+      "cost": 8000,
+      "recipe": {
+        "inputs": {
+          "wafer": 1,
+          "kupfer": 1
+        },
+        "outputs": {
+          "computerchip": 1
+        },
+        "craft_time": 8.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "platinenbestuecker",
+      "name": "Platinenbestücker",
+      "category": "Elektronik",
+      "sector": "elektronik",
+      "stage": "4",
+      "size": [
+        3,
+        3
+      ],
+      "cost": 8000,
+      "recipe": {
+        "inputs": {
+          "computerchip": 1
+        },
+        "outputs": {
+          "platine": 1
+        },
+        "craft_time": 8.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "montageband_auto",
+      "name": "Montageband (Auto)",
+      "category": "Fahrzeugbau",
+      "sector": "fahrzeug",
+      "stage": "final",
+      "size": [
+        5,
+        3
+      ],
+      "cost": 15000,
+      "recipe": {
+        "inputs": {
+          "stahl": 1,
+          "motor": 1,
+          "getriebe": 1,
+          "kunststoffteile": 1,
+          "glas": 1,
+          "reifen": 1
+        },
+        "outputs": {
+          "auto": 1
+        },
+        "craft_time": 15.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "montageband_elektroauto",
+      "name": "Montageband (Elektroauto)",
+      "category": "Fahrzeugbau",
+      "sector": "fahrzeug",
+      "stage": "final",
+      "size": [
+        5,
+        3
+      ],
+      "cost": 15000,
+      "recipe": {
+        "inputs": {
+          "stahl": 1,
+          "aluminiumbleche": 1,
+          "glas": 1,
+          "reifen": 1,
+          "platine": 1,
+          "elektromotor": 1,
+          "akkupack": 1,
+          "kunststoffteile": 1
+        },
+        "outputs": {
+          "elektroauto": 1
+        },
+        "craft_time": 15.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "montageband_smartphone",
+      "name": "Montageband (Smartphone)",
+      "category": "Elektronik",
+      "sector": "elektronik",
+      "stage": "final",
+      "size": [
+        5,
+        3
+      ],
+      "cost": 15000,
+      "recipe": {
+        "inputs": {
+          "computerchip": 1,
+          "ram_speicher": 1,
+          "netzteil": 1,
+          "gehaeuse": 1,
+          "spezialkomponenten": 1,
+          "akkupack": 1,
+          "glas": 1
+        },
+        "outputs": {
+          "smartphone": 1
+        },
+        "craft_time": 15.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "montageband_pc",
+      "name": "Montageband (PC)",
+      "category": "Elektronik",
+      "sector": "elektronik",
+      "stage": "final",
+      "size": [
+        5,
+        3
+      ],
+      "cost": 15000,
+      "recipe": {
+        "inputs": {
+          "computerchip": 1,
+          "ram_speicher": 1,
+          "netzteil": 1,
+          "gehaeuse_pc": 1,
+          "platine": 1
+        },
+        "outputs": {
+          "pc": 1
+        },
+        "craft_time": 15.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "montageband_windkraftanlage",
+      "name": "Montageband (Windkraftanlage)",
+      "category": "Energie & Schwerbau",
+      "sector": "schwerbau",
+      "stage": "final",
+      "size": [
+        5,
+        3
+      ],
+      "cost": 15000,
+      "recipe": {
+        "inputs": {
+          "stahl": 1,
+          "beton": 1,
+          "rotorblaetter": 1,
+          "kupferkabel": 1,
+          "spezialkomponenten": 1
+        },
+        "outputs": {
+          "windkraftanlage": 1
+        },
+        "craft_time": 15.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "montageband_flugzeug",
+      "name": "Montageband (Flugzeug)",
+      "category": "Fahrzeugbau",
+      "sector": "fahrzeug",
+      "stage": "final",
+      "size": [
+        6,
+        4
+      ],
+      "cost": 15000,
+      "recipe": {
+        "inputs": {
+          "aluminiumbleche": 1,
+          "stahl": 1,
+          "platine": 1,
+          "kupferkabel": 1,
+          "glas": 1,
+          "stoff": 1,
+          "kunststoffteile": 1,
+          "benzin_diesel": 1
+        },
+        "outputs": {
+          "flugzeug": 1
+        },
+        "craft_time": 15.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "montageband_frachtschiff",
+      "name": "Montageband (Frachtschiff)",
+      "category": "Fahrzeugbau",
+      "sector": "fahrzeug",
+      "stage": "final",
+      "size": [
+        6,
+        4
+      ],
+      "cost": 15000,
+      "recipe": {
+        "inputs": {
+          "stahl": 1,
+          "schutzlack": 1,
+          "benzin_diesel": 1,
+          "platine": 1,
+          "kupferkabel": 1,
+          "glas": 1
+        },
+        "outputs": {
+          "frachtschiff": 1
+        },
+        "craft_time": 15.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "kraftwerk_montage_kernkraftwerk",
+      "name": "Kraftwerk-Montage (Kernkraftwerk)",
+      "category": "Energie & Schwerbau",
+      "sector": "schwerbau",
+      "stage": "final",
+      "size": [
+        5,
+        4
+      ],
+      "cost": 15000,
+      "recipe": {
+        "inputs": {
+          "angereichertes_uran": 1,
+          "stahl": 1,
+          "beton": 1
+        },
+        "outputs": {
+          "kernkraftwerk": 1
+        },
+        "craft_time": 15.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "kraftwerk_montage_gaskraftwerk",
+      "name": "Kraftwerk-Montage (Gaskraftwerk)",
+      "category": "Energie & Schwerbau",
+      "sector": "schwerbau",
+      "stage": "final",
+      "size": [
+        5,
+        3
+      ],
+      "cost": 15000,
+      "recipe": {
+        "inputs": {
+          "erdgas": 1,
+          "stahl": 1
+        },
+        "outputs": {
+          "gaskraftwerk": 1
+        },
+        "craft_time": 15.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
+    },
+    {
+      "id": "gehaeusefertigung_pc",
+      "name": "Gehäusefertigung (PC)",
+      "category": "Elektronik",
+      "sector": "elektronik",
+      "stage": "3",
+      "size": [
+        3,
+        2
+      ],
+      "cost": 5000,
+      "recipe": {
+        "inputs": {
+          "aluminiumbleche": 1,
+          "stahlbleche": 1
+        },
+        "outputs": {
+          "gehaeuse_pc": 1
+        },
+        "craft_time": 6.0
+      },
+      "buffer": {
+        "input": 8,
+        "output": 6
+      }
     }
   ],
   "logistics": [
-    { "id": "foerderband", "name": "Förderband", "category": "Logistik", "size": [1, 1], "cost": 20 }
+    {
+      "id": "foerderband",
+      "name": "Förderband",
+      "category": "Logistik",
+      "size": [
+        1,
+        1
+      ],
+      "cost": 20
+    }
   ],
   "docks": [
-    { "id": "dock_eingang", "name": "Eingangs-Dock (Lkw)", "category": "Docks", "direction": "in",  "size": [1, 1], "cost": 800, "unload_per_minute": 60, "edge_only": true },
-    { "id": "dock_ausgang", "name": "Ausgangs-Dock (Lkw)", "category": "Docks", "direction": "out", "size": [1, 1], "cost": 800, "load_per_minute": 90, "edge_only": true }
+    {
+      "id": "dock_eingang",
+      "name": "Eingangs-Dock (Lkw)",
+      "category": "Docks",
+      "direction": "in",
+      "size": [
+        1,
+        1
+      ],
+      "cost": 800,
+      "unload_per_minute": 60,
+      "edge_only": true
+    },
+    {
+      "id": "dock_ausgang",
+      "name": "Ausgangs-Dock (Lkw)",
+      "category": "Docks",
+      "direction": "out",
+      "size": [
+        1,
+        1
+      ],
+      "cost": 800,
+      "load_per_minute": 90,
+      "edge_only": true
+    }
   ]
 }

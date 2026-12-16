@@ -93,6 +93,9 @@ func _key(k: InputEventKey) -> void:
 func _process(delta: float) -> void:
 	if not enabled:
 		return
+	var focus := get_viewport().gui_get_focus_owner()
+	if focus is LineEdit:
+		return
 	var v := Vector2.ZERO
 	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
 		v.y += 1.0

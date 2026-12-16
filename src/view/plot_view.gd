@@ -121,10 +121,9 @@ func _belt_node(b: SimBelt) -> Node3D:
 
 
 func _machine_node(m: SimMachine) -> Node3D:
-	var def: Dictionary = world.reg.machines[m.def_id]
 	var n := Node3D.new()
 	n.position = Vector3((m.origin.x + m.size.x * 0.5) * CELL, 0.0, (m.origin.y + m.size.y * 0.5) * CELL)
-	var shapes := VisualFactory.build_shapes(def.get("visual", []))
+	var shapes := VisualFactory.build_machine(world.reg, m.def_id, m.tier)
 	shapes.rotation.y = VisualFactory.yaw_for_rotation(m.rotation)
 	n.add_child(shapes)
 	var lamp := MeshInstance3D.new()
@@ -188,6 +187,8 @@ func _dock_node(d: SimDock) -> Node3D:
 	label.outline_size = 12
 	label.position.y = 2.2
 	label.text = world.reg.display_name(d.product) if d.is_input else "Ausgang"
+	if d.is_input and not d.is_spawnbox and world.reg.products.get(d.product, {}).get("kind", "raw") != "raw":
+		label.text += " (Zulieferung)"
 	n.add_child(label)
 	return n
 
@@ -245,7 +246,7 @@ func debug_text(m: SimMachine) -> String:
 	var main_out: String = target.keys()[0]
 	var parts: Array[String] = []
 	for p: String in m.in_buf:
-		parts.append("%s %d" % [world.reg.display_name(p), int(m.in_buf[p])])
+		parts.append("%s %d" % [world.reg.slot_name(p), int(m.in_buf[p])])
 	return "%s\nIst %.1f / Soll %.1f pro min\nPuffer: %s | Aus %d" % [
 		world.reg.display_name(m.def_id), m.out_meter.per_minute(now), float(target[main_out]), ", ".join(parts), m.out_count()]
 

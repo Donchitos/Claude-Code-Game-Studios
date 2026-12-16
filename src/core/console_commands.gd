@@ -14,7 +14,7 @@ const HELP := {
 	"/debugstats": "Live-Zahlen über jeder Maschine (an/aus)",
 	"/showbottlenecks": "Blockierte und wartende Maschinen markieren (an/aus)",
 	"/god": "/money infinite + /freebuild + /unlockall",
-	"/demo": "Beispielkette Erz → Eisen → Stahl → Bleche in die aktuelle Fabrik bauen",
+	"/demo [stahl|pc|musterhalle]": "Beispiel bauen: Stahlkette, PC-Endmontage mit Zulieferungen, oder je Sektor eine Maschine in Stufe I–III (Gross)",
 	"/addplot <klein|mittel|gross>": "Weiteres Fabrik-Grundstück ins Testareal setzen",
 	"/help": "Diese Liste",
 }
@@ -92,8 +92,18 @@ func run(line: String, plot: FactoryPlot, cursor: Vector2i) -> String:
 		"/demo":
 			if plot == null:
 				return "Keine Fabrik ausgewählt."
-			var err := DemoLayouts.steel_chain(world, plot)
-			return err if not err.is_empty() else "Beispielkette gebaut. Mit Tab in den Live-Modus wechseln."
+			var which := args[0].to_lower() if not args.is_empty() else "stahl"
+			var err := ""
+			match which:
+				"stahl":
+					err = DemoLayouts.steel_chain(world, plot)
+				"pc":
+					err = DemoLayouts.pc_assembly(world, plot)
+				"musterhalle":
+					err = DemoLayouts.showroom(world, plot)
+				_:
+					return "Unbekanntes Beispiel. Möglich: stahl, pc, musterhalle"
+			return err if not err.is_empty() else "Beispiel gebaut. Mit Tab in den Live-Modus wechseln."
 		"/addplot":
 			var sid := args[0].to_lower() if not args.is_empty() else "mittel"
 			if not world.reg.plot_sizes.has(sid):
@@ -106,17 +116,18 @@ func run(line: String, plot: FactoryPlot, cursor: Vector2i) -> String:
 func _spawnbox(args: Array, plot: FactoryPlot, cursor: Vector2i) -> String:
 	if args.size() < 1:
 		return "Benutzung: /spawnbox <ressource> <rate|infinite>"
-	var prod := world.reg.find_product(args[0])
-	if prod.is_empty():
-		return "Unbekannte Ressource: %s" % args[0]
 	var rate := 60.0
-	if args.size() >= 2:
-		if args[1] == "infinite":
-			rate = float(world.reg.bal("spawnbox_infinite_per_minute", "", 600.0))
-		elif args[1].is_valid_float():
-			rate = float(args[1])
-		else:
-			return "Rate ist keine Zahl: %s" % args[1]
+	var name_parts := args.duplicate()
+	var last: String = args[args.size() - 1]
+	if args.size() >= 2 and (last == "infinite" or last.is_valid_float()):
+		rate = float(world.reg.bal("spawnbox_infinite_per_minute", "", 600.0)) if last == "infinite" else float(last)
+		name_parts.pop_back()
+	var name := " ".join(name_parts)
+	var prod := world.reg.find_product(name)
+	if prod.is_empty():
+		return "Unbekannte Ressource: %s" % name
+	if world.reg.is_liquid(prod):
+		return "%s ist flüssig, Rohrleitungen kommen in Schritt 3." % world.reg.display_name(prod)
 	if plot == null or not plot.sim.in_bounds(cursor):
 		return "Maus über eine freie Zelle einer Fabrik halten."
 	if plot.sim.add_spawnbox(cursor, prod, rate) < 0:

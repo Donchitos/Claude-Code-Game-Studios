@@ -72,11 +72,42 @@ func build(plot: FactoryPlot, def_id: String, local: Vector2i, rotation: int) ->
 	return ""
 
 
-## Demolishes at [param local]; refunds the full price. Returns removed id.
+## Upgrades a machine one tier. Returns "" or an error text.
+func upgrade(plot: FactoryPlot, machine_id: int) -> String:
+	var m: SimMachine = plot.sim.machines.get(machine_id)
+	if m == null:
+		return "Keine Maschine"
+	if not plot.edit_mode:
+		return "Ausbauen nur im Edit-Modus (Tab)"
+	var cost := reg.upgrade_cost(m.def_id, m.tier)
+	if cost < 0.0:
+		return "Schon auf höchster Stufe"
+	if not _free() and money < cost:
+		return "Nicht genug Geld (%s benötigt)" % format_money(cost)
+	plot.sim.set_machine_tier(machine_id, m.tier + 1)
+	if not _free():
+		_set_money(money - cost)
+	return ""
+
+
+## Everything paid for a machine: base price plus its upgrades.
+func invested(m: SimMachine) -> float:
+	var total := cost_of(m.def_id)
+	for t in m.tier:
+		total += maxf(reg.upgrade_cost(m.def_id, t), 0.0)
+	return total
+
+
+## Demolishes at [param local]; refunds the full price (with upgrades).
+## Returns the removed def id.
 func demolish(plot: FactoryPlot, local: Vector2i) -> String:
+	var m := plot.sim.machine_at(local)
+	var refund := invested(m) if m != null else 0.0
 	var removed := plot.sim.remove_at(local)
+	if m == null and not removed.is_empty():
+		refund = cost_of(removed)
 	if not removed.is_empty() and removed != FactorySim.SPAWNBOX_ID and not _free():
-		_set_money(money + cost_of(removed) * float(reg.bal("refund_factor", "", 1.0)))
+		_set_money(money + refund * float(reg.bal("refund_factor", "", 1.0)))
 	return removed
 
 

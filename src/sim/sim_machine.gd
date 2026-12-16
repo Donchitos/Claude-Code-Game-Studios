@@ -67,12 +67,29 @@ func contains(c: Vector2i) -> bool:
 
 ## Offers one piece; returns true if it was taken into the input buffer.
 func try_accept(product: String) -> bool:
-	if not in_buf.has(product):
+	var slot := slot_for(product)
+	if slot.is_empty():
 		return false
-	if int(in_buf[product]) >= _buf_in:
+	if int(in_buf[slot]) >= _buf_in:
 		return false
-	in_buf[product] = int(in_buf[product]) + 1
+	in_buf[slot] = int(in_buf[slot]) + 1
 	return true
+
+
+## Input slot that takes [param product] ("a|b" slots take either), or "".
+func slot_for(product: String) -> String:
+	if in_buf.has(product):
+		return product
+	for slot: String in in_buf:
+		if slot.contains("|") and product in slot.split("|"):
+			return slot
+	return ""
+
+
+## Changes the machine tier (speed factor from the data).
+func set_tier(t: int, reg: DataRegistry) -> void:
+	tier = t
+	_speed = reg.tier_speed(def_id, tier)
 
 
 func out_count() -> int:

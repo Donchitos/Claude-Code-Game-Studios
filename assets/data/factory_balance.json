@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "_doc": "Globale Tuning-Werte der Fabrik-Simulation. Band: 0.5 Zellen/s bei Abstand 0.5 = 60 Stück/min gerade, Kurve 60% = 36/min. Alles Platzhalter.",
+  "_doc": "Globale Tuning-Werte der Fabrik-Simulation. Band: 0.5 Zellen/s bei Abstand 0.5 = 60 Stück/min gerade, Kurve 60% = 36/min. Alles Platzhalter. default_tiers: Stufen I-III, upgrade_cost = Anteil des Grundpreises.",
   "cell_size_m": 2.0,
   "start_money": 50000,
   "refund_factor": 1.0,
@@ -18,5 +18,22 @@
     2,
     4
   ],
-  "spawnbox_infinite_per_minute": 600
+  "spawnbox_infinite_per_minute": 600,
+  "default_tiers": [
+    {
+      "name": "I",
+      "speed": 1.0,
+      "upgrade_cost": 0.0
+    },
+    {
+      "name": "II",
+      "speed": 1.5,
+      "upgrade_cost": 0.8
+    },
+    {
+      "name": "III",
+      "speed": 2.2,
+      "upgrade_cost": 1.5
+    }
+  ]
 }
