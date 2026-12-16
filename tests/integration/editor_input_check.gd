@@ -37,7 +37,24 @@ func _initialize() -> void:
 	_check(belts.has(Vector2i(5, 15)) and (belts[Vector2i(5, 15)] as SimBelt).dir == 0, "Band zeigt nach rechts")
 	_check(belts.has(Vector2i(6, 15)) and (belts[Vector2i(6, 15)] as SimBelt).dir == 1, "Eckband zeigt nach unten")
 
+	# Pipe drag with a turn, crossing the belt at (4, 15).
+	main.call("set_tool", "build", "rohrleitung")
+	main.call("_on_hover", sc.call(Vector2i(4, 12)))
+	main.call("_on_primary_pressed", sc.call(Vector2i(4, 12)))
+	for c: Vector2i in [Vector2i(4, 14), Vector2i(4, 16), Vector2i(2, 16)]:
+		main.call("_on_hover", sc.call(c))
+		main.call("_on_primary_dragged", sc.call(c))
+	main.set("_dragging", false)
+	_check(plot.sim.pipes.size() == 7, "7 Rohre gezogen (ist %d)" % plot.sim.pipes.size())
+	_check(plot.sim.pipes.has(Vector2i(4, 15)) and plot.sim.belts.has(Vector2i(4, 15)), "Rohr läuft über das Band")
+	_check(plot.sim.nets.size() == 1, "Gezogene Rohre bilden ein Netz")
+
 	main.call("set_tool", "select", "")
+	main.call("_on_hover", sc.call(Vector2i(4, 13)))
+	main.call("_on_primary_pressed", sc.call(Vector2i(4, 13)))
+	main.set("_dragging", false)
+	_check(main.get("selection").get("kind", "") == "pipe", "Klick auf Rohr wählt das Rohrnetz")
+
 	main.call("_on_hover", sc.call(Vector2i(9, 11)))
 	main.call("_on_secondary_clicked", sc.call(Vector2i(9, 11)))
 	_check(plot.sim.machine_at(Vector2i(8, 10)) == null, "Rechtsklick reisst ab")

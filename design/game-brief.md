@@ -40,8 +40,8 @@ Ab der ersten zweistufigen Kette (z. B. Stahl → Bleche) reichen Puffer und Ban
 
 ## Features
 - [x] Testareal mit Raster und Fabrik-Grundstücken (10×10 / 20×20 / 30×30), Live-/Edit-Modus
-- [ ] Datengetriebene Produkte, Rezepte und Maschinen (Stufen I–III) aus JSON; alle Rezepte der kanonischen Liste *(Schritt 2: alle 84 Maschinen und 121 Produkte als Daten, Stufen I–III ausbaubar; die 12 Maschinen mit Flüssigkeiten brauchen Rohrleitungen aus Schritt 3)*
-- [ ] Förderbänder, Rohrleitungen, Palettierer/Entpacker (fest und flüssig); Layout beeinflusst Durchsatz *(Schritt 1: Bänder mit Kurven-Malus fertig)*
+- [ ] Datengetriebene Produkte, Rezepte und Maschinen (Stufen I–III) aus JSON; alle Rezepte der kanonischen Liste *(Schritt 2: alle 84 Maschinen und 121 Produkte als Daten, Stufen I–III ausbaubar; Schritt 3: auch die 12 Maschinen mit Flüssigkeiten laufen über Rohrleitungen)*
+- [ ] Förderbänder, Rohrleitungen, Palettierer/Entpacker (fest und flüssig); Layout beeinflusst Durchsatz *(Schritt 1: Bänder mit Kurven-Malus; Schritt 3: Rohrnetze mit Durchfluss-Grenze und Längenverlust, alle vier Paletten-Umwandler, Docks verladen Paletten mit eigener Rate)*
 - [ ] Docks (Lkw/Zug) mit fixer Rohstoffrate; Dock-zu-Dock-Kopplung benachbarter Fabriken *(Lkw-Docks fertig; Eingangs-Docks liefern jedes feste Produkt, auch Zwischenprodukte)*
 - [ ] Lagerhaus mit Regalen, Stapler-Strecken und kollisionsfreien Staplern; Maschinenpuffer *(Schritt 1: Maschinenpuffer fertig)*
 - [x] Stats-Panel pro Maschine und Fabrik, Tooltips, Debug-Konsole mit allen Befehlen
@@ -54,8 +54,8 @@ Ab der ersten zweistufigen Kette (z. B. Stahl → Bleche) reichen Puffer und Ban
 - Stats-Panel & Engpass-Anzeige · in the slice
 - Debug-Konsole · in the slice
 - Docks mit fixer Rate · thin stand-in
-- Rohrleitungen & Flüssigkeiten · later
-- Palettierer/Entpacker · later
+- Rohrleitungen & Flüssigkeiten · in the slice
+- Palettierer/Entpacker · in the slice
 - Lagerhaus, Regale & Stapler · later
 - Dock-Kopplung mehrerer Fabriken · later
 - Blueprint-System · later
@@ -89,7 +89,7 @@ Ab der ersten zweistufigen Kette (z. B. Stahl → Bleche) reichen Puffer und Ban
 ## Build order
 1. Vertikaler Schnitt: Testareal + ein Grundstück, Edit-/Live-Modus, JSON-Datenschicht, Bänder, Dock mit fixer Rate, eine Kette Eisenerz + Kohle → Eisen → Stahl, Stats-Panel und `/showbottlenecks`, Debug-Konsole (`/spawnbox`, `/god`, `/help`). Beweist: Layout ändert den Durchsatz messbar.
 2. Alle festen Rezepte und Maschinen (Stufen I–III) aus den Daten, unterschiedliche Rastergrössen; erstes Referenzprodukt (PC) baubar. *(gebaut; Kunststoff-Granulat kommt bis Schritt 3 per Dock, weil es aus Rohöl entsteht. Ergänzt: Gehäusefertigung (PC) aus Aluminium- und Stahlblechen für das PC-Gehäuse.)*
-3. Rohrleitungen, Flüssigkeiten, Palettierer/Entpacker.
+3. Rohrleitungen, Flüssigkeiten, Palettierer/Entpacker. *(gebaut; Flüssigkeiten in Litern, ein Netz = eine Flüssigkeit, 1200 L/min pro Netz, ab 16 Rohrstücken Verlust. Rohre dürfen über Bänder laufen. Docks: 6 Paletten/min zusätzlich zu 90 Stück/min. Platzhalter: 50 L pro Raffinerie-Zyklus, 1000 L pro Tank-Palette.)*
 4. Mehrere Grundstücke mit Dock-Kopplung; Blueprints.
 5. Lagerhaus mit Regalen, Stapler-Strecken und Staplern.
 6. Mehrstöckige Fabriken, Speichern/Laden, Baukosten, Sound, GUI-Feinschliff; alle sieben Referenzprodukte durchspielen.

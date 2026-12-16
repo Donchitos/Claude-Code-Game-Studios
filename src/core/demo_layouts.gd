@@ -99,6 +99,48 @@ static func pc_assembly(world: WorldSim, plot: FactoryPlot) -> String:
 	return "Ausgangs-Dock: " + err if not err.is_empty() else ""
 
 
+## Oil: two entry docks deliver crude-oil pallets, liquid unpackers feed two
+## refineries through pipes. Plastic granulate leaves on a belt through a
+## palletizer, fuel leaves through a pipe and a liquid palletizer. Both go
+## out as pallets. Needs a plot of at least 20x12.
+static func oil_refinery(world: WorldSim, plot: FactoryPlot) -> String:
+	if plot.sim.size.x < 20 or plot.sim.size.y < 12:
+		return "Braucht ein Grundstück ab 20×12 (Mittel oder Gross)."
+	plot.sim.clear()
+	var last := plot.sim.size.x - 1
+	# [row, refinery, output path: "belt" (solid) or "pipe" (liquid)]
+	var lines: Array = [[3, "raffinerie_kunststoff", "belt"], [8, "raffinerie_kraftstoff", "pipe"]]
+	for ln: Array in lines:
+		var y: int = ln[0]
+		var parts: Array = [
+			["dock_eingang", Vector2i(0, y), 0],
+			["foerderband", Vector2i(1, y), 0],
+			["foerderband", Vector2i(2, y), 0],
+			["fluessig_entpacker", Vector2i(3, y), 0],
+			["rohrleitung", Vector2i(4, y), 0],
+			["rohrleitung", Vector2i(5, y), 0],
+			["rohrleitung", Vector2i(6, y), 0],
+			[ln[1], Vector2i(7, y), 0],
+		]
+		if ln[2] == "belt":
+			parts.append(["foerderband", Vector2i(9, y), 0])
+			parts.append(["foerderband", Vector2i(10, y), 0])
+			parts.append(["palettierer", Vector2i(11, y), 0])
+		else:
+			parts.append(["rohrleitung", Vector2i(9, y), 0])
+			parts.append(["rohrleitung", Vector2i(10, y), 0])
+			parts.append(["fluessig_palettierer", Vector2i(11, y), 0])
+		for x in range(12, last):
+			parts.append(["foerderband", Vector2i(x, y), 0])
+		parts.append(["dock_ausgang", Vector2i(last, y), 0])
+		for p: Array in parts:
+			var err := world.build(plot, p[0], p[1], p[2])
+			if not err.is_empty():
+				return "%s bei %s: %s" % [p[0], p[1], err]
+		plot.sim.set_dock_product(plot.sim.dock_at(Vector2i(0, y)).id, "rohoel")
+	return ""
+
+
 ## Showroom: one machine per sector in stages I, II and III, so the build
 ## shapes can be compared. Needs a 30x30 plot.
 static func showroom(world: WorldSim, plot: FactoryPlot) -> String:

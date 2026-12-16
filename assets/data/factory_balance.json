@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "_doc": "Globale Tuning-Werte der Fabrik-Simulation. Band: 0.5 Zellen/s bei Abstand 0.5 = 60 Stück/min gerade, Kurve 60% = 36/min. Alles Platzhalter. default_tiers: Stufen I-III, upgrade_cost = Anteil des Grundpreises.",
+  "_doc": "Globale Tuning-Werte der Fabrik-Simulation. Band: 0.5 Zellen/s bei Abstand 0.5 = 60 Stück/min gerade, Kurve 60% = 36/min. Alles Platzhalter. default_tiers: Stufen I-III, upgrade_cost = Anteil des Grundpreises. pipe: Rohrnetz – Inhalt pro Zelle, Durchfluss pro Netz (L/min), ab full_flow_cells Zellen sinkt der Durchfluss pro Zelle um flow_loss_per_cell bis min_flow_factor; Maschinen puffern machine_buffer_batches Rezeptmengen Flüssigkeit. pallet: Stück pro Palette nach Produktart, Liter pro Flüssigkeits-Palette.",
   "cell_size_m": 2.0,
   "start_money": 50000,
   "refund_factor": 1.0,
@@ -35,5 +35,22 @@
       "speed": 2.2,
       "upgrade_cost": 1.5
     }
-  ]
+  ],
+  "pipe": {
+    "cell_capacity_l": 100,
+    "max_flow_l_per_min": 1200,
+    "full_flow_cells": 16,
+    "flow_loss_per_cell": 0.02,
+    "min_flow_factor": 0.4,
+    "machine_buffer_batches": 4
+  },
+  "pallet": {
+    "size_by_kind": {
+      "raw": 50,
+      "intermediate": 40,
+      "final": 8
+    },
+    "liquid_l": 1000
+  },
+  "spawnbox_infinite_l_per_minute": 6000
 }

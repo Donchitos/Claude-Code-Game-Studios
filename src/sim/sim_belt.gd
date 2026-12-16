@@ -1,11 +1,13 @@
 class_name SimBelt
 extends RefCounted
-## One conveyor cell. Items are discrete pieces with a position 0..1 along the cell.
+## One conveyor cell. Items are discrete pieces or pallets with a position 0..1
+## along the cell: {"p": product_id, "pos": float, "n": count, "pal": bool}.
+## A pallet carries n pieces (or n litres for a liquid pallet).
 
 var cell: Vector2i
 var dir: int = 0          ## 0=+x, 1=+y, 2=-x, 3=-y (grid y = world z)
 var curved: bool = false  ## fed from the side -> slower (corner_speed_factor)
-var items: Array[Dictionary] = []  ## front first: {"p": product_id, "pos": float}
+var items: Array[Dictionary] = []  ## front first
 
 
 func _init(c: Vector2i, d: int) -> void:
@@ -18,9 +20,21 @@ func entry_free(spacing: float) -> bool:
 	return items.is_empty() or float(items.back()["pos"]) >= spacing
 
 
-func push(product: String) -> void:
-	items.append({"p": product, "pos": 0.0})
+func push(item: Dictionary) -> void:
+	var it := item.duplicate()
+	it["pos"] = 0.0
+	items.append(it)
 
 
 func target() -> Vector2i:
 	return cell + FactorySim.DIRS[dir]
+
+
+## A single piece of [param product].
+static func piece(product: String) -> Dictionary:
+	return {"p": product, "n": 1, "pal": false}
+
+
+## A pallet of [param n] pieces (or litres) of [param product].
+static func pallet(product: String, n: int) -> Dictionary:
+	return {"p": product, "n": n, "pal": true}

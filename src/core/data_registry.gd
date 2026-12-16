@@ -177,7 +177,7 @@ func is_liquid(product_id: String) -> bool:
 	return products.has(product_id) and products[product_id].get("state", "solid") == "liquid"
 
 
-## True when a machine moves a liquid and so needs pipes (not built yet).
+## True when a machine moves a liquid and so needs pipes next to it.
 func needs_pipes(machine_id: String) -> bool:
 	var recipe: Dictionary = machines[machine_id]["recipe"]
 	for key: String in ["inputs", "outputs"]:
@@ -188,6 +188,35 @@ func needs_pipes(machine_id: String) -> bool:
 	return false
 
 
+## Logistics kind of a buildable: belt, pipe, palletizer, unpacker,
+## liquid_palletizer, liquid_unpacker; "" for machines and docks.
+func logistics_kind(def_id: String) -> String:
+	if not logistics.has(def_id):
+		return ""
+	return String(logistics[def_id].get("kind", "belt"))
+
+
+## True for the four pallet converters.
+func is_converter(def_id: String) -> bool:
+	return logistics_kind(def_id) in ["palletizer", "unpacker", "liquid_palletizer", "liquid_unpacker"]
+
+
+## Pieces per pallet of a solid product, or litres per pallet of a liquid.
+func pallet_size(product_id: String) -> int:
+	if is_liquid(product_id):
+		return int(bal("pallet", "liquid_l", 1000))
+	var prod: Dictionary = products.get(product_id, {})
+	if prod.has("pallet_size"):
+		return int(prod["pallet_size"])
+	var by_kind: Dictionary = bal("pallet", "size_by_kind", {})
+	return int(by_kind.get(prod.get("kind", "intermediate"), 40))
+
+
+## Unit after an amount: " L" for liquids, "" for pieces.
+func unit(product_id: String) -> String:
+	return " L" if is_liquid(product_id) else ""
+
+
 ## Display name of an input slot ("a|b" -> "A oder B").
 func slot_name(slot: String) -> String:
 	var names: Array[String] = []
@@ -196,12 +225,13 @@ func slot_name(slot: String) -> String:
 	return " oder ".join(names)
 
 
-## Products an entry dock can deliver: solid ones, raw materials first.
+## Products an entry dock can deliver, raw materials first. Liquids come as
+## liquid pallets.
 func dock_products() -> Array[String]:
 	var out: Array[String] = []
 	for kind: String in ["raw", "intermediate", "final"]:
 		for id in product_order:
-			if products[id].get("kind", "") == kind and not is_liquid(id):
+			if products[id].get("kind", "") == kind:
 				out.append(id)
 	return out
 

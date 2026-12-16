@@ -12,6 +12,8 @@ signal plot_added(size_id: String)
 signal command_entered(line: String)
 signal dock_product_chosen(dock_id: int, product: String)
 signal upgrade_requested(machine_id: int)
+signal dock_pallets_toggled(dock_id: int, on: bool)
+signal flush_requested(cell: Vector2i)
 
 var game: Node   ## Main; read-only access to world, current plot, selection, tool
 var _root: Control
@@ -63,7 +65,7 @@ func setup(g: Node) -> void:
 	_hint.add_theme_font_size_override("font_size", 13)
 	_hint.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	_hint.position = Vector2(16, -30)
-	_hint.text = "Linksklick bauen/auswählen · Ziehen = Band legen · R drehen · Rechtsklick abreissen · Rechts-Ziehen schwenken · Mitte/Shift+Rechts drehen · Rad zoomen · Tab Live/Edit · F1 oder ^ Konsole"
+	_hint.text = "Linksklick bauen/auswählen · Ziehen = Band/Rohr legen · B Band · P Rohr · R drehen · Rechtsklick abreissen · Rechts-Ziehen schwenken · Mitte/Shift+Rechts drehen · Rad zoomen · Tab Live/Edit · F1 oder ^ Konsole"
 	_root.add_child(_hint)
 	_hint.anchor_top = 1.0
 	_hint.anchor_bottom = 1.0
@@ -211,8 +213,9 @@ func _fill_build_list() -> void:
 	var q := _search.text.strip_edges().to_lower()
 	var cat: String = _categories[_category.selected]
 	if q.is_empty() and cat == "__logistik":
+		var keys := {"belt": " (B)", "pipe": " (P)"}
 		for id: String in reg.logistics:
-			_add_tool_button(_list, "build", id, "%s (B)" % reg.display_name(id))
+			_add_tool_button(_list, "build", id, reg.display_name(id) + String(keys.get(reg.logistics_kind(id), "")))
 		for id in reg.dock_order:
 			_add_tool_button(_list, "build", id, reg.display_name(id))
 		return
@@ -266,17 +269,28 @@ func _add_tool_button(v: VBoxContainer, kind: String, def_id: String, text: Stri
 		var recipe: Dictionary = reg.machines[def_id]["recipe"]
 		var ins: Array[String] = []
 		for slot: String in recipe["inputs"]:
-			ins.append("%d %s" % [int(recipe["inputs"][slot]), reg.slot_name(slot)])
+			ins.append("%d%s %s" % [int(recipe["inputs"][slot]), reg.unit(slot), reg.slot_name(slot)])
 		var outs: Array[String] = []
 		for pid: String in rates:
-			outs.append("%.1f %s/min" % [float(rates[pid]), reg.display_name(pid)])
+			outs.append("%.1f%s %s/min" % [float(rates[pid]), reg.unit(pid), reg.display_name(pid)])
 		var fp := reg.footprint(def_id, 0)
 		b.tooltip_text = "%s → %s\nZyklus %.1f s · Grösse %d×%d Zellen" % [" + ".join(ins), ", ".join(outs), float(recipe["craft_time"]), fp.x, fp.y]
 		if reg.needs_pipes(def_id):
-			b.tooltip_text += "\nBraucht Rohrleitungen (kommen in Schritt 3)."
-			b.set_meta("needs_pipes", true)
+			b.tooltip_text += "\nFlüssigkeiten (L) kommen und gehen über Rohrleitungen an der Maschine."
+	elif reg.logistics.has(def_id):
+		b.tooltip_text = String(_LOGISTICS_TIPS.get(reg.logistics_kind(def_id), ""))
 	v.add_child(b)
 	_tool_btns[kind + ":" + def_id] = b
+
+
+const _LOGISTICS_TIPS := {
+	"belt": "Trägt Stücke und Paletten in Pfeilrichtung. Ziehen legt eine Strecke.",
+	"pipe": "Rohrleitung für Flüssigkeiten. Berührende Rohre bilden ein Netz mit einer Flüssigkeit. Läuft auch über Bänder. Lange Netze verlieren Durchfluss.",
+	"palletizer": "Packt Stücke vom Band zu einer Palette. Docks verladen Paletten in eigener Rate.",
+	"unpacker": "Löst Paletten vom Band in Einzelstücke auf.",
+	"liquid_palletizer": "Füllt Flüssigkeit aus dem angrenzenden Rohr in eine Tank-Palette.",
+	"liquid_unpacker": "Leert Tank-Paletten vom Band in das angrenzende Rohr.",
+}
 
 
 func _build_info_panel() -> void:
@@ -442,7 +456,7 @@ func refresh() -> void:
 		if not is_instance_valid(b):
 			continue
 		b.button_pressed = (k == tool_key)
-		b.disabled = plot == null or (not plot.edit_mode and k.begins_with("build")) or b.has_meta("needs_pipes")
+		b.disabled = plot == null or (not plot.edit_mode and k.begins_with("build"))
 	_refresh_info()
 
 
@@ -469,15 +483,29 @@ func _refresh_info() -> void:
 		var ist := m.out_meter.per_minute(now)
 		var soll := float(target[main_out])
 		var t := "%s %s\n" % [UiTheme.dot(col), st]
-		t += "Ist [b]%.1f[/b] / Soll %.1f %s pro min\n" % [ist, soll, reg.display_name(main_out)]
+		t += "Ist [b]%.1f[/b] / Soll %.1f%s %s pro min\n" % [ist, soll, reg.unit(main_out), reg.display_name(main_out)]
 		t += "Auslastung [b]%d %%[/b]\n" % int(round(m.busy_meter.fraction(now) * 100.0))
 		t += "[color=#9aa6b2]Eingang:[/color] "
 		var ins: Array[String] = []
 		for p: String in m.in_buf:
-			ins.append("%s %d" % [reg.slot_name(p), int(m.in_buf[p])])
+			ins.append("%s %d%s" % [reg.slot_name(p), int(m.in_buf[p]), reg.unit(p)])
 		t += ", ".join(ins)
-		t += "\n[color=#9aa6b2]Ausgang:[/color] %d im Puffer, %d Band/Bänder angeschlossen" % [m.out_count(), m.output_belts.size()]
-		if m.output_belts.is_empty():
+		var solid_out := false
+		var liquid_out: Array[String] = []
+		for p: String in m.out_buf:
+			if m.liquid.has(p):
+				liquid_out.append("%s %d L" % [reg.display_name(p), int(m.out_buf[p])])
+			else:
+				solid_out = true
+		if solid_out:
+			t += "\n[color=#9aa6b2]Ausgang:[/color] %d im Puffer, %d Band/Bänder angeschlossen" % [m.out_count(), m.output_belts.size()]
+		if not liquid_out.is_empty():
+			t += "\n[color=#9aa6b2]Ausgang (Rohr):[/color] " + ", ".join(liquid_out)
+		if not m.liquid.is_empty():
+			t += "\n[color=#9aa6b2]Rohrnetze:[/color] %d angeschlossen" % m.nets.size()
+			if m.nets.is_empty():
+				t += "\n[color=#e04848]Keine Rohrleitung an der Maschine: Flüssigkeiten kommen nur über Rohre.[/color]"
+		if solid_out and m.output_belts.is_empty():
 			t += "\n[color=#e04848]Kein Ausgangsband: ein Band muss von der Maschine weg zeigen.[/color]"
 		_info_text.text = t
 		_info_spark.visible = true
@@ -488,7 +516,13 @@ func _refresh_info() -> void:
 		_info_spark.visible = false
 		if d.is_input:
 			_info_title.text = "Spawnbox" if d.is_spawnbox else reg.display_name(d.def_id)
-			var t := "Liefert [b]%s[/b], max. %.0f pro min\nGeliefert: %.1f pro min" % [reg.display_name(d.product), d.rate_per_min, d.meter.per_minute(now)]
+			var t := ""
+			if d.is_spawnbox and reg.is_liquid(d.product):
+				t = "Speist [b]%s[/b] ins Rohr, max. %.0f L pro min\nGeliefert: %.0f L pro min" % [reg.display_name(d.product), d.rate_per_min, d.meter.per_minute(now)]
+			elif d.as_pallets:
+				t = "Liefert [b]%s[/b] als Paletten zu je %d%s\nmax. %.0f Paletten pro min, geliefert %.1f" % [reg.display_name(d.product), reg.pallet_size(d.product), reg.unit(d.product), d.pallet_rate_per_min, d.pallet_meter.per_minute(now)]
+			else:
+				t = "Liefert [b]%s[/b], max. %.0f pro min\nGeliefert: %.1f pro min" % [reg.display_name(d.product), d.rate_per_min, d.meter.per_minute(now)]
 			if d.blocked:
 				t += "\n[color=#e0a030]Rückstau: das Band nimmt nicht alles ab.[/color]"
 			if d.output_belts.is_empty():
@@ -497,11 +531,48 @@ func _refresh_info() -> void:
 			_set_extra("dock:%d" % d.id if plot.edit_mode and not d.is_spawnbox else "")
 		else:
 			_info_title.text = reg.display_name(d.def_id)
-			var t := "Lädt max. %.0f pro min\nAbgeholt: [b]%.1f[/b] pro min" % [d.rate_per_min, d.meter.per_minute(now)]
+			var t := "Lädt max. %.0f Stück und %.0f Paletten pro min\nAbgeholt: [b]%.1f[/b] Paletten pro min" % [d.rate_per_min, d.pallet_rate_per_min, d.pallet_meter.per_minute(now)]
 			for p: String in d.delivered:
-				t += "\n%s: %d gesamt" % [reg.display_name(p), int(d.delivered[p])]
+				var pm: RateMeter = d.product_meters[p]
+				t += "\n%s: %.1f%s pro min, %d%s gesamt" % [reg.display_name(p), pm.per_minute(now), reg.unit(p), int(d.delivered[p]), reg.unit(p)]
 			_info_text.text = t
 			_set_extra("")
+	elif sel.get("kind", "") == "converter" and plot.sim.converters.has(sel["id"]):
+		var cv: SimConverter = plot.sim.converters[sel["id"]]
+		_info_title.text = reg.display_name(cv.def_id)
+		_info_spark.visible = false
+		var t := ""
+		var what := reg.display_name(cv.product) if not cv.product.is_empty() else "nichts"
+		match cv.kind:
+			"palletizer":
+				t = "Packt gerade [b]%s[/b]: %d / %d Stück\nPaletten: %.1f pro min" % [what, int(cv.amount), cv.target, cv.out_meter.per_minute(now)]
+			"liquid_palletizer":
+				t = "Füllt gerade [b]%s[/b]: %d / %d L\nPaletten: %.1f pro min\nRohrnetze: %d angeschlossen" % [what, int(cv.amount), cv.target, cv.out_meter.per_minute(now), cv.nets.size()]
+			"unpacker":
+				t = "Entpackt [b]%s[/b], noch %d Stück\nStück: %.1f pro min" % [what, int(cv.amount), cv.out_meter.per_minute(now)]
+			"liquid_unpacker":
+				t = "Leert [b]%s[/b], noch %d L\nIns Rohr: %.0f L pro min\nRohrnetze: %d angeschlossen" % [what, int(cv.amount), cv.out_meter.per_minute(now), cv.nets.size()]
+		if cv.blocked:
+			t += "\n[color=#e0a030]Rückstau: Band oder Rohr nimmt nicht ab.[/color]"
+		if cv.kind != "liquid_unpacker" and cv.output_belts.is_empty():
+			t += "\n[color=#e04848]Kein Band zeigt weg.[/color]"
+		if cv.kind.begins_with("liquid") and cv.nets.is_empty():
+			t += "\n[color=#e04848]Keine Rohrleitung angeschlossen.[/color]"
+		_info_text.text = t
+		_set_extra("")
+	elif sel.get("kind", "") == "pipe" and plot.sim.net_of.has(sel["cell"]):
+		var n: SimPipeNet = plot.sim.net_of[sel["cell"]]
+		_info_title.text = "Rohrnetz"
+		_info_spark.visible = false
+		var t := "Flüssigkeit: [b]%s[/b]\n" % (reg.display_name(n.fluid) if not n.fluid.is_empty() else "keine (frei)")
+		t += "Füllstand %d / %d L (%d %%)\n" % [int(n.content), int(n.capacity), int(round(n.fill_fraction() * 100.0))]
+		t += "Durchfluss [b]%.0f[/b] / max. %.0f L pro min\n" % [n.out_meter.per_minute(now), n.max_flow]
+		t += "%d Rohrstücke" % n.cells.size()
+		var full := int(reg.bal("pipe", "full_flow_cells", 16))
+		if n.cells.size() > full:
+			t += "\n[color=#e0a030]Länger als %d Stücke: Durchfluss sinkt. Kürzer bauen oder ein zweites Netz legen.[/color]" % full
+		_info_text.text = t
+		_set_extra("pipe:%d:%d" % [sel["cell"].x, sel["cell"].y] if plot.edit_mode else "")
 	else:
 		_info_title.text = "%s · %s" % [plot.name, reg.plot_sizes[plot.size_id]["name"]]
 		_info_spark.visible = false
@@ -517,7 +588,7 @@ func _refresh_info() -> void:
 		if not out.is_empty():
 			t += "\n[b]Output[/b]\n"
 			for p: String in out:
-				t += "%s: %.1f pro min\n" % [reg.display_name(p), float(out[p])]
+				t += "%s: %.1f%s pro min\n" % [reg.display_name(p), float(out[p]), reg.unit(p)]
 		if not plot.sim.machines.is_empty():
 			t += "\n[b]Maschinen[/b]  Ist / Soll pro min\n"
 			for m: SimMachine in plot.sim.machines.values():
@@ -548,8 +619,25 @@ func _set_extra(key: String) -> void:
 			ob.add_item(game.world.reg.display_name(raws[i]))
 			if raws[i] == d.product:
 				ob.select(i)
-		ob.item_selected.connect(func(i: int) -> void: dock_product_chosen.emit(id, raws[i]))
+		ob.item_selected.connect(func(i: int) -> void:
+			dock_product_chosen.emit(id, raws[i])
+			_extra_key = "")
 		_info_extra.add_child(ob)
+		var cb := CheckButton.new()
+		cb.text = "Als Paletten liefern"
+		cb.focus_mode = Control.FOCUS_NONE
+		cb.button_pressed = d.as_pallets
+		cb.disabled = game.world.reg.is_liquid(d.product)
+		cb.tooltip_text = "Paletten brauchen einen Entpacker. Flüssigkeiten kommen immer als Tank-Paletten."
+		cb.toggled.connect(func(on: bool) -> void: dock_pallets_toggled.emit(id, on))
+		_info_extra.add_child(cb)
+	elif key.begins_with("pipe:"):
+		var parts := key.split(":")
+		var cell := Vector2i(int(parts[1]), int(parts[2]))
+		var b := _button("Rohrnetz leeren")
+		b.tooltip_text = "Entfernt den Inhalt; danach nimmt das Netz wieder jede Flüssigkeit an."
+		b.pressed.connect(func() -> void: flush_requested.emit(cell))
+		_info_extra.add_child(b)
 	elif key.begins_with("machine:"):
 		var parts := key.split(":")
 		var id := int(parts[1])

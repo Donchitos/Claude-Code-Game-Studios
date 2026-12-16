@@ -18,28 +18,62 @@ func test_reference_products_exist() -> void:
 		check(reg.products.has(id), "Referenzprodukt fehlt: %s" % id)
 
 
-func test_pc_buildable_with_solid_machines_from_raw_plus_plastic_granulate() -> void:
-	# Phase 0 step 2: no pipes yet, so plastic granulate arrives through a dock.
+func test_pc_buildable_from_raw_materials() -> void:
+	# Step 3: plastic granulate now comes from crude oil through pipes.
 	var reg := real_registry()
 	var made := _producers(reg)
 	var missing: Array[String] = []
-	_reach(reg, made, "pc", {"kunststoff_granulat": true}, missing, {})
-	check(missing.is_empty(), "PC nicht ohne Rohrleitungen baubar, fehlt: %s" % ", ".join(missing))
+	_reach(reg, made, "pc", {}, missing, {})
+	check(missing.is_empty(), "PC nicht aus Rohstoffen baubar, fehlt: %s" % ", ".join(missing))
 
 
-func test_liquid_machines_are_blocked_until_pipes() -> void:
+func test_liquid_machines_are_placeable_now() -> void:
 	var reg := real_registry()
 	var sim := FactorySim.new(reg, Vector2i(20, 20))
-	check(reg.needs_pipes("raffinerie_kunststoff"), "Raffinerie braucht Rohre")
-	check(not sim.placement_error("raffinerie_kunststoff", Vector2i(5, 5), 0).is_empty(), "Raffinerie ohne Rohre nicht baubar")
-	check(not reg.needs_pipes("montageband_pc"), "PC-Montage braucht keine Rohre")
+	var n := 0
+	for id in reg.machine_order:
+		if reg.needs_pipes(id):
+			n += 1
+			check(sim.placement_error(id, Vector2i(5, 5), 0).is_empty(), "%s ist baubar" % id)
+	check(n == 12, "12 Maschinen mit Flüssigkeiten (ist %d)" % n)
+
+
+func test_every_liquid_machine_crafts_when_fed_by_pipes() -> void:
+	var reg := real_registry()
+	for id in reg.machine_order:
+		if not reg.needs_pipes(id):
+			continue
+		var sim := FactorySim.new(reg, Vector2i(24, 24))
+		var origin := Vector2i(8, 8)
+		check(sim.place(id, origin, 0) > 0, "%s platzieren" % id)
+		var m: SimMachine = sim.machine_at(origin)
+		var i := 0
+		var side := 0
+		for slot: String in reg.machines[id]["recipe"]["inputs"]:
+			var prod: String = slot.split("|")[0]
+			if reg.is_liquid(prod):
+				var x := origin.x - 1 if side == 0 else origin.x + m.size.x
+				var out_x := x - 1 if side == 0 else x + 1
+				sim.place("rohrleitung", Vector2i(x, origin.y), 0)
+				sim.add_spawnbox(Vector2i(out_x, origin.y), prod, 6000.0)
+				side += 1
+				continue
+			var top := i % 2 == 0
+			var bx := origin.x + i / 2
+			var belt := Vector2i(bx, origin.y - 1) if top else Vector2i(bx, origin.y + m.size.y)
+			var box := belt + (Vector2i(0, -1) if top else Vector2i(0, 1))
+			sim.place("foerderband", belt, 1 if top else 3)
+			sim.add_spawnbox(box, prod, 600.0)
+			i += 1
+		run_sim(sim, 40.0)
+		check(m.out_meter.total(sim.time) > 0.0, "%s produziert nichts, obwohl versorgt (fehlt %s)" % [id, m.missing])
 
 
 func test_every_solid_machine_crafts_when_fed() -> void:
 	var reg := real_registry()
 	for id in reg.machine_order:
 		if reg.needs_pipes(id):
-			continue
+			continue  # covered by test_every_liquid_machine_crafts_when_fed_by_pipes
 		var sim := FactorySim.new(reg, Vector2i(24, 24))
 		var origin := Vector2i(8, 8)
 		check(sim.place(id, origin, 0) > 0, "%s platzieren" % id)
@@ -111,14 +145,11 @@ func _reach(reg: DataRegistry, made: Dictionary, product: String, docks: Diction
 		return
 	seen[product] = true
 	if reg.products[product]["kind"] == "raw" or docks.has(product):
-		if reg.is_liquid(product):
-			missing.append(product)
 		return
 	var ok_machine := ""
 	for mid: String in made.get(product, []):
-		if not reg.needs_pipes(mid):
-			ok_machine = mid
-			break
+		ok_machine = mid
+		break
 	if ok_machine.is_empty():
 		missing.append(product)
 		return

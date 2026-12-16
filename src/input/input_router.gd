@@ -78,6 +78,8 @@ func _key(k: InputEventKey) -> void:
 			action.emit("tool_demolish")
 		KEY_B:
 			action.emit("tool_belt")
+		KEY_P:
+			action.emit("tool_pipe")
 		KEY_ESCAPE:
 			action.emit("tool_select")
 		KEY_F1, KEY_QUOTELEFT, KEY_ASCIICIRCUM:

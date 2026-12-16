@@ -3,7 +3,7 @@ extends Node3D
 ## Owns the current tool, selection and the placement ghost.
 ##
 ## Command-line options after "--" (for tests and screenshots):
-##   --demo[=name]     build an example (stahl, pc, musterhalle) in the first plot
+##   --demo[=name]     build an example (stahl, pc, oel, musterhalle) in the first plot
 ##   --live            start the first plot in live mode
 ##   --run=<seconds>   advance the simulation before the first frame
 ##   --select=<x,y>    select the entity at that plot cell
@@ -12,6 +12,7 @@ extends Node3D
 ##   --debugstats      turn on /debugstats
 ##   --console         open the console
 ##   --tool=<def_id>   start with a build tool and show its ghost at the centre
+##   --focus=<x,y,d>   point the camera at plot cell x,y from distance d (metres)
 
 const CELL := VisualFactory.CELL
 
@@ -136,6 +137,11 @@ func _connect_hud() -> void:
 		_hud.refresh())
 	_hud.dock_product_chosen.connect(func(id: int, prod: String) -> void:
 		current_plot.sim.set_dock_product(id, prod))
+	_hud.dock_pallets_toggled.connect(func(id: int, on: bool) -> void:
+		current_plot.sim.set_dock_pallets(id, on))
+	_hud.flush_requested.connect(func(c: Vector2i) -> void:
+		current_plot.sim.flush_net_at(c)
+		_hud.toast("Rohrnetz geleert"))
 
 
 func _on_plots_changed() -> void:
@@ -188,6 +194,8 @@ func _on_action(a: String) -> void:
 			set_tool("demolish", "")
 		"tool_belt":
 			set_tool("build", "foerderband")
+		"tool_pipe":
+			set_tool("build", "rohrleitung")
 		"tool_select":
 			set_tool("select", "")
 			selection = {}
@@ -254,15 +262,20 @@ func _update_ghost() -> void:
 	_ghost.visible = true
 	_ghost.position = Vector3((_hover_world.x + fp.x * 0.5) * CELL, 0.0, (_hover_world.y + fp.y * 0.5) * CELL)
 	var bm := _ghost_box.mesh as BoxMesh
-	var h := 0.3 if _reg.logistics.has(tool_def) else 1.6
+	var h := 0.3 if _reg.logistics_kind(tool_def) in ["belt", "pipe"] else 1.6
 	bm.size = Vector3(fp.x * CELL - 0.1, h, fp.y * CELL - 0.1)
 	_ghost_box.position.y = h * 0.5
 	_ghost_box.material_override = VisualFactory.material(Color(0.25, 0.85, 0.45, 0.45) if err.is_empty() else Color(0.9, 0.25, 0.25, 0.45), true, true)
 	if _ghost_arrow:
 		_ghost_arrow.queue_free()
-	_ghost_arrow = VisualFactory.arrow(rotation_idx, Color(1, 1, 1, 0.9), 1.0 if fp == Vector2i.ONE else 1.6)
-	_ghost_arrow.position.y = h + 0.05
-	_ghost.add_child(_ghost_arrow)
+	_ghost_arrow = null
+	var kind := _reg.logistics_kind(tool_def)
+	if kind == "pipe":
+		_ghost_box.position.y = 1.15
+	if kind in ["", "belt"]:
+		_ghost_arrow = VisualFactory.arrow(rotation_idx, Color(1, 1, 1, 0.9), 1.0 if fp == Vector2i.ONE else 1.6)
+		_ghost_arrow.position.y = h + 0.05
+		_ghost.add_child(_ghost_arrow)
 
 
 func _on_primary_pressed(screen: Vector2) -> void:
@@ -273,7 +286,8 @@ func _on_primary_pressed(screen: Vector2) -> void:
 	_last_drag_cell = local
 	match tool_kind:
 		"build":
-			_drag_mode = "belt" if _reg.logistics.has(tool_def) else ""
+			var kind := _reg.logistics_kind(tool_def)
+			_drag_mode = kind if kind in ["belt", "pipe"] else ""
 			_try_build(local, rotation_idx)
 		"demolish":
 			_drag_mode = "demolish"
@@ -292,6 +306,14 @@ func _on_primary_dragged(screen: Vector2) -> void:
 	if _drag_mode == "demolish":
 		_demolish(local)
 		_last_drag_cell = local
+		return
+	if _drag_mode == "pipe":
+		# Pipe drag: walk cell by cell, pipes have no direction.
+		while _last_drag_cell != local:
+			var diff := local - _last_drag_cell
+			_last_drag_cell += Vector2i(signi(diff.x), 0) if absi(diff.x) >= absi(diff.y) else Vector2i(0, signi(diff.y))
+			_try_build(_last_drag_cell, 0)
+		_update_ghost()
 		return
 	# Belt drag: walk cell by cell, pointing each belt toward the next one.
 	while _last_drag_cell != local:
@@ -313,11 +335,14 @@ func _set_belt_dir(local: Vector2i, dir: int) -> void:
 
 
 func _try_build(local: Vector2i, rot: int) -> void:
-	if current_plot.sim.belts.has(local) and _reg.logistics.has(tool_def):
+	if current_plot.sim.belts.has(local) and _reg.logistics_kind(tool_def) == "belt":
 		_set_belt_dir(local, rot)
 		return
+	if current_plot.sim.pipes.has(local) and _reg.logistics_kind(tool_def) == "pipe":
+		return
 	var err := world.build(current_plot, tool_def, local, rot)
-	if not err.is_empty() and (_drag_mode != "belt" or err.begins_with("Nicht genug")):
+	var quiet := (_drag_mode == "belt" or _drag_mode == "pipe") and not err.begins_with("Nicht genug") and not err.contains("mischen")
+	if not err.is_empty() and not quiet:
 		_hud.toast(err)
 
 
@@ -341,10 +366,13 @@ func _on_secondary_clicked(screen: Vector2) -> void:
 func _select(local: Vector2i) -> void:
 	var occ: Dictionary = current_plot.sim.occupancy.get(local, {})
 	match occ.get("kind", ""):
-		"machine", "dock":
+		"machine", "dock", "converter":
 			selection = {"kind": occ["kind"], "id": occ["id"]}
 		_:
-			selection = {}
+			if current_plot.sim.pipes.has(local):
+				selection = {"kind": "pipe", "cell": local}
+			else:
+				selection = {}
 	_hud.refresh()
 
 
@@ -375,6 +403,10 @@ func _apply_cmdline() -> void:
 		elif a.begins_with("--select="):
 			var xy := a.split("=")[1].split(",")
 			_select(Vector2i(int(xy[0]), int(xy[1])))
+		elif a.begins_with("--focus="):
+			var f := a.split("=")[1].split(",")
+			var fc := current_plot.origin + Vector2i(int(f[0]), int(f[1]))
+			_rig.focus(Vector3((fc.x + 0.5) * CELL, 0.0, (fc.y + 0.5) * CELL), float(f[2]) if f.size() > 2 else 30.0)
 		elif a.begins_with("--category="):
 			_hud.select_category(a.split("=")[1])
 		elif a == "--bottlenecks":

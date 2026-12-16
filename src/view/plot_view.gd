@@ -1,7 +1,8 @@
 class_name PlotView
 extends Node3D
-## Draws one factory plot: floor grid, machines, belts, docks, moving pieces,
-## status lamps, bottleneck markers and debug labels. Read-only on the sim.
+## Draws one factory plot: floor grid, machines, belts, pipes, converters,
+## docks, moving pieces and pallets, status lamps, bottleneck markers and debug
+## labels. Read-only on the sim.
 
 const CELL := VisualFactory.CELL
 const COLOR_OK := Color("#3fbf6a")
@@ -16,6 +17,11 @@ var world: WorldSim
 var plot: FactoryPlot
 var _entities: Node3D
 var _items: MultiMeshInstance3D
+var _pal_base: MultiMeshInstance3D
+var _pal_cargo: MultiMeshInstance3D
+var _pal_tank: MultiMeshInstance3D
+var _fluid_sig := ""
+var _sig_t := 0.0
 var _lamps: Dictionary = {}      ## machine id -> MeshInstance3D
 var _markers: Dictionary = {}    ## machine id -> MeshInstance3D
 var _labels: Dictionary = {}     ## machine id -> Label3D
@@ -46,8 +52,34 @@ func setup(w: WorldSim, p: FactoryPlot) -> void:
 	box.material = item_mat
 	_items.multimesh = mm
 	add_child(_items)
+	var base := BoxMesh.new()
+	base.size = Vector3(1.2, 0.14, 1.2)
+	base.material = VisualFactory.material(Color("#9a7448"))
+	_pal_base = _multimesh(base, false)
+	var cargo := BoxMesh.new()
+	cargo.size = Vector3(1.05, 0.6, 1.05)
+	cargo.material = item_mat
+	_pal_cargo = _multimesh(cargo, true)
+	var tank := CylinderMesh.new()
+	tank.top_radius = 0.5
+	tank.bottom_radius = 0.5
+	tank.height = 0.75
+	tank.radial_segments = 16
+	tank.material = item_mat
+	_pal_tank = _multimesh(tank, true)
 	p.sim.layout_changed.connect(rebuild)
 	rebuild()
+
+
+func _multimesh(mesh: Mesh, colored: bool) -> MultiMeshInstance3D:
+	var mi := MultiMeshInstance3D.new()
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = colored
+	mm.mesh = mesh
+	mi.multimesh = mm
+	add_child(mi)
+	return mi
 
 
 func _build_floor() -> void:
@@ -90,6 +122,11 @@ func rebuild() -> void:
 		_entities.add_child(_machine_node(m))
 	for d: SimDock in sim.docks.values():
 		_entities.add_child(_dock_node(d))
+	for cv: SimConverter in sim.converters.values():
+		_entities.add_child(_converter_node(cv))
+	for c: Vector2i in sim.pipes:
+		_entities.add_child(_pipe_node(c))
+	_fluid_sig = _fluid_signature()
 
 
 func cell_center(c: Vector2i) -> Vector3:
@@ -117,6 +154,103 @@ func _belt_node(b: SimBelt) -> Node3D:
 	var a := VisualFactory.arrow(b.dir, Color(0.55, 0.62, 0.7, 1.0), 0.7)
 	a.position.y = 0.19
 	n.add_child(a)
+	return n
+
+
+const PIPE_Y := 1.15
+const PIPE_EMPTY := Color("#8a9099")
+
+
+func _fluid_signature() -> String:
+	var parts: PackedStringArray = []
+	for n: SimPipeNet in plot.sim.nets:
+		parts.append(n.fluid)
+	return ",".join(parts)
+
+
+## True when a pipe at [param from] visibly connects to the cell [param c].
+func _pipe_links_to(c: Vector2i) -> bool:
+	var sim := plot.sim
+	if sim.pipes.has(c):
+		return true
+	var m := sim.machine_at(c)
+	if m != null:
+		return not m.liquid.is_empty()
+	var cv := sim.converter_at(c)
+	if cv != null:
+		return cv.kind.begins_with("liquid")
+	var d := sim.dock_at(c)
+	return d != null and d.is_spawnbox and world.reg.is_liquid(d.product)
+
+
+func _pipe_node(c: Vector2i) -> Node3D:
+	var n := Node3D.new()
+	n.position = cell_center(c)
+	var net: SimPipeNet = plot.sim.net_of.get(c)
+	var col := PIPE_EMPTY
+	if net != null and not net.fluid.is_empty():
+		col = _product_colors.get(net.fluid, PIPE_EMPTY)
+	var mat := VisualFactory.material(col)
+	var joint := MeshInstance3D.new()
+	var jm := BoxMesh.new()
+	jm.size = Vector3(0.7, 0.7, 0.7)
+	joint.mesh = jm
+	joint.position.y = PIPE_Y
+	joint.material_override = VisualFactory.material(col.darkened(0.25))
+	n.add_child(joint)
+	for d in 4:
+		var dir := FactorySim.DIRS[d]
+		if not _pipe_links_to(c + dir):
+			continue
+		var arm := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.26
+		cm.bottom_radius = 0.26
+		cm.height = CELL * 0.5
+		cm.radial_segments = 12
+		arm.mesh = cm
+		arm.material_override = mat
+		arm.position = Vector3(dir.x, 0.0, dir.y) * CELL * 0.25 + Vector3(0, PIPE_Y, 0)
+		arm.rotation_degrees = Vector3(90, 0, 0) if dir.y != 0 else Vector3(0, 0, 90)
+		n.add_child(arm)
+	if not plot.sim.belts.has(c):
+		var post := MeshInstance3D.new()
+		var pm := BoxMesh.new()
+		pm.size = Vector3(0.16, PIPE_Y, 0.16)
+		post.mesh = pm
+		post.position.y = PIPE_Y * 0.5
+		post.material_override = VisualFactory.material(Color("#4a5058"))
+		n.add_child(post)
+	return n
+
+
+func _converter_node(cv: SimConverter) -> Node3D:
+	var n := Node3D.new()
+	n.position = cell_center(cv.cell)
+	var colors := {"palletizer": Color("#d9a441"), "unpacker": Color("#4f86c6"), "liquid_palletizer": Color("#c9774f"), "liquid_unpacker": Color("#4fa89a")}
+	var col: Color = colors.get(cv.kind, Color.GRAY)
+	var shapes: Array = [
+		{"shape": "box", "size": [1.8, 0.3, 1.8], "pos": [0, 0.15, 0], "color": "#2c3138"},
+		{"shape": "box", "size": [0.18, 1.7, 0.18], "pos": [-0.78, 0.85, -0.78], "color": col.to_html()},
+		{"shape": "box", "size": [0.18, 1.7, 0.18], "pos": [0.78, 0.85, -0.78], "color": col.to_html()},
+		{"shape": "box", "size": [0.18, 1.7, 0.18], "pos": [-0.78, 0.85, 0.78], "color": col.to_html()},
+		{"shape": "box", "size": [0.18, 1.7, 0.18], "pos": [0.78, 0.85, 0.78], "color": col.to_html()},
+		{"shape": "box", "size": [1.8, 0.2, 1.8], "pos": [0, 1.75, 0], "color": col.to_html()},
+		{"shape": "box", "size": [1.3, 0.14, 1.3], "pos": [0, 0.37, 0], "color": "#9a7448"},
+	]
+	if cv.kind.begins_with("liquid"):
+		shapes.append({"shape": "cylinder", "size": [1.1, 0.9, 1.1], "pos": [0, 0.9, 0], "color": "#b8c0c8"})
+	else:
+		shapes.append({"shape": "box", "size": [1.0, 0.7, 1.0], "pos": [0, 0.8, 0], "color": "#c8b48a"})
+	n.add_child(VisualFactory.build_shapes(shapes))
+	var label := Label3D.new()
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.font_size = 40
+	label.pixel_size = 0.012
+	label.outline_size = 10
+	label.position.y = 2.4
+	label.text = world.reg.display_name(cv.def_id)
+	n.add_child(label)
 	return n
 
 
@@ -187,6 +321,8 @@ func _dock_node(d: SimDock) -> Node3D:
 	label.outline_size = 12
 	label.position.y = 2.2
 	label.text = world.reg.display_name(d.product) if d.is_input else "Ausgang"
+	if d.as_pallets:
+		label.text += " (Paletten)"
 	if d.is_input and not d.is_spawnbox and world.reg.products.get(d.product, {}).get("kind", "raw") != "raw":
 		label.text += " (Zulieferung)"
 	n.add_child(label)
@@ -195,6 +331,11 @@ func _dock_node(d: SimDock) -> Node3D:
 
 func _process(delta: float) -> void:
 	_t += delta
+	_sig_t -= delta
+	if _sig_t <= 0.0:
+		_sig_t = 0.5
+		if _fluid_signature() != _fluid_sig:
+			rebuild()
 	_update_items()
 	_update_status()
 
@@ -202,21 +343,41 @@ func _process(delta: float) -> void:
 func _update_items() -> void:
 	var sim := plot.sim
 	var n := sim.items_on_belts()
-	var mm := _items.multimesh
-	if mm.instance_count < n:
-		mm.instance_count = maxi(n, mm.instance_count * 2 + 16)
-	mm.visible_instance_count = n
+	for mi: MultiMeshInstance3D in [_items, _pal_base, _pal_cargo, _pal_tank]:
+		if mi.multimesh.instance_count < n:
+			mi.multimesh.instance_count = maxi(n, mi.multimesh.instance_count * 2 + 16)
 	var i := 0
+	var pb := 0
+	var pc := 0
+	var pt := 0
 	for b: SimBelt in sim.belts.values():
 		var center := cell_center(b.cell)
 		var d := FactorySim.DIRS[b.dir]
 		var dv := Vector3(d.x, 0.0, d.y)
 		for it: Dictionary in b.items:
 			var pos := center + dv * (float(it["pos"]) - 0.5) * CELL
+			var col: Color = _product_colors.get(it["p"], Color.WHITE)
+			if bool(it.get("pal", false)):
+				pos.y = 0.25
+				_pal_base.multimesh.set_instance_transform(pb, Transform3D(Basis(), pos))
+				pb += 1
+				if world.reg.is_liquid(String(it["p"])):
+					_pal_tank.multimesh.set_instance_transform(pt, Transform3D(Basis(), pos + Vector3(0, 0.45, 0)))
+					_pal_tank.multimesh.set_instance_color(pt, col)
+					pt += 1
+				else:
+					_pal_cargo.multimesh.set_instance_transform(pc, Transform3D(Basis(), pos + Vector3(0, 0.37, 0)))
+					_pal_cargo.multimesh.set_instance_color(pc, col)
+					pc += 1
+				continue
 			pos.y = 0.38
-			mm.set_instance_transform(i, Transform3D(Basis(), pos))
-			mm.set_instance_color(i, _product_colors.get(it["p"], Color.WHITE))
+			_items.multimesh.set_instance_transform(i, Transform3D(Basis(), pos))
+			_items.multimesh.set_instance_color(i, col)
 			i += 1
+	_items.multimesh.visible_instance_count = i
+	_pal_base.multimesh.visible_instance_count = pb
+	_pal_cargo.multimesh.visible_instance_count = pc
+	_pal_tank.multimesh.visible_instance_count = pt
 
 
 func _update_status() -> void:
@@ -246,7 +407,7 @@ func debug_text(m: SimMachine) -> String:
 	var main_out: String = target.keys()[0]
 	var parts: Array[String] = []
 	for p: String in m.in_buf:
-		parts.append("%s %d" % [world.reg.slot_name(p), int(m.in_buf[p])])
+		parts.append("%s %d%s" % [world.reg.slot_name(p), int(m.in_buf[p]), world.reg.unit(p)])
 	return "%s\nIst %.1f / Soll %.1f pro min\nPuffer: %s | Aus %d" % [
 		world.reg.display_name(m.def_id), m.out_meter.per_minute(now), float(target[main_out]), ", ".join(parts), m.out_count()]
 

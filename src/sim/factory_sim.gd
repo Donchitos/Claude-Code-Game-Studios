@@ -1,7 +1,8 @@
 class_name FactorySim
 extends RefCounted
-## Simulation of one factory plot: a grid of cells holding machines, belts and
-## docks. Pure data, no nodes, so it can be tested headless and later run on a
+## Simulation of one factory plot: a grid of cells holding machines, belts,
+## pallet converters and docks, plus a second layer of pipes (pipes may run
+## over belts, never through machines). Pure data, no nodes, so it can be tested headless and later run on a
 ## multiplayer host. The view only reads it.
 
 const DIRS: Array[Vector2i] = [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1)]
@@ -15,7 +16,11 @@ var time := 0.0
 var belts: Dictionary = {}      ## Vector2i -> SimBelt
 var machines: Dictionary = {}   ## int -> SimMachine
 var docks: Dictionary = {}      ## int -> SimDock
-var occupancy: Dictionary = {}  ## Vector2i -> {"kind": "machine"|"dock"|"belt", "id": int}
+var converters: Dictionary = {} ## int -> SimConverter
+var pipes: Dictionary = {}      ## Vector2i -> true (pipe layer)
+var nets: Array[SimPipeNet] = []
+var net_of: Dictionary = {}     ## Vector2i -> SimPipeNet
+var occupancy: Dictionary = {}  ## Vector2i -> {"kind": "machine"|"dock"|"belt"|"converter", "id": int}
 var _next_id := 1
 var _belt_order: Array[Vector2i] = []
 
@@ -47,6 +52,8 @@ func placement_error(def_id: String, origin: Vector2i, rotation: int) -> String:
 	var def := reg.get_def(def_id)
 	if def.is_empty() and def_id != SPAWNBOX_ID:
 		return "Unbekannter Bautyp"
+	if reg.logistics_kind(def_id) == "pipe":
+		return _pipe_error(origin)
 	var fp := reg.footprint(def_id, rotation) if def_id != SPAWNBOX_ID else Vector2i.ONE
 	for y in fp.y:
 		for x in fp.x:
@@ -55,12 +62,33 @@ func placement_error(def_id: String, origin: Vector2i, rotation: int) -> String:
 				return "Ausserhalb des Grundstücks"
 			if occupancy.has(c):
 				return "Zelle belegt"
+			if pipes.has(c) and reg.logistics_kind(def_id) != "belt":
+				return "Zelle belegt (Rohrleitung)"
 	if bool(def.get("edge_only", false)) and not is_edge(origin):
 		return "Docks nur am Rand des Grundstücks"
-	if reg.machines.has(def_id) and reg.needs_pipes(def_id):
-		return "Braucht Rohrleitungen (kommen in Schritt 3)"
 	return ""
 
+
+## Pipes go on free cells or over belts. Joining two networks that carry
+## different liquids is refused.
+func _pipe_error(c: Vector2i) -> String:
+	if not in_bounds(c):
+		return "Ausserhalb des Grundstücks"
+	if pipes.has(c):
+		return "Hier liegt schon eine Rohrleitung"
+	var occ: Dictionary = occupancy.get(c, {})
+	if not occ.is_empty() and occ["kind"] != "belt":
+		return "Zelle belegt"
+	var seen := ""
+	for d in DIRS:
+		var n: SimPipeNet = net_of.get(c + d)
+		if n == null or n.fluid.is_empty():
+			continue
+		if seen.is_empty():
+			seen = n.fluid
+		elif seen != n.fluid:
+			return "Würde %s und %s mischen" % [reg.display_name(seen), reg.display_name(n.fluid)]
+	return ""
 
 ## Places a buildable. Returns the new entity id (belts return 0), or -1.
 func place(def_id: String, origin: Vector2i, rotation: int) -> int:
@@ -74,6 +102,14 @@ func place(def_id: String, origin: Vector2i, rotation: int) -> int:
 		machines[id] = m
 		for c in m.cells():
 			occupancy[c] = {"kind": "machine", "id": id}
+	elif reg.logistics_kind(def_id) == "pipe":
+		pipes[origin] = true
+		id = 0
+	elif reg.is_converter(def_id):
+		id = _next_id
+		_next_id += 1
+		converters[id] = SimConverter.new(id, def_id, origin, reg, _window, time)
+		occupancy[origin] = {"kind": "converter", "id": id}
 	elif reg.logistics.has(def_id):
 		belts[origin] = SimBelt.new(origin, rotation % 4)
 		occupancy[origin] = {"kind": "belt", "id": 0}
@@ -82,9 +118,10 @@ func place(def_id: String, origin: Vector2i, rotation: int) -> int:
 		var def: Dictionary = reg.docks[def_id]
 		var input: bool = def.get("direction", "in") == "in"
 		var rate := float(def.get("unload_per_minute" if input else "load_per_minute", 60.0))
+		var prate := float(def.get("unload_pallets_per_minute" if input else "load_pallets_per_minute", 4.0))
 		id = _next_id
 		_next_id += 1
-		var d := SimDock.new(id, def_id, origin, input, rate, _window, time)
+		var d := SimDock.new(id, def_id, origin, input, rate, prate, _window, time)
 		if input:
 			var choices := reg.dock_products()
 			d.product = choices[0] if not choices.is_empty() else ""
@@ -94,13 +131,14 @@ func place(def_id: String, origin: Vector2i, rotation: int) -> int:
 	return id
 
 
-## Debug source anywhere on the plot (/spawnbox).
+## Debug source anywhere on the plot (/spawnbox). A liquid spawnbox pushes
+## [param rate_per_min] litres per minute into adjacent pipes.
 func add_spawnbox(cell: Vector2i, product: String, rate_per_min: float) -> int:
 	if not placement_error(SPAWNBOX_ID, cell, 0).is_empty():
 		return -1
 	var id := _next_id
 	_next_id += 1
-	var d := SimDock.new(id, SPAWNBOX_ID, cell, true, rate_per_min, _window, time)
+	var d := SimDock.new(id, SPAWNBOX_ID, cell, true, rate_per_min, 0.0, _window, time)
 	d.is_spawnbox = true
 	d.product = product
 	docks[id] = d
@@ -111,11 +149,20 @@ func add_spawnbox(cell: Vector2i, product: String, rate_per_min: float) -> int:
 
 ## Removes whatever is at [param c]. Returns the def id removed, or "".
 func remove_at(c: Vector2i) -> String:
+	if pipes.has(c):
+		pipes.erase(c)
+		_rebuild_topology()
+		return "rohrleitung"
 	if not occupancy.has(c):
 		return ""
 	var occ: Dictionary = occupancy[c]
 	var removed := ""
 	match occ["kind"]:
+		"converter":
+			var cv: SimConverter = converters[occ["id"]]
+			occupancy.erase(cv.cell)
+			converters.erase(cv.id)
+			removed = cv.def_id
 		"belt":
 			belts.erase(c)
 			occupancy.erase(c)
@@ -141,7 +188,28 @@ func set_dock_product(dock_id: int, product: String) -> void:
 	if d == null or not d.is_input:
 		return
 	d.product = product
+	if reg.is_liquid(product) and not d.is_spawnbox:
+		d.as_pallets = true
 	layout_changed.emit()
+
+
+## Entry dock: deliver pallets instead of pieces (liquids always as pallets).
+func set_dock_pallets(dock_id: int, on: bool) -> void:
+	var d: SimDock = docks.get(dock_id)
+	if d == null or not d.is_input or d.is_spawnbox:
+		return
+	d.as_pallets = on or reg.is_liquid(d.product)
+	layout_changed.emit()
+
+
+## Empties a pipe network and unlocks its liquid.
+func flush_net_at(c: Vector2i) -> bool:
+	var n: SimPipeNet = net_of.get(c)
+	if n == null:
+		return false
+	n.flush()
+	layout_changed.emit()
+	return true
 
 
 ## Sets a machine's tier. Returns false if it does not exist or is at the top.
@@ -158,6 +226,10 @@ func clear() -> void:
 	belts.clear()
 	machines.clear()
 	docks.clear()
+	converters.clear()
+	pipes.clear()
+	nets.clear()
+	net_of.clear()
 	occupancy.clear()
 	_rebuild_topology()
 
@@ -166,6 +238,13 @@ func machine_at(c: Vector2i) -> SimMachine:
 	var occ: Dictionary = occupancy.get(c, {})
 	if occ.get("kind", "") == "machine":
 		return machines[occ["id"]]
+	return null
+
+
+func converter_at(c: Vector2i) -> SimConverter:
+	var occ: Dictionary = occupancy.get(c, {})
+	if occ.get("kind", "") == "converter":
+		return converters[occ["id"]]
 	return null
 
 
@@ -194,13 +273,66 @@ func _rebuild_topology() -> void:
 			if belts.has(n) and (belts[n] as SimBelt).dir == d:
 				side = true
 		b.curved = side and not straight
+	_rebuild_nets()
 	for m: SimMachine in machines.values():
 		m.output_belts = _outgoing_belts(m.cells())
+		m.nets = _adjacent_nets(m.cells())
+	for cv: SimConverter in converters.values():
+		cv.output_belts = _outgoing_belts([cv.cell])
+		cv.nets = _adjacent_nets([cv.cell])
 	for d: SimDock in docks.values():
 		d.output_belts.clear()
+		d.nets.clear()
 		if d.is_input:
 			d.output_belts = _outgoing_belts([d.cell])
+			d.nets = _adjacent_nets([d.cell])
 	layout_changed.emit()
+
+
+## Flood-fills the pipe layer into networks. Liquid and content carry over
+## from the old networks cell by cell, so editing keeps what is in the pipes.
+func _rebuild_nets() -> void:
+	var old_fluid := {}
+	var old_share := {}
+	for n: SimPipeNet in nets:
+		var share := n.content / maxf(1.0, float(n.cells.size()))
+		for c: Vector2i in n.cells:
+			old_fluid[c] = n.fluid
+			old_share[c] = share
+	nets.clear()
+	net_of.clear()
+	var keys: Array = pipes.keys()
+	keys.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.y < b.y or (a.y == b.y and a.x < b.x))
+	for start: Vector2i in keys:
+		if net_of.has(start):
+			continue
+		var n := SimPipeNet.new(nets.size() + 1, _window, time)
+		var stack: Array[Vector2i] = [start]
+		net_of[start] = n
+		while not stack.is_empty():
+			var c: Vector2i = stack.pop_back()
+			n.cells.append(c)
+			if n.fluid.is_empty():
+				n.fluid = String(old_fluid.get(c, ""))
+			n.content += float(old_share.get(c, 0.0)) if String(old_fluid.get(c, "")) == n.fluid else 0.0
+			for d in DIRS:
+				var nc: Vector2i = c + d
+				if pipes.has(nc) and not net_of.has(nc):
+					net_of[nc] = n
+					stack.append(nc)
+		n.configure(reg)
+		nets.append(n)
+
+
+## Pipe networks that touch [param cells] from the side.
+func _adjacent_nets(cells: Array) -> Array[SimPipeNet]:
+	var out: Array[SimPipeNet] = []
+	for c: Vector2i in cells:
+		for d in DIRS:
+			var n: SimPipeNet = net_of.get(c + d)
+			if n != null and not cells.has(c + d) and not out.has(n):
+				out.append(n)
+	return out
 
 
 ## Belts adjacent to [param cells] whose direction points away from them.
@@ -219,44 +351,82 @@ func _outgoing_belts(cells: Array) -> Array[Vector2i]:
 ## Advances the plot by [param dt] seconds of game time.
 func step(dt: float) -> void:
 	time += dt
-	# 1. Entry docks and spawnboxes send pieces onto belts.
+	for n: SimPipeNet in nets:
+		n.begin_step(dt)
+	# 1. Entry docks and spawnboxes send pieces or pallets onto belts
+	#    (a liquid spawnbox fills the adjacent pipes instead).
 	for d: SimDock in docks.values():
-		if d.is_input:
+		if d.is_input and d.is_spawnbox and reg.is_liquid(d.product):
+			_spawn_liquid(d, dt)
+		elif d.is_input:
 			var ready := d.produce(dt)
 			d.blocked = false
+			var item := SimBelt.pallet(d.product, reg.pallet_size(d.product)) if d.as_pallets else SimBelt.piece(d.product)
 			for i in ready:
-				if not _push_from(d.output_belts, d.next_belt_index(), d.product):
+				if not _push_from(d.output_belts, d.next_belt_index(), item):
 					d.blocked = true
 					break
 				d.consume_one()
 				d.meter.add(time, 1.0)
+				if d.as_pallets:
+					d.pallet_meter.add(time, 1.0)
 		else:
 			d.refill(dt)
-	# 2. Belts move pieces and hand them over.
+	# 2. Converters pack, unpack, fill and drain.
+	for cv: SimConverter in converters.values():
+		cv.step(dt, time)
+		cv.blocked = false
+		while not cv.pending.is_empty():
+			if not _push_from(cv.output_belts, cv.next_belt_index(), cv.pending[0]):
+				cv.blocked = true
+				break
+			cv.pending.remove_at(0)
+		var ready := cv.unpack_ready(dt)
+		for i in ready:
+			if not _push_from(cv.output_belts, cv.next_belt_index(), SimBelt.piece(cv.product)):
+				cv.blocked = true
+				break
+			cv.unpacked_one(time)
+	# 3. Belts move items and hand them over.
 	for c in _belt_order:
 		_step_belt(belts[c], dt)
-	# 3. Machines craft and push output.
+	# 4. Machines take liquids, craft, and push output.
 	for m: SimMachine in machines.values():
+		if not m.liquid.is_empty():
+			m.pull_liquids(time)
 		m.step(dt, time)
+		if not m.liquid.is_empty():
+			m.push_liquids(time)
 		var tries := m.output_belts.size()
 		while tries > 0:
 			var p := m.peek_output()
 			if p.is_empty():
 				break
-			if _push_from(m.output_belts, m.next_belt_index(), p):
+			if _push_from(m.output_belts, m.next_belt_index(), SimBelt.piece(p)):
 				m.take_output(p)
 				tries = m.output_belts.size()
 			else:
 				tries -= 1
 
 
-func _push_from(outs: Array[Vector2i], start: int, product: String) -> bool:
+func _spawn_liquid(d: SimDock, dt: float) -> void:
+	var budget := d.rate_per_min / 60.0 * dt
+	d.blocked = not d.nets.is_empty()
+	for n: SimPipeNet in d.nets:
+		var put := n.push(d.product, budget, time)
+		if put > 0.0:
+			d.blocked = false
+			budget -= put
+			d.meter.add(time, put)
+
+
+func _push_from(outs: Array[Vector2i], start: int, item: Dictionary) -> bool:
 	if start < 0:
 		return false
 	for i in outs.size():
 		var b: SimBelt = belts[outs[(start + i) % outs.size()]]
 		if b.entry_free(_spacing):
-			b.push(product)
+			b.push(item)
 			return true
 	return false
 
@@ -267,7 +437,7 @@ func _step_belt(b: SimBelt, dt: float) -> void:
 	var v := _speed * (_corner if b.curved else 1.0)
 	# Hand over the front piece.
 	var front: Dictionary = b.items[0]
-	if float(front["pos"]) >= 1.0 and _hand_over(b, String(front["p"])):
+	if float(front["pos"]) >= 1.0 and _hand_over(b, front):
 		b.items.remove_at(0)
 	# Advance the rest, keeping spacing.
 	var limit := 1.0
@@ -276,24 +446,28 @@ func _step_belt(b: SimBelt, dt: float) -> void:
 		limit = float(it["pos"]) - _spacing
 
 
-func _hand_over(b: SimBelt, product: String) -> bool:
+func _hand_over(b: SimBelt, item: Dictionary) -> bool:
 	var t := b.target()
 	if belts.has(t):
 		var nb: SimBelt = belts[t]
 		if nb.dir == (b.dir + 2) % 4:
 			return false
 		if nb.entry_free(_spacing):
-			nb.push(product)
+			nb.push(item)
 			return true
 		return false
 	var occ: Dictionary = occupancy.get(t, {})
 	match occ.get("kind", ""):
 		"machine":
-			return (machines[occ["id"]] as SimMachine).try_accept(product)
+			if bool(item.get("pal", false)):
+				return false
+			return (machines[occ["id"]] as SimMachine).try_accept(String(item["p"]))
+		"converter":
+			return (converters[occ["id"]] as SimConverter).try_accept(item, time)
 		"dock":
 			var d: SimDock = docks[occ["id"]]
 			if not d.is_input:
-				return d.try_accept(product, time)
+				return d.try_accept(item, time)
 	return false
 
 
@@ -305,7 +479,7 @@ func items_on_belts() -> int:
 	return n
 
 
-## Delivered pieces per minute at all exit docks, by product.
+## Delivered pieces (litres for liquids) per minute at all exit docks, by product.
 func delivered_per_minute() -> Dictionary:
 	var out := {}
 	for d: SimDock in docks.values():

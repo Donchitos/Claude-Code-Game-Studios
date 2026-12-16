@@ -4,7 +4,7 @@ extends RefCounted
 ## [method run] parses one line and returns the text to print.
 
 const HELP := {
-	"/spawnbox <ressource> <rate|infinite>": "Testquelle am Cursor, liefert die Ressource mit fixer Rate pro Minute",
+	"/spawnbox <ressource> <rate|infinite>": "Testquelle am Cursor, liefert die Ressource mit fixer Rate pro Minute (Flüssigkeiten: Liter pro Minute in angrenzende Rohre)",
 	"/money <betrag|infinite>": "Kontostand setzen oder Geld-Beschränkung aus",
 	"/freebuild": "Baukosten ignorieren (an/aus)",
 	"/clearfactory": "Aktuelle Fabrik komplett leeren",
@@ -14,7 +14,8 @@ const HELP := {
 	"/debugstats": "Live-Zahlen über jeder Maschine (an/aus)",
 	"/showbottlenecks": "Blockierte und wartende Maschinen markieren (an/aus)",
 	"/god": "/money infinite + /freebuild + /unlockall",
-	"/demo [stahl|pc|musterhalle]": "Beispiel bauen: Stahlkette, PC-Endmontage mit Zulieferungen, oder je Sektor eine Maschine in Stufe I–III (Gross)",
+	"/demo [stahl|pc|oel|musterhalle]": "Beispiel bauen: Stahlkette, PC-Endmontage mit Zulieferungen, Raffinerie mit Rohrleitungen und Paletten, oder je Sektor eine Maschine in Stufe I–III (Gross)",
+	"/flush": "Rohrnetz unter dem Cursor leeren (Flüssigkeit wieder frei wählbar)",
 	"/addplot <klein|mittel|gross>": "Weiteres Fabrik-Grundstück ins Testareal setzen",
 	"/help": "Diese Liste",
 }
@@ -99,11 +100,17 @@ func run(line: String, plot: FactoryPlot, cursor: Vector2i) -> String:
 					err = DemoLayouts.steel_chain(world, plot)
 				"pc":
 					err = DemoLayouts.pc_assembly(world, plot)
+				"oel", "öl":
+					err = DemoLayouts.oil_refinery(world, plot)
 				"musterhalle":
 					err = DemoLayouts.showroom(world, plot)
 				_:
-					return "Unbekanntes Beispiel. Möglich: stahl, pc, musterhalle"
+					return "Unbekanntes Beispiel. Möglich: stahl, pc, oel, musterhalle"
 			return err if not err.is_empty() else "Beispiel gebaut. Mit Tab in den Live-Modus wechseln."
+		"/flush":
+			if plot == null or not plot.sim.flush_net_at(cursor):
+				return "Maus über eine Rohrleitung halten."
+			return "Rohrnetz geleert."
 		"/addplot":
 			var sid := args[0].to_lower() if not args.is_empty() else "mittel"
 			if not world.reg.plot_sizes.has(sid):
@@ -116,20 +123,27 @@ func run(line: String, plot: FactoryPlot, cursor: Vector2i) -> String:
 func _spawnbox(args: Array, plot: FactoryPlot, cursor: Vector2i) -> String:
 	if args.size() < 1:
 		return "Benutzung: /spawnbox <ressource> <rate|infinite>"
-	var rate := 60.0
+	var rate := -1.0
+	var infinite := false
 	var name_parts := args.duplicate()
 	var last: String = args[args.size() - 1]
 	if args.size() >= 2 and (last == "infinite" or last.is_valid_float()):
-		rate = float(world.reg.bal("spawnbox_infinite_per_minute", "", 600.0)) if last == "infinite" else float(last)
+		infinite = last == "infinite"
+		rate = float(last) if not infinite else -1.0
 		name_parts.pop_back()
 	var name := " ".join(name_parts)
 	var prod := world.reg.find_product(name)
 	if prod.is_empty():
 		return "Unbekannte Ressource: %s" % name
-	if world.reg.is_liquid(prod):
-		return "%s ist flüssig, Rohrleitungen kommen in Schritt 3." % world.reg.display_name(prod)
+	var liquid := world.reg.is_liquid(prod)
+	if infinite:
+		rate = float(world.reg.bal("spawnbox_infinite_l_per_minute" if liquid else "spawnbox_infinite_per_minute", "", 6000.0 if liquid else 600.0))
+	elif rate < 0.0:
+		rate = 1200.0 if liquid else 60.0
 	if plot == null or not plot.sim.in_bounds(cursor):
 		return "Maus über eine freie Zelle einer Fabrik halten."
 	if plot.sim.add_spawnbox(cursor, prod, rate) < 0:
 		return "Zelle %s ist belegt." % cursor
+	if liquid:
+		return "Spawnbox %s mit %s L/min bei %s (speist angrenzende Rohrleitungen)." % [world.reg.display_name(prod), rate, cursor]
 	return "Spawnbox %s mit %s/min bei %s." % [world.reg.display_name(prod), rate, cursor]
