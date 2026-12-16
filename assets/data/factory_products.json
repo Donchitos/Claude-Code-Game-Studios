@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "_doc": "Produkte. kind: raw (Rohstoff, kommt über Docks), intermediate, final. color: Farbe der Stücke auf dem Band. Schema: design/game-brief.md + src/core/data_registry.gd",
+  "products": [
+    { "id": "eisenerz",      "name": "Eisenerz",     "kind": "raw",          "state": "solid", "color": "#8a5a44" },
+    { "id": "kohle",         "name": "Kohle",        "kind": "raw",          "state": "solid", "color": "#2b2b2e" },
+    { "id": "eisen",         "name": "Eisen",        "kind": "intermediate", "state": "solid", "color": "#9aa3ab" },
+    { "id": "stahl",         "name": "Stahl",        "kind": "intermediate", "state": "solid", "color": "#c9d3dc" },
+    { "id": "stahlbleche",   "name": "Stahlbleche",  "kind": "intermediate", "state": "solid", "color": "#7fb2d6" },
+    { "id": "schrauben",     "name": "Schrauben",    "kind": "intermediate", "state": "solid", "color": "#d8c27a" }
+  ]
+}

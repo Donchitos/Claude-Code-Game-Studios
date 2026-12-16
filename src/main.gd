@@ -1,0 +1,379 @@
+extends Node3D
+## Phase-0 test area: wires data, simulation, 3D view, input and UI together.
+## Owns the current tool, selection and the placement ghost.
+##
+## Command-line options after "--" (for tests and screenshots):
+##   --demo            build the example chain in the first plot
+##   --live            start the first plot in live mode
+##   --run=<seconds>   advance the simulation before the first frame
+##   --select=<x,y>    select the entity at that plot cell
+##   --bottlenecks     turn on /showbottlenecks
+##   --debugstats      turn on /debugstats
+##   --console         open the console
+##   --tool=<def_id>   start with a build tool and show its ghost at the centre
+
+const CELL := VisualFactory.CELL
+
+var world: WorldSim
+var current_plot: FactoryPlot
+var selection: Dictionary = {}
+var tool_kind := "select"
+var tool_def := ""
+var rotation_idx := 0
+
+var _reg: DataRegistry
+var _rig: CameraRig
+var _router: InputRouter
+var _hud: Hud
+var _console: ConsoleCommands
+var _views: Dictionary = {}     ## plot id -> PlotView
+var _ghost: Node3D
+var _ghost_box: MeshInstance3D
+var _ghost_arrow: Node3D
+var _hover_world := Vector2i(-9999, -9999)
+var _hover_valid := false
+var _dragging := false
+var _last_drag_cell := Vector2i(-9999, -9999)
+var _drag_mode := ""
+var _forced_hover := false
+
+
+func _ready() -> void:
+	_reg = DataRegistry.new()
+	if not _reg.load_from_dir():
+		push_error("Daten fehlerhaft: " + ", ".join(_reg.errors))
+	world = WorldSim.new(_reg)
+	world.plots_changed.connect(_on_plots_changed)
+	_console = ConsoleCommands.new(world)
+	_build_environment()
+	_rig = CameraRig.new()
+	add_child(_rig)
+	_router = InputRouter.new()
+	add_child(_router)
+	_build_ghost()
+	current_plot = world.add_plot(_reg.start_plot)
+	_hud = Hud.new()
+	add_child(_hud)
+	_hud.setup(self)
+	_connect_input()
+	_connect_hud()
+	_focus_plot(current_plot)
+	_apply_cmdline()
+
+
+func _build_environment() -> void:
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color("#1a1f26")
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color("#8fa3b8")
+	env.ambient_light_energy = 0.55
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	var we := WorldEnvironment.new()
+	we.environment = env
+	add_child(we)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-55, -35, 0)
+	sun.light_energy = 1.1
+	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 180.0
+	add_child(sun)
+	var ground := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(2000, 2000)
+	ground.mesh = pm
+	ground.position.y = -0.4
+	ground.material_override = VisualFactory.material(Color("#12161b"))
+	add_child(ground)
+
+
+func _build_ghost() -> void:
+	_ghost = Node3D.new()
+	_ghost_box = MeshInstance3D.new()
+	_ghost_box.mesh = BoxMesh.new()
+	_ghost.add_child(_ghost_box)
+	add_child(_ghost)
+	_ghost.visible = false
+
+
+func _connect_input() -> void:
+	_router.hover_moved.connect(_on_hover)
+	_router.primary_pressed.connect(_on_primary_pressed)
+	_router.primary_dragged.connect(_on_primary_dragged)
+	_router.primary_released.connect(func(_p: Vector2) -> void: _dragging = false)
+	_router.secondary_clicked.connect(_on_secondary_clicked)
+	_router.orbit_requested.connect(func(d: Vector2) -> void: _rig.orbit(d.x, d.y))
+	_router.pan_requested.connect(func(d: Vector2) -> void: _rig.pan(d.x, d.y))
+	_router.keyboard_pan.connect(func(v: Vector2) -> void: _rig.pan_world(v))
+	_router.zoom_requested.connect(func(s: float) -> void:
+		if not _hud.is_over_ui(get_viewport().get_mouse_position()):
+			_rig.zoom(s))
+	_router.action.connect(_on_action)
+
+
+func _connect_hud() -> void:
+	_hud.tool_chosen.connect(set_tool)
+	_hud.mode_toggled.connect(toggle_mode)
+	_hud.speed_chosen.connect(func(s: int) -> void:
+		world.speed = s
+		world.paused = false)
+	_hud.pause_toggled.connect(func() -> void: world.paused = not world.paused)
+	_hud.plot_chosen.connect(func(i: int) -> void:
+		current_plot = world.plots[i]
+		selection = {}
+		_focus_plot(current_plot))
+	_hud.plot_added.connect(func(sid: String) -> void:
+		var p := world.add_plot(sid)
+		current_plot = p
+		_hud.rebuild_plot_list()
+		_focus_plot(p))
+	_hud.command_entered.connect(_run_command)
+	_hud.dock_product_chosen.connect(func(id: int, prod: String) -> void:
+		current_plot.sim.set_dock_product(id, prod))
+
+
+func _on_plots_changed() -> void:
+	for p: FactoryPlot in world.plots:
+		if _views.has(p.id):
+			continue
+		var v := PlotView.new()
+		add_child(v)
+		v.setup(world, p)
+		v.set_edit_tint(p.edit_mode)
+		_views[p.id] = v
+	if _hud:
+		_hud.rebuild_plot_list()
+
+
+func _focus_plot(p: FactoryPlot) -> void:
+	var center := Vector3((p.origin.x + p.sim.size.x * 0.5) * CELL, 0.0, (p.origin.y + p.sim.size.y * 0.5) * CELL)
+	_rig.focus(center, p.sim.size.x * CELL * 1.35)
+
+
+func set_tool(kind: String, def_id: String) -> void:
+	tool_kind = kind
+	tool_def = def_id
+	if kind == "build" and not current_plot.edit_mode:
+		_hud.toast("Bauen nur im Edit-Modus (Tab)")
+		tool_kind = "select"
+		tool_def = ""
+	_update_ghost()
+
+
+func toggle_mode() -> void:
+	current_plot.edit_mode = not current_plot.edit_mode
+	(_views[current_plot.id] as PlotView).set_edit_tint(current_plot.edit_mode)
+	if not current_plot.edit_mode and tool_kind == "build":
+		set_tool("select", "")
+	_hud.refresh()
+
+
+func _on_action(a: String) -> void:
+	match a:
+		"rotate":
+			rotation_idx = (rotation_idx + 1) % 4
+			_update_ghost()
+		"toggle_mode":
+			if not _hud.console_open():
+				toggle_mode()
+		"toggle_pause":
+			world.paused = not world.paused
+		"tool_demolish":
+			set_tool("demolish", "")
+		"tool_belt":
+			set_tool("build", "foerderband")
+		"tool_select":
+			set_tool("select", "")
+			selection = {}
+		"toggle_console":
+			_hud.toggle_console()
+		"speed_1", "speed_2", "speed_4":
+			world.speed = int(a.split("_")[1])
+			world.paused = false
+	_router.enabled = not _hud.console_open()
+
+
+func _run_command(line: String) -> void:
+	var local := current_plot.to_local(_hover_world) if _hover_valid else Vector2i(-1, -1)
+	var out := _console.run(line, current_plot, local)
+	_hud.log_line(out)
+	_on_plots_changed()
+
+
+## Machine under the mouse (for the tooltip), or null.
+func hover_machine() -> SimMachine:
+	if not _hover_valid or tool_kind == "build":
+		return null
+	return current_plot.sim.machine_at(current_plot.to_local(_hover_world))
+
+
+func _cell_at(screen: Vector2) -> Variant:
+	var gp: Variant = _rig.ground_point(screen)
+	if gp == null:
+		return null
+	var p: Vector3 = gp
+	return Vector2i(floori(p.x / CELL), floori(p.z / CELL))
+
+
+func _on_hover(screen: Vector2) -> void:
+	if _forced_hover:
+		return
+	if _hud.is_over_ui(screen):
+		_hover_valid = false
+		_update_ghost()
+		return
+	var c: Variant = _cell_at(screen)
+	_hover_valid = false
+	if c != null:
+		_hover_world = c
+		var p := world.plot_at(c)
+		if p != null:
+			if p != current_plot and not _dragging:
+				current_plot = p
+				_hud.rebuild_plot_list()
+			_hover_valid = p == current_plot
+	_update_ghost()
+
+
+func _update_ghost() -> void:
+	if tool_kind != "build" or not _hover_valid:
+		_ghost.visible = false
+		return
+	var local := current_plot.to_local(_hover_world)
+	var fp := _reg.footprint(tool_def, rotation_idx)
+	var err := current_plot.sim.placement_error(tool_def, local, rotation_idx)
+	var cost := world.cost_of(tool_def)
+	if err.is_empty() and not (world.freebuild or world.infinite_money) and world.money < cost:
+		err = "Geld"
+	_ghost.visible = true
+	_ghost.position = Vector3((_hover_world.x + fp.x * 0.5) * CELL, 0.0, (_hover_world.y + fp.y * 0.5) * CELL)
+	var bm := _ghost_box.mesh as BoxMesh
+	var h := 0.3 if _reg.logistics.has(tool_def) else 1.6
+	bm.size = Vector3(fp.x * CELL - 0.1, h, fp.y * CELL - 0.1)
+	_ghost_box.position.y = h * 0.5
+	_ghost_box.material_override = VisualFactory.material(Color(0.25, 0.85, 0.45, 0.45) if err.is_empty() else Color(0.9, 0.25, 0.25, 0.45), true, true)
+	if _ghost_arrow:
+		_ghost_arrow.queue_free()
+	_ghost_arrow = VisualFactory.arrow(rotation_idx, Color(1, 1, 1, 0.9), 1.0 if fp == Vector2i.ONE else 1.6)
+	_ghost_arrow.position.y = h + 0.05
+	_ghost.add_child(_ghost_arrow)
+
+
+func _on_primary_pressed(screen: Vector2) -> void:
+	if _hud.is_over_ui(screen) or not _hover_valid:
+		return
+	var local := current_plot.to_local(_hover_world)
+	_dragging = true
+	_last_drag_cell = local
+	match tool_kind:
+		"build":
+			_drag_mode = "belt" if _reg.logistics.has(tool_def) else ""
+			_try_build(local, rotation_idx)
+		"demolish":
+			_drag_mode = "demolish"
+			_demolish(local)
+		_:
+			_drag_mode = ""
+			_select(local)
+
+
+func _on_primary_dragged(screen: Vector2) -> void:
+	if not _dragging or _drag_mode.is_empty() or not _hover_valid:
+		return
+	var local := current_plot.to_local(_hover_world)
+	if local == _last_drag_cell:
+		return
+	if _drag_mode == "demolish":
+		_demolish(local)
+		_last_drag_cell = local
+		return
+	# Belt drag: walk cell by cell, pointing each belt toward the next one.
+	while _last_drag_cell != local:
+		var diff := local - _last_drag_cell
+		var step := Vector2i(signi(diff.x), 0) if absi(diff.x) >= absi(diff.y) else Vector2i(0, signi(diff.y))
+		var dir := FactorySim.DIRS.find(step)
+		_set_belt_dir(_last_drag_cell, dir)
+		_last_drag_cell += step
+		rotation_idx = dir
+		_try_build(_last_drag_cell, dir)
+	_update_ghost()
+
+
+func _set_belt_dir(local: Vector2i, dir: int) -> void:
+	var b: SimBelt = current_plot.sim.belts.get(local)
+	if b and b.dir != dir:
+		current_plot.sim.remove_at(local)
+		current_plot.sim.place("foerderband", local, dir)
+
+
+func _try_build(local: Vector2i, rot: int) -> void:
+	if current_plot.sim.belts.has(local) and _reg.logistics.has(tool_def):
+		_set_belt_dir(local, rot)
+		return
+	var err := world.build(current_plot, tool_def, local, rot)
+	if not err.is_empty() and _drag_mode != "belt":
+		_hud.toast(err)
+
+
+func _demolish(local: Vector2i) -> void:
+	if not current_plot.edit_mode:
+		_hud.toast("Abreissen nur im Edit-Modus (Tab)")
+		return
+	world.demolish(current_plot, local)
+	selection = {}
+
+
+func _on_secondary_clicked(screen: Vector2) -> void:
+	if _hud.is_over_ui(screen) or not _hover_valid:
+		return
+	if tool_kind == "build":
+		set_tool("select", "")
+		return
+	_demolish(current_plot.to_local(_hover_world))
+
+
+func _select(local: Vector2i) -> void:
+	var occ: Dictionary = current_plot.sim.occupancy.get(local, {})
+	match occ.get("kind", ""):
+		"machine", "dock":
+			selection = {"kind": occ["kind"], "id": occ["id"]}
+		_:
+			selection = {}
+	_hud.refresh()
+
+
+func _process(delta: float) -> void:
+	world.tick(delta)
+
+
+func _apply_cmdline() -> void:
+	var args := OS.get_cmdline_user_args()
+	for a in args:
+		if a == "--demo":
+			world.freebuild = true
+			DemoLayouts.steel_chain(world, current_plot)
+			world.freebuild = false
+		elif a == "--live":
+			if current_plot.edit_mode:
+				toggle_mode()
+		elif a.begins_with("--run="):
+			var secs := float(a.split("=")[1])
+			var steps := int(secs / 0.05)
+			for i in steps:
+				world.advance(0.05)
+		elif a.begins_with("--select="):
+			var xy := a.split("=")[1].split(",")
+			_select(Vector2i(int(xy[0]), int(xy[1])))
+		elif a == "--bottlenecks":
+			world.show_bottlenecks = true
+		elif a == "--debugstats":
+			world.show_debugstats = true
+		elif a == "--console":
+			_hud.toggle_console()
+			_hud.log_line(_console.run("/help", current_plot, Vector2i(-1, -1)))
+		elif a.begins_with("--tool="):
+			set_tool("build", a.split("=")[1])
+			_forced_hover = true
+			_hover_world = current_plot.origin + Vector2i(8, 12)
+			_hover_valid = true
+			_update_ghost()

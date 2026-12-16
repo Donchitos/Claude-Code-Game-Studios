@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "_doc": "Globale Tuning-Werte der Fabrik-Simulation. Band: 0.5 Zellen/s bei Abstand 0.5 = 60 Stück/min gerade, Kurve 60% = 36/min. Alles Platzhalter.",
+  "cell_size_m": 2.0,
+  "start_money": 50000,
+  "refund_factor": 1.0,
+  "belt": {
+    "speed_cells_per_s": 0.5,
+    "item_spacing": 0.5,
+    "corner_speed_factor": 0.6
+  },
+  "stats_window_s": 60.0,
+  "history_samples": 60,
+  "history_interval_s": 2.0,
+  "sim_step_s": 0.05,
+  "speeds": [
+    1,
+    2,
+    4
+  ],
+  "spawnbox_infinite_per_minute": 600
+}
