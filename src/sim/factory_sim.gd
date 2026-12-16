@@ -206,6 +206,19 @@ func set_vertical_receiving(dock_id: int, receiving: bool) -> void:
 	_rebuild_topology()
 
 
+## Puts a forklift back on track cell [param c] even if another one stands
+## there (loading a save or blueprint: parked forklifts may share a cell).
+## Returns its id, or -1 off the tracks.
+func restore_forklift(c: Vector2i) -> int:
+	if not tracks.has(c):
+		return -1
+	var id := _next_id
+	_next_id += 1
+	warehouse.add(id, c, time)
+	_rebuild_topology()
+	return id
+
+
 ## Removes whatever is at [param c]. Returns the def id removed, or "".
 func remove_at(c: Vector2i) -> String:
 	var f := warehouse.forklift_at(c)

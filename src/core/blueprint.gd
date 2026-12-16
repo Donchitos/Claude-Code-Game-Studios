@@ -133,9 +133,10 @@ static func _build_forklifts(sim: FactorySim, layout: Dictionary) -> void:
 	for f: Variant in layout.get("forklifts", []):
 		var e: Dictionary = f if f is Dictionary else {"x": f[0], "y": f[1]}
 		var c := Vector2i(int(e["x"]), int(e["y"]))
-		if sim.place("stapler", c, 0) < 0:
+		var fid := sim.restore_forklift(c)
+		if fid < 0:
 			continue
-		var fl := sim.warehouse.forklift_at(c)
+		var fl: SimForklift = sim.warehouse.forklifts.back()
 		sim.warehouse.set_job(fl, _setting_in(sim, e.get("src", "")), _setting_in(sim, e.get("dst", "")))
 
 

@@ -1,4 +1,4 @@
-# Fabrik-Modus (Phase 0) – Stand Schritt 6a (Stockwerke)
+# Fabrik-Modus (Phase 0) – Stand Schritt 6b (Speichern und Laden)
 
 ## Starten
 1. Godot 4.7.2 installieren (godotengine.org, Standard-Version, nicht .NET).
@@ -136,6 +136,21 @@ Beispiele bauen, dann Tab drücken (Live-Modus):
 - Richtung: zuerst rauf. Verbindung anklicken → "Richtung umdrehen"
   (Ware, die gerade unterwegs ist, geht dabei verloren).
 - Blueprints nehmen alle Stockwerke und Verbindungen mit.
+
+### Speichern und Laden
+- Unten rechts "Speichern" und "Laden" (oder `/save`, `/load` in der
+  Konsole). Es gibt einen fortlaufenden Spielstand in
+  `user://savegame.json`; er wird zusätzlich alle 5 Minuten automatisch
+  geschrieben (Platzhalter `save.autosave_s`).
+- Gespeichert wird das ganze Testareal: Geld, Fabriken mit allen
+  Stockwerken, Ware auf Bändern, Maschinenpuffer, Paletten in Regalen, an
+  Docks und auf Staplern, Rohrinhalte, Stapler-Aufträge, Kopplungen und
+  ob eine Fabrik im Live- oder Edit-Modus war.
+- Nicht gespeichert: Ware, die gerade zwischen zwei Fabriken oder
+  Stockwerken unterwegs ist, und die Statistik der letzten Minute (sie
+  füllt sich nach dem Laden neu).
+- Laden ersetzt das aktuelle Testareal. Beim Start wird nichts von selbst
+  geladen.
 
 ### Blueprints
 - Ohne Auswahl zeigt das Infofeld die Fabrik; dort Namen eingeben und

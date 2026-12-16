@@ -19,6 +19,8 @@ signal unlink_requested(dock_id: int)
 signal blueprint_save_requested(name: String)
 signal blueprint_place_requested(name: String)
 signal forklift_job_chosen(forklift_id: int, src_key: String, dst_key: String)
+signal save_requested
+signal load_requested
 signal floor_step_requested(delta: int)
 signal floor_add_requested
 signal floor_remove_requested
@@ -358,6 +360,15 @@ func _build_floor_panel() -> void:
 	p.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	var h := HBoxContainer.new()
 	p.add_child(h)
+	var sv := _button("Speichern")
+	sv.tooltip_text = "Spielstand speichern (läuft auch automatisch alle 5 Minuten)"
+	sv.pressed.connect(func() -> void: save_requested.emit())
+	h.add_child(sv)
+	var ld := _button("Laden")
+	ld.tooltip_text = "Gespeicherten Spielstand laden (ersetzt das Testareal)"
+	ld.pressed.connect(func() -> void: load_requested.emit())
+	h.add_child(ld)
+	h.add_child(VSeparator.new())
 	var l := Label.new()
 	l.text = "Stockwerk"
 	l.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
