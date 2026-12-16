@@ -3,7 +3,8 @@ extends Node3D
 ## Owns the current tool, selection and the placement ghost.
 ##
 ## Command-line options after "--" (for tests and screenshots):
-##   --demo[=name]     build an example (stahl, pc, oel, kette, lager, stockwerke, musterhalle) in the first plot
+##   --demo[=name]     build an example (stahl, pc, oel, kette, lager, stockwerke, musterhalle) in the first plot;
+##                     --demo=referenz:<produkt> builds a reference product's whole chain
 ##   --live            start all plots in live mode
 ##   --run=<seconds>   advance the simulation before the first frame
 ##   --select=<x,y>    select the entity at that plot cell
@@ -14,6 +15,7 @@ extends Node3D
 ##   --tool=<def_id>   start with a build tool and show its ghost at the centre
 ##   --cmd=<line>      run a console command (repeatable, in order)
 ##   --focus=<x,y,d>   point the camera at plot cell x,y from distance d (metres)
+##   --problems        open the notification list
 ##   --floor=<n>       show and edit floor n of the current plot (0 = EG)
 
 const CELL := VisualFactory.CELL
@@ -42,6 +44,12 @@ var _drag_mode := ""
 var _forced_hover := false
 var _autosave_t := 0.0
 var save_path := SaveGame.DEFAULT_PATH   ## tests point this elsewhere
+var settings: GameSettings
+var sound: SoundBoard
+var problems := Problems.new()
+var _sun: DirectionalLight3D
+var _scan_t := 0.0
+var _delivered_seen: Dictionary = {}   ## "plot|product" already delivered once
 
 
 func _ready() -> void:
@@ -52,6 +60,10 @@ func _ready() -> void:
 	world.blueprints = BlueprintStore.new()
 	world.plots_changed.connect(_on_plots_changed)
 	_console = ConsoleCommands.new(world)
+	settings = GameSettings.new()
+	sound = SoundBoard.new()
+	add_child(sound)
+	sound.setup(settings)
 	_build_environment()
 	_rig = CameraRig.new()
 	add_child(_rig)
@@ -68,6 +80,7 @@ func _ready() -> void:
 	_connect_input()
 	_connect_hud()
 	_focus_plot(current_plot)
+	apply_settings()
 	_apply_cmdline()
 
 
@@ -83,6 +96,7 @@ func _build_environment() -> void:
 	we.environment = env
 	add_child(we)
 	var sun := DirectionalLight3D.new()
+	_sun = sun
 	sun.rotation_degrees = Vector3(-55, -35, 0)
 	sun.light_energy = 1.1
 	sun.shadow_enabled = true
@@ -161,6 +175,10 @@ func _connect_hud() -> void:
 				if not err.is_empty():
 					_hud.toast(err)
 		_hud.refresh())
+	_hud.problem_clicked.connect(jump_to)
+	_hud.settings_changed.connect(func() -> void:
+		apply_settings()
+		settings.save())
 	_hud.save_requested.connect(func() -> void: _hud.toast(save_game()))
 	_hud.load_requested.connect(func() -> void: _hud.toast(load_game()))
 	_hud.floor_step_requested.connect(func(d: int) -> void: set_floor(current_plot.current_floor + d))
@@ -313,9 +331,16 @@ func _run_command(line: String) -> void:
 		_hud.toast(msg)
 		return
 	var local := current_plot.to_local(_hover_world) if _hover_valid else Vector2i(-1, -1)
+	_console.focus_plot = null
 	var out := _console.run(line, current_plot, local)
 	_hud.log_line(out)
 	_on_plots_changed()
+	if _console.focus_plot != null:
+		current_plot = _console.focus_plot
+		selection = {}
+		_hud.rebuild_plot_list()
+		_focus_plot(current_plot)
+		_hud.refresh()
 
 
 ## Machine under the mouse (for the tooltip), or null.
@@ -366,7 +391,7 @@ func _update_ghost() -> void:
 	_ghost.visible = true
 	_ghost.position = Vector3((_hover_world.x + fp.x * 0.5) * CELL, floor_y(), (_hover_world.y + fp.y * 0.5) * CELL)
 	var bm := _ghost_box.mesh as BoxMesh
-	var h := 0.3 if _reg.logistics_kind(tool_def) in ["belt", "pipe", "track", "forklift"] else 1.6
+	var h := 0.3 if _reg.logistics_kind(tool_def) in ["belt", "crossing", "pipe", "track", "forklift"] else 1.6
 	bm.size = Vector3(fp.x * CELL - 0.1, h, fp.y * CELL - 0.1)
 	_ghost_box.position.y = h * 0.5
 	_ghost_box.material_override = VisualFactory.material(Color(0.25, 0.85, 0.45, 0.45) if err.is_empty() else Color(0.9, 0.25, 0.25, 0.45), true, true)
@@ -442,11 +467,16 @@ func _try_build(local: Vector2i, rot: int) -> void:
 	if current_plot.sim.belts.has(local) and _reg.logistics_kind(tool_def) == "belt":
 		_set_belt_dir(local, rot)
 		return
+	if current_plot.sim.belts.has(local) and _reg.logistics_kind(tool_def) == "crossing":
+		world.demolish(current_plot, local)   # a crossing replaces the belt it goes on
 	if current_plot.sim.pipes.has(local) and _reg.logistics_kind(tool_def) == "pipe":
 		return
 	if current_plot.sim.tracks.has(local) and _reg.logistics_kind(tool_def) == "track":
 		return
 	var err := world.build(current_plot, tool_def, local, rot)
+	if err.is_empty():
+		sound.play("bauen")
+		_hud.note_built(tool_def)
 	var quiet := (_drag_mode in ["belt", "pipe", "track"]) and not err.begins_with("Nicht genug") and not err.contains("mischen")
 	if not err.is_empty() and not quiet:
 		_hud.toast(err)
@@ -456,7 +486,8 @@ func _demolish(local: Vector2i) -> void:
 	if not current_plot.edit_mode:
 		_hud.toast("Abreissen nur im Edit-Modus (Tab)")
 		return
-	world.demolish(current_plot, local)
+	if not world.demolish(current_plot, local).is_empty():
+		sound.play("abreissen")
 	selection = {}
 
 
@@ -489,11 +520,60 @@ func _select(local: Vector2i) -> void:
 
 func _process(delta: float) -> void:
 	world.tick(delta)
+	_scan_t -= delta
+	if _scan_t <= 0.0:
+		_scan_t = 1.0
+		_scan_problems()
 	_autosave_t += delta
 	if _autosave_t >= float(_reg.bal("save", "autosave_s", 300.0)):
 		_autosave_t = 0.0
 		var err := SaveGame.save_to(world, save_path)
 		_hud.toast("Automatisch gespeichert" if err.is_empty() else err)
+
+
+## Applies volumes, window mode and shadows from [member settings].
+func apply_settings() -> void:
+	sound.apply_volumes()
+	if _sun:
+		_sun.shadow_enabled = settings.shadows
+	if DisplayServer.get_name() != "headless":
+		var want := DisplayServer.WINDOW_MODE_FULLSCREEN if settings.fullscreen else DisplayServer.WINDOW_MODE_WINDOWED
+		if DisplayServer.window_get_mode() != want and (settings.fullscreen or DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN):
+			DisplayServer.window_set_mode(want)
+
+
+## Updates the notification list; new problems sound the alarm (unless
+## muted), and a plot's first delivery of a product plays a chime.
+func _scan_problems() -> void:
+	var fresh := problems.scan(world, Time.get_ticks_msec() / 1000.0)
+	for e: Dictionary in fresh:
+		if int(e["sev"]) >= 2 and settings.alarm_on(String(e["kind"])):
+			sound.play("alarm")
+			break
+	_hud.set_problems(problems.items)
+	for p: FactoryPlot in world.plots:
+		for d: SimDock in p.ground().docks.values():
+			if d.is_input or d.vertical:
+				continue
+			for prod: String in d.delivered:
+				var key := "%d|%s" % [p.id, prod]
+				if not _delivered_seen.has(key):
+					_delivered_seen[key] = true
+					sound.play("lieferung")
+					_hud.toast("Erste Lieferung: %s aus %s" % [_reg.display_name(prod), p.name])
+
+
+## Goes to the place of a notification: plot, floor, selection, camera.
+func jump_to(e: Dictionary) -> void:
+	var p := world.plot_by_id(int(e.get("plot_id", -1)))
+	if p == null:
+		return
+	current_plot = p
+	_hud.rebuild_plot_list()
+	set_floor(int(e.get("floor", 0)))
+	var c: Vector2i = e.get("cell", Vector2i.ZERO)
+	_select(c)
+	_rig.focus(Vector3((p.origin.x + c.x + 0.5) * CELL, floor_y(), (p.origin.y + c.y + 0.5) * CELL), 30.0)
 
 
 ## Saves the test area. Returns the text for the toast.
@@ -514,6 +594,11 @@ func load_game() -> String:
 	selection = {}
 	set_tool("select", "")
 	var err := SaveGame.load_from(world, save_path)
+	_delivered_seen.clear()
+	for p: FactoryPlot in world.plots:
+		for d: SimDock in p.ground().docks.values():
+			for prod: String in d.delivered:
+				_delivered_seen["%d|%s" % [p.id, prod]] = true
 	if world.plots.is_empty():
 		current_plot = world.add_plot(_reg.start_plot)
 	current_plot = world.plots[0]
@@ -533,7 +618,7 @@ func _apply_cmdline() -> void:
 				_hud.rebuild_plot_list()
 				_focus_plot(current_plot)
 			world.freebuild = true
-			_hud.log_line(_console.run("/demo " + which, current_plot, Vector2i(-1, -1)))
+			_run_command("/demo " + which.replace(":", " "))
 			world.freebuild = false
 		elif a == "--live":
 			for p: FactoryPlot in world.plots:
@@ -559,6 +644,9 @@ func _apply_cmdline() -> void:
 			set_floor(int(a.split("=")[1]))
 		elif a.begins_with("--category="):
 			_hud.select_category(a.split("=")[1])
+		elif a == "--problems":
+			_scan_problems()
+			_hud.open_problems()
 		elif a == "--bottlenecks":
 			world.show_bottlenecks = true
 		elif a == "--debugstats":

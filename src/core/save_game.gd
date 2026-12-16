@@ -121,6 +121,10 @@ static func _capture_state(sim: FactorySim) -> Dictionary:
 	for b: SimBelt in sim.belts.values():
 		if not b.items.is_empty():
 			st["belts"].append({"x": b.cell.x, "y": b.cell.y, "items": _items_out(b.items)})
+	for c: Vector2i in sim.crossings:
+		for lane: SimBelt in sim.crossings[c]:
+			if not lane.items.is_empty():
+				st["belts"].append({"x": c.x, "y": c.y, "lane": lane.dir, "items": _items_out(lane.items)})
 	for m: SimMachine in sim.machines.values():
 		st["machines"].append({"x": m.origin.x, "y": m.origin.y, "in": m.in_buf.duplicate(), "out": m.out_buf.duplicate(), "progress": m.progress, "crafting": m.crafting})
 	for cv: SimConverter in sim.converters.values():
@@ -156,7 +160,10 @@ static func _items_in(list: Array) -> Array[Dictionary]:
 
 static func _apply_state(sim: FactorySim, st: Dictionary) -> void:
 	for e: Dictionary in st.get("belts", []):
-		var b: SimBelt = sim.belts.get(Vector2i(int(e["x"]), int(e["y"])))
+		var bc := Vector2i(int(e["x"]), int(e["y"]))
+		var b: SimBelt = sim.belts.get(bc)
+		if e.has("lane") and sim.crossings.has(bc):
+			b = sim.crossings[bc][int(e["lane"]) % 4]
 		if b != null:
 			b.items = _items_in(e["items"])
 	for e: Dictionary in st.get("machines", []):

@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "_doc": "Platzhalter-Klänge, im Spiel aus Zahlen erzeugt (keine Audiodateien). effects: wave sine|square|noise, notes = Töne in Hz nacheinander (glide true: gleitet von der ersten zur letzten), dur Sekunden, vol 0..1, decay = wie schnell der Ton ausklingt. min_interval_s: so oft höchstens. music: ruhiger Akkord-Teppich, chords in Hz, chord_s Sekunden pro Akkord. Echte Sounds können später einfach ersetzt werden.",
+  "mix_rate": 22050,
+  "effects": {
+    "bauen": {"wave": "sine", "notes": [520, 780], "glide": true, "dur": 0.12, "vol": 0.45, "decay": 14, "min_interval_s": 0.06},
+    "abreissen": {"wave": "noise", "notes": [180, 70], "glide": true, "dur": 0.22, "vol": 0.4, "decay": 10, "min_interval_s": 0.08},
+    "alarm": {"wave": "square", "notes": [660, 440], "dur": 0.5, "vol": 0.18, "decay": 2, "min_interval_s": 3.0},
+    "lieferung": {"wave": "sine", "notes": [660, 880, 1320], "dur": 0.6, "vol": 0.3, "decay": 5, "min_interval_s": 1.0},
+    "klick": {"wave": "sine", "notes": [1200], "dur": 0.04, "vol": 0.2, "decay": 40, "min_interval_s": 0.03}
+  },
+  "music": {
+    "mix_rate": 16000,
+    "chords": [[220.0, 277.18, 329.63], [196.0, 246.94, 293.66], [174.61, 220.0, 261.63], [196.0, 246.94, 329.63]],
+    "chord_s": 6.0,
+    "vol": 0.16
+  }
+}

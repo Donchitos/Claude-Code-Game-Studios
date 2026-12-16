@@ -150,6 +150,22 @@ func machine_target_rates(machine_id: String, tier: int = 0) -> Dictionary:
 
 
 ## Tier list of a machine (own "tiers" or default_tiers from the balance file).
+## Power a machine draws while it works, in kW: its own "power_kw" value,
+## or power.kw_per_cell times its cells; higher tiers draw
+## speed ^ power.tier_exponent times as much.
+func machine_power_kw(machine_id: String, tier: int) -> float:
+	var def: Dictionary = machines.get(machine_id, {})
+	if def.is_empty():
+		return 0.0
+	var kw := float(def.get("power_kw", -1.0))
+	if kw < 0.0:
+		var s: Array = def.get("size", [1, 1])
+		kw = float(bal("power", "kw_per_cell", 15.0)) * int(s[0]) * int(s[1])
+	var tiers := tiers_of(machine_id)
+	var speed := float(tiers[clampi(tier, 0, tiers.size() - 1)].get("speed", 1.0))
+	return kw * pow(speed, float(bal("power", "tier_exponent", 1.2)))
+
+
 func tiers_of(machine_id: String) -> Array:
 	var t: Array = machines[machine_id].get("tiers", [])
 	if t.is_empty():

@@ -40,18 +40,27 @@ func _init(registry: DataRegistry) -> void:
 	_link_cap = int(reg.bal("dock_link", "buffer_items", 30))
 
 
-## Adds a plot of [param size_id] to the right of the existing ones.
-func add_plot(size_id: String) -> FactoryPlot:
+## Adds a plot of [param size_id] to the right of the existing ones, or at
+## [param at] when given (the caller keeps plots from overlapping).
+func add_plot(size_id: String, at := Vector2i(-1, -1)) -> FactoryPlot:
 	var ps: Dictionary = reg.plot_sizes[size_id]
 	var sz := Vector2i(int(ps["size"][0]), int(ps["size"][1]))
-	var x := 0
-	for p in plots:
-		x = maxi(x, p.origin.x + p.sim.size.x + reg.plot_gap_cells)
-	var plot := FactoryPlot.new(_next_plot_id, "Fabrik %d" % _next_plot_id, size_id, Vector2i(x, 0), FactorySim.new(reg, sz))
+	var pos := at
+	if pos.x < 0:
+		pos = Vector2i(right_edge(), 0)
+	var plot := FactoryPlot.new(_next_plot_id, "Fabrik %d" % _next_plot_id, size_id, pos, FactorySim.new(reg, sz))
 	_next_plot_id += 1
 	plots.append(plot)
 	plots_changed.emit()
 	return plot
+
+
+## First free x cell right of all plots (with the usual gap).
+func right_edge() -> int:
+	var x := 0
+	for p in plots:
+		x = maxi(x, p.origin.x + p.sim.size.x + reg.plot_gap_cells)
+	return x
 
 
 ## Removes every plot and coupling (before loading a save).

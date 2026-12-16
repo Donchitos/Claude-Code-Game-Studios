@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "_doc": "Maschinen. size: [breite, tiefe] in Zellen (2x2 m). recipe: inputs/outputs pro Zyklus, craft_time in Sekunden. tiers: Stufen I-III (speed = Faktor auf craft_time). buffer: Puffer-Stücke pro Eingang bzw. Ausgang. visual: Grundformen bis echte Modelle da sind. Platzhalterwerte. stage: Stufe aus der Rezeptliste (1-4, final). sector wählt die Bauform aus factory_visuals.json, wenn kein eigenes visual da ist. Eingang \"a|b\" heisst a oder b. tiers: fehlt es, gelten default_tiers aus factory_balance.json. Flüssige Mengen in Rezepten sind Liter (Rohrleitung). logistics.kind: belt, pipe, palletizer, unpacker, liquid_palletizer, liquid_unpacker. Docks: *_pallets_per_minute = Paletten-Rate. Lager: track = Stapler-Strecke (Zweiwege), rack = Palettenregal (slots Palettenplätze, gemischt), forklift = Gabelstapler (1 Palette pro Fahrt, speed_cells_per_s, handle_time_s für Aufnehmen/Abstellen). Stockwerke: vertical = Verbindung zum Stockwerk darüber, carries pieces (per_minute Stück), pallets (pallets_per_minute) oder liquid (l_per_minute), travel_s Fahrzeit; Richtung rauf/runter wird im Infofeld eingestellt.",
+  "_doc": "Maschinen. size: [breite, tiefe] in Zellen (2x2 m). recipe: inputs/outputs pro Zyklus, craft_time in Sekunden. tiers: Stufen I-III (speed = Faktor auf craft_time). buffer: Puffer-Stücke pro Eingang bzw. Ausgang. visual: Grundformen bis echte Modelle da sind. Platzhalterwerte. stage: Stufe aus der Rezeptliste (1-4, final). sector wählt die Bauform aus factory_visuals.json, wenn kein eigenes visual da ist. Eingang \"a|b\" heisst a oder b. tiers: fehlt es, gelten default_tiers aus factory_balance.json. Flüssige Mengen in Rezepten sind Liter (Rohrleitung). logistics.kind: belt, pipe, palletizer, unpacker, liquid_palletizer, liquid_unpacker. Docks: *_pallets_per_minute = Paletten-Rate; Zug-Docks sind ein Bahnsteig über mehrere Randzellen (size), jede Zelle gibt an Bänder ab bzw. nimmt an. Lager: track = Stapler-Strecke (Zweiwege), rack = Palettenregal (slots Palettenplätze, gemischt), forklift = Gabelstapler (1 Palette pro Fahrt, speed_cells_per_s, handle_time_s für Aufnehmen/Abstellen). Stockwerke: vertical = Verbindung zum Stockwerk darüber, carries pieces (per_minute Stück), pallets (pallets_per_minute) oder liquid (l_per_minute), travel_s Fahrzeit; Richtung rauf/runter wird im Infofeld eingestellt.",
   "machines": [
     {
       "id": "hochofen",
@@ -2418,6 +2418,17 @@
       "cost": 20
     },
     {
+      "id": "bandkreuzung",
+      "name": "Band-Kreuzung",
+      "category": "Logistik",
+      "kind": "crossing",
+      "size": [
+        1,
+        1
+      ],
+      "cost": 60
+    },
+    {
       "id": "rohrleitung",
       "name": "Rohrleitung",
       "category": "Logistik",
@@ -2573,6 +2584,34 @@
       "load_per_minute": 90,
       "edge_only": true,
       "load_pallets_per_minute": 6
+    },
+    {
+      "id": "dock_zug_eingang",
+      "name": "Eingangs-Dock (Zug)",
+      "category": "Docks",
+      "direction": "in",
+      "size": [
+        4,
+        1
+      ],
+      "cost": 3200,
+      "unload_per_minute": 240,
+      "edge_only": true,
+      "unload_pallets_per_minute": 16
+    },
+    {
+      "id": "dock_zug_ausgang",
+      "name": "Ausgangs-Dock (Zug)",
+      "category": "Docks",
+      "direction": "out",
+      "size": [
+        4,
+        1
+      ],
+      "cost": 3200,
+      "load_per_minute": 360,
+      "edge_only": true,
+      "load_pallets_per_minute": 24
     }
   ]
 }

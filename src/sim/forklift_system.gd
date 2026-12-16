@@ -56,7 +56,7 @@ func _init(p_sim: FactorySim, window: float, now: float) -> void:
 func rebuild() -> void:
 	access.clear()
 	for d: SimDock in sim.docks.values():
-		_add_access("dock:%d" % d.id, [d.cell])
+		_add_access("dock:%d" % d.id, d.cells)
 	for cv: SimConverter in sim.converters.values():
 		_add_access("conv:%d" % cv.id, [cv.cell])
 	for r: SimRack in sim.racks.values():
@@ -295,7 +295,7 @@ func target_places() -> Dictionary:
 	return out
 
 
-## Truck docks, and of the floor connections only the freight lift.
+## Truck and train docks, and of the floor connections only the freight lift.
 func _pallet_dock(d: SimDock) -> bool:
 	return not d.vertical or String(sim.reg.get_def(d.def_id).get("carries", "")) == "pallets"
 
