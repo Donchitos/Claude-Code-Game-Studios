@@ -18,6 +18,7 @@ signal link_requested(exit_id: int, plot_id: int, entry_id: int)
 signal unlink_requested(dock_id: int)
 signal blueprint_save_requested(name: String)
 signal blueprint_place_requested(name: String)
+signal forklift_job_chosen(forklift_id: int, src_key: String, dst_key: String)
 
 var game: Node   ## Main; read-only access to world, current plot, selection, tool
 var _root: Control
@@ -69,7 +70,7 @@ func setup(g: Node) -> void:
 	_hint.add_theme_font_size_override("font_size", 13)
 	_hint.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	_hint.position = Vector2(16, -30)
-	_hint.text = "Linksklick bauen/auswählen · Ziehen = Band/Rohr legen · B Band · P Rohr · R drehen · Rechtsklick abreissen · Rechts-Ziehen schwenken · Mitte/Shift+Rechts drehen · Rad zoomen · Tab Live/Edit · F1 oder ^ Konsole"
+	_hint.text = "Linksklick bauen/auswählen · Ziehen = Band/Rohr/Strecke legen · B Band · P Rohr · T Stapler-Strecke · R drehen · Rechtsklick abreissen · Rechts-Ziehen schwenken · Mitte/Shift+Rechts drehen · Rad zoomen · Tab Live/Edit · F1 oder ^ Konsole"
 	_root.add_child(_hint)
 	_hint.anchor_top = 1.0
 	_hint.anchor_bottom = 1.0
@@ -241,9 +242,15 @@ func _fill_build_list() -> void:
 	var q := _search.text.strip_edges().to_lower()
 	var cat: String = _categories[_category.selected]
 	if q.is_empty() and cat == "__logistik":
-		var keys := {"belt": " (B)", "pipe": " (P)"}
+		var keys := {"belt": " (B)", "pipe": " (P)", "track": " (T)"}
+		var last_cat := ""
 		for id: String in reg.logistics:
+			var lcat := String(reg.logistics[id].get("category", "Logistik"))
+			if lcat != last_cat:
+				_section(_list, lcat)
+				last_cat = lcat
 			_add_tool_button(_list, "build", id, reg.display_name(id) + String(keys.get(reg.logistics_kind(id), "")))
+		_section(_list, "Docks")
 		for id in reg.dock_order:
 			_add_tool_button(_list, "build", id, reg.display_name(id))
 		return
@@ -318,6 +325,9 @@ const _LOGISTICS_TIPS := {
 	"unpacker": "Löst Paletten vom Band in Einzelstücke auf.",
 	"liquid_palletizer": "Füllt Flüssigkeit aus dem angrenzenden Rohr in eine Tank-Palette.",
 	"liquid_unpacker": "Leert Tank-Paletten vom Band in das angrenzende Rohr.",
+	"track": "Fahrweg für Gabelstapler (beide Richtungen). Ziehen legt eine Strecke. Docks, Regale, Palettierer und Entpacker neben der Strecke werden angefahren.",
+	"rack": "Palettenregal mit 8 Plätzen für beliebige Paletten. Stapler erreichen es von einer angrenzenden Strecke.",
+	"forklift": "Gabelstapler, auf eine Strecke stellen. Danach anklicken und einstellen, wo er abholt (Eingangs-Dock, Palettierer, Regale) und wohin er bringt (Regale, Ausgangs-Dock, Entpacker). Ohne Auftrag steht er.",
 }
 
 
@@ -555,7 +565,9 @@ func _refresh_info() -> void:
 				t = "Gekoppelt mit [b]%s[/b]\nUnterwegs: %d · angekommen pro min: %.1f" % [_link_partner(plot, d), d.inbox.size(), d.meter.per_minute(now)]
 			if d.blocked:
 				t += "\n[color=#e0a030]Rückstau: das Band nimmt nicht alles ab.[/color]"
-			if d.output_belts.is_empty():
+			if d.output_belts.is_empty() and plot.sim.warehouse.access.has("dock:%d" % d.id) and d.as_pallets:
+				t += "\nStapler holen ab · %d Paletten warten" % d.fork_out.size()
+			elif d.output_belts.is_empty():
 				t += "\n[color=#e04848]Kein Band zeigt vom Dock weg.[/color]"
 			_info_text.text = t
 			if d.linked:
@@ -610,6 +622,44 @@ func _refresh_info() -> void:
 			t += "\n[color=#e0a030]Länger als %d Stücke: Durchfluss sinkt. Kürzer bauen oder ein zweites Netz legen.[/color]" % full
 		_info_text.text = t
 		_set_extra("pipe:%d:%d" % [sel["cell"].x, sel["cell"].y] if plot.edit_mode else "")
+	elif sel.get("kind", "") == "rack" and plot.sim.racks.has(sel["id"]):
+		var r: SimRack = plot.sim.racks[sel["id"]]
+		_info_title.text = reg.display_name(r.def_id)
+		_info_spark.visible = false
+		var t := "Belegt [b]%d[/b] von %d Plätzen" % [r.items.size(), r.slots]
+		if r.reserved_in > 0:
+			t += " (%d Paletten unterwegs hierher)" % r.reserved_in
+		var counts := {}
+		for it: Dictionary in r.items:
+			counts[it["p"]] = int(counts.get(it["p"], 0)) + 1
+		for p: String in counts:
+			t += "\n%s: %d Paletten" % [reg.display_name(p), int(counts[p])]
+		if not plot.sim.warehouse.access.has("rack:%d" % r.id):
+			t += "\n[color=#e04848]Keine Stapler-Strecke am Regal.[/color]"
+		_info_text.text = t
+		_set_extra("")
+	elif sel.get("kind", "") == "forklift" and _forklift(plot, sel["id"]) != null:
+		var f := _forklift(plot, sel["id"])
+		_info_title.text = "Gabelstapler"
+		_info_spark.visible = false
+		var states := ["Steht", "Fährt zum Abholen", "Nimmt Palette auf", "Fährt zum Abstellen", "Stellt ab / wartet aufs Dock"]
+		var t := "%s\n" % states[f.state]
+		if not f.cargo.is_empty():
+			t += "Trägt: [b]%s[/b] (%d%s)\n" % [reg.display_name(f.cargo["p"]), int(f.cargo["n"]), reg.unit(f.cargo["p"])]
+		t += "Fahrten: %.1f pro min · Auslastung %d %%" % [f.trip_meter.per_minute(now), int(round(f.busy_meter.fraction(now) * 100.0))]
+		var why := {
+			"auftrag": "[color=#e04848]Kein Auftrag: unten Abholort und Ziel einstellen.[/color]",
+			"abholort": "[color=#e04848]Abholort fehlt oder ist nicht an der Strecke.[/color]",
+			"palette": "[color=#9aa6b2]Wartet, bis am Abholort eine Palette bereit ist.[/color]",
+			"ziel": "[color=#e0a030]Ziel nimmt gerade nichts an (voll oder falsche Ware).[/color]",
+		}
+		if f.state == SimForklift.State.IDLE and why.has(f.waiting_for):
+			t += "\n" + String(why[f.waiting_for])
+		if f.wait_t > 0.0:
+			t += "\n[color=#e0a030]Wartet auf anderen Stapler.[/color]"
+		_info_text.text = t
+		var wh := plot.sim.warehouse
+		_set_extra("forklift|%d|%s|%s|%d|%d" % [f.id, f.src_key, f.dst_key, wh.pickup_places().size(), wh.target_places().size()])
 	else:
 		_info_title.text = "%s · %s" % [plot.name, reg.plot_sizes[plot.size_id]["name"]]
 		_info_spark.visible = false
@@ -631,10 +681,94 @@ func _refresh_info() -> void:
 			for m: SimMachine in plot.sim.machines.values():
 				var target: Dictionary = reg.machine_target_rates(m.def_id, m.tier)
 				t += "%s %s  %.1f / %.1f\n" % [UiTheme.dot(UiTheme.ampel(m.health(now), plot.edit_mode)), reg.display_name(m.def_id), m.out_meter.per_minute(now), float(target.values()[0])]
+		t += _warehouse_text(plot, now)
 		if plot.sim.machines.is_empty() and plot.sim.docks.is_empty():
 			t += "\nLeer. Links eine Maschine wählen und klicken, oder in der Konsole /demo eingeben."
 		_info_text.text = t
 		_set_extra("plot:%d" % plot.id if not plot.sim.occupancy.is_empty() else "")
+
+
+func _forklift(plot: FactoryPlot, id: int) -> SimForklift:
+	for f: SimForklift in plot.sim.warehouse.forklifts:
+		if f.id == id:
+			return f
+	return null
+
+
+## Readable name of a forklift station key, e.g.
+## "Eingangs-Dock (0, 5) · Eisenerz".
+func _place_name(plot: FactoryPlot, key: String) -> String:
+	var reg: DataRegistry = game.world.reg
+	if key == ForkliftSystem.RACKS:
+		return "Regale (nächster freier Platz)"
+	var parts := key.split(":")
+	if parts.size() != 2:
+		return key
+	if parts[0] == "dock" and plot.sim.docks.has(int(parts[1])):
+		var d: SimDock = plot.sim.docks[int(parts[1])]
+		if d.is_input:
+			return "Eingangs-Dock %s · %s" % [d.cell, reg.display_name(d.product)]
+		return "Ausgangs-Dock %s" % d.cell
+	if parts[0] == "conv" and plot.sim.converters.has(int(parts[1])):
+		var cv: SimConverter = plot.sim.converters[int(parts[1])]
+		return "%s %s" % [reg.display_name(cv.def_id), cv.cell]
+	return key
+
+
+## One "Abholen bei" / "Bringen zu" dropdown of the forklift panel.
+func _place_picker(plot: FactoryPlot, places: Dictionary, current: String) -> OptionButton:
+	var ob := OptionButton.new()
+	ob.focus_mode = Control.FOCUS_NONE
+	ob.add_item("– nichts –")
+	ob.set_item_metadata(0, "")
+	var keys: Array = places.keys()
+	keys.sort_custom(func(a: String, b: String) -> bool: return _place_name(plot, a) < _place_name(plot, b))
+	for k: String in keys:
+		ob.add_item(_place_name(plot, k))
+		ob.set_item_metadata(ob.item_count - 1, k)
+		if k == current:
+			ob.select(ob.item_count - 1)
+	return ob
+
+
+## Warehouse block of the plot panel: the four values from the concept
+## (incoming pallets, dock loading, free places, forklift load) and which
+## one limits right now.
+func _warehouse_text(plot: FactoryPlot, now: float) -> String:
+	var sim := plot.sim
+	var wh := sim.warehouse
+	if sim.racks.is_empty() and wh.forklifts.is_empty():
+		return ""
+	var used := 0
+	var total := 0
+	for r: SimRack in sim.racks.values():
+		used += r.items.size()
+		total += r.slots
+	var util := wh.utilisation(now)
+	var waiting := wh.waiting_pallets()
+	var out_rate := 0.0
+	var out_max := 0.0
+	for d: SimDock in sim.docks.values():
+		if not d.is_input and wh.access.has("dock:%d" % d.id):
+			out_rate += d.pallet_meter.per_minute(now)
+			out_max += d.pallet_rate_per_min
+	var t := "\n[b]Lager[/b]\n"
+	t += "Zulauf: %.1f Paletten pro min\n" % wh.in_meter.per_minute(now)
+	t += "Verladen: %.1f / max. %.0f Paletten pro min\n" % [out_rate, out_max]
+	t += "Regalplätze: %d von %d belegt\n" % [used, total]
+	t += "Stapler: %d · Auslastung %d %%\n" % [wh.forklifts.size(), int(round(util * 100.0))]
+	var unserved := wh.unserved_pickups()
+	for k: String in unserved:
+		t += "[color=#e0a030]%s: kein Stapler holt hier ab.[/color]\n" % _place_name(plot, k)
+	if plot.edit_mode:
+		return t
+	if waiting > 0 and total > 0 and used >= total:
+		t += "[color=#e04848]Engpass: Regale voll, %d Paletten warten. Mehr Regale oder mehr Verlade-Docks.[/color]\n" % waiting
+	elif waiting > 0 and util >= 0.9:
+		t += "[color=#e0a030]Engpass: Stapler (%d Paletten warten). Mehr Stapler oder kürzere Wege.[/color]\n" % waiting
+	elif out_max > 0.0 and out_rate >= out_max * 0.9:
+		t += "[color=#e0a030]Engpass: Verlade-Docks laufen am Limit.[/color]\n"
+	return t
 
 
 ## "Fabrik 2 · Eingang (0, 4)" for the other end of a dock's coupling.
@@ -657,7 +791,29 @@ func _set_extra(key: String) -> void:
 	_extra_key = key
 	for c in _info_extra.get_children():
 		c.queue_free()
-	if key.begins_with("dock:"):
+	if key.begins_with("forklift|"):
+		var parts := key.split("|")
+		var id := int(parts[1])
+		var plot: FactoryPlot = game.current_plot
+		var wh := plot.sim.warehouse
+		var l1 := Label.new()
+		l1.text = "Abholen bei:"
+		_info_extra.add_child(l1)
+		var src := _place_picker(plot, wh.pickup_places(), parts[2])
+		src.tooltip_text = "Wo der Stapler Paletten holt: Eingangs-Dock, Palettierer oder die Regale."
+		_info_extra.add_child(src)
+		var l2 := Label.new()
+		l2.text = "Bringen zu:"
+		_info_extra.add_child(l2)
+		var dst := _place_picker(plot, wh.target_places(), parts[3])
+		dst.tooltip_text = "Wohin er sie bringt: Regale, Ausgangs-Dock oder Entpacker."
+		_info_extra.add_child(dst)
+		var pick := func(_i: int) -> void:
+			forklift_job_chosen.emit(id, String(src.get_selected_metadata()), String(dst.get_selected_metadata()))
+			_extra_key = ""
+		src.item_selected.connect(pick)
+		dst.item_selected.connect(pick)
+	elif key.begins_with("dock:"):
 		var id := int(key.split(":")[1])
 		var l := Label.new()
 		l.text = "Liefert:"

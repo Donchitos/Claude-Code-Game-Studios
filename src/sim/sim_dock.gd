@@ -25,6 +25,7 @@ var nets: Array[SimPipeNet] = []     ## liquid spawnbox: adjacent pipe networks
 var linked := false                  ## coupled to a dock in another plot
 var outbox: Array[Dictionary] = []   ## coupled exit: items loaded, not yet on the way
 var inbox: Array[Dictionary] = []    ## coupled entry: {"item": Dictionary, "wait": seconds}
+var fork_out: Array[Dictionary] = [] ## entry without belt: pallets waiting for a forklift
 var link_cap := 30                   ## coupled exit: refuse loading when outbox is this full
 var _acc := 0.0
 var _pal_acc := 0.0

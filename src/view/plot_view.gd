@@ -21,6 +21,7 @@ var _pal_base: MultiMeshInstance3D
 var _pal_cargo: MultiMeshInstance3D
 var _pal_tank: MultiMeshInstance3D
 var _fluid_sig := ""
+var _forklift_nodes: Dictionary = {}   ## forklift id -> Node3D
 var _sig_t := 0.0
 var _lamps: Dictionary = {}      ## machine id -> MeshInstance3D
 var _markers: Dictionary = {}    ## machine id -> MeshInstance3D
@@ -126,6 +127,15 @@ func rebuild() -> void:
 		_entities.add_child(_converter_node(cv))
 	for c: Vector2i in sim.pipes:
 		_entities.add_child(_pipe_node(c))
+	for c: Vector2i in sim.tracks:
+		_entities.add_child(_track_node(c))
+	for r: SimRack in sim.racks.values():
+		_entities.add_child(_rack_node(r))
+	_forklift_nodes.clear()
+	for f: SimForklift in sim.warehouse.forklifts:
+		var fn := _forklift_node()
+		_entities.add_child(fn)
+		_forklift_nodes[f.id] = fn
 	_fluid_sig = _fluid_signature()
 
 
@@ -222,6 +232,91 @@ func _pipe_node(c: Vector2i) -> Node3D:
 		post.material_override = VisualFactory.material(Color("#4a5058"))
 		n.add_child(post)
 	return n
+
+
+func _track_node(c: Vector2i) -> Node3D:
+	var n := Node3D.new()
+	n.position = cell_center(c)
+	var shapes: Array = [{"shape": "box", "size": [1.96, 0.04, 1.96], "pos": [0, 0.02, 0], "color": "#3b3a33"}]
+	var sim := plot.sim
+	for d in 4:
+		var dir := FactorySim.DIRS[d]
+		if sim.tracks.has(c + dir):
+			# Yellow centre line toward each connected neighbour.
+			shapes.append({"shape": "box", "size": [0.5 if dir.x != 0 else 0.12, 0.02, 0.5 if dir.y != 0 else 0.12], "pos": [dir.x * 0.6, 0.05, dir.y * 0.6], "color": "#d8b23a"})
+	shapes.append({"shape": "box", "size": [0.22, 0.02, 0.22], "pos": [0, 0.05, 0], "color": "#d8b23a"})
+	n.add_child(VisualFactory.build_shapes(shapes))
+	return n
+
+
+func _rack_node(r: SimRack) -> Node3D:
+	var n := Node3D.new()
+	n.position = Vector3((r.origin.x + r.size.x * 0.5) * CELL, 0.0, (r.origin.y + r.size.y * 0.5) * CELL)
+	var lx := r.size.x * CELL - 0.2
+	var lz := r.size.y * CELL - 0.2
+	var shapes: Array = []
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			shapes.append({"shape": "box", "size": [0.12, 2.6, 0.12], "pos": [sx * lx * 0.5, 1.3, sz * lz * 0.5], "color": "#2f6f9e"})
+	shapes.append({"shape": "box", "size": [lx, 0.08, lz], "pos": [0, 0.1, 0], "color": "#5a5f66"})
+	# Open shelves: two orange beams per level along the long sides, so the
+	# stored pallets stay visible from above.
+	var long_x := r.size.x > r.size.y
+	for h: float in [1.3, 2.5]:
+		for side: float in [-1.0, 1.0]:
+			if long_x:
+				shapes.append({"shape": "box", "size": [lx, 0.12, 0.1], "pos": [0, h, side * lz * 0.5], "color": "#c46a2c"})
+			else:
+				shapes.append({"shape": "box", "size": [0.1, 0.12, lz], "pos": [side * lx * 0.5, h, 0], "color": "#c46a2c"})
+	n.add_child(VisualFactory.build_shapes(shapes))
+	return n
+
+
+func _forklift_node() -> Node3D:
+	var n := Node3D.new()
+	var shapes: Array = [
+		{"shape": "box", "size": [0.9, 0.7, 1.1], "pos": [0, 0.45, -0.25], "color": "#e0902f"},
+		{"shape": "box", "size": [0.8, 0.5, 0.5], "pos": [0, 1.0, -0.4], "color": "#2c3138"},
+		{"shape": "box", "size": [0.1, 1.8, 0.1], "pos": [-0.32, 0.9, 0.35], "color": "#3a3f46"},
+		{"shape": "box", "size": [0.1, 1.8, 0.1], "pos": [0.32, 0.9, 0.35], "color": "#3a3f46"},
+		{"shape": "box", "size": [0.1, 0.06, 0.8], "pos": [-0.25, 0.12, 0.75], "color": "#9aa0a6"},
+		{"shape": "box", "size": [0.1, 0.06, 0.8], "pos": [0.25, 0.12, 0.75], "color": "#9aa0a6"},
+	]
+	n.add_child(VisualFactory.build_shapes(shapes))
+	return n
+
+
+## Pallets that are not on belts: in racks, on forklifts, waiting at docks
+## and palletizers. Each entry is [position, product].
+func _resting_pallets() -> Array:
+	var out: Array = []
+	var sim := plot.sim
+	for r: SimRack in sim.racks.values():
+		var center := Vector3((r.origin.x + r.size.x * 0.5) * CELL, 0.0, (r.origin.y + r.size.y * 0.5) * CELL)
+		var along := Vector3(0, 0, 1) if r.size.y >= r.size.x else Vector3(1, 0, 0)
+		var length := float(maxi(r.size.x, r.size.y)) * CELL
+		var per_level := maxi(1, int(ceil(r.slots / 2.0)))
+		for i in r.items.size():
+			var lvl := i / per_level
+			var k := i % per_level
+			var p := center + along * ((k + 0.5) / per_level - 0.5) * (length - 0.4)
+			p.y = 0.25 + lvl * 1.2
+			out.append([p, r.items[i]["p"]])
+	for f: SimForklift in sim.warehouse.forklifts:
+		if f.cargo.is_empty():
+			continue
+		var dp := f.draw_pos()
+		var fwd := FactorySim.DIRS[f.dir]
+		var p := Vector3((dp.x + 0.5) * CELL, 0.3, (dp.y + 0.5) * CELL) + Vector3(fwd.x, 0, fwd.y) * 0.75
+		out.append([p, f.cargo["p"]])
+	for d: SimDock in sim.docks.values():
+		for i in d.fork_out.size():
+			out.append([cell_center(d.cell) + Vector3(0, 1.0 + i * 0.9, 0), d.fork_out[i]["p"]])
+	for cv: SimConverter in sim.converters.values():
+		if cv.output_belts.is_empty():
+			for it: Dictionary in cv.pending:
+				out.append([cell_center(cv.cell) + Vector3(0, 1.85, 0), it["p"]])
+	return out
 
 
 func _converter_node(cv: SimConverter) -> Node3D:
@@ -339,12 +434,25 @@ func _process(delta: float) -> void:
 		if _fluid_signature() != _fluid_sig:
 			rebuild()
 	_update_items()
+	_update_forklifts()
 	_update_status()
+
+
+func _update_forklifts() -> void:
+	for f: SimForklift in plot.sim.warehouse.forklifts:
+		var node: Node3D = _forklift_nodes.get(f.id)
+		if node == null:
+			continue
+		var dp := f.draw_pos()
+		node.position = Vector3((dp.x + 0.5) * CELL, 0.0, (dp.y + 0.5) * CELL)
+		var fwd := FactorySim.DIRS[f.dir]
+		node.rotation.y = atan2(float(fwd.x), float(fwd.y))  # model faces +z
 
 
 func _update_items() -> void:
 	var sim := plot.sim
-	var n := sim.items_on_belts()
+	var resting := _resting_pallets()
+	var n := sim.items_on_belts() + resting.size()
 	for mi: MultiMeshInstance3D in [_items, _pal_base, _pal_cargo, _pal_tank]:
 		if mi.multimesh.instance_count < n:
 			mi.multimesh.instance_count = maxi(n, mi.multimesh.instance_count * 2 + 16)
@@ -376,6 +484,19 @@ func _update_items() -> void:
 			_items.multimesh.set_instance_transform(i, Transform3D(Basis(), pos))
 			_items.multimesh.set_instance_color(i, col)
 			i += 1
+	for e: Array in resting:
+		var pos: Vector3 = e[0]
+		var col: Color = _product_colors.get(e[1], Color.WHITE)
+		_pal_base.multimesh.set_instance_transform(pb, Transform3D(Basis(), pos))
+		pb += 1
+		if world.reg.is_liquid(String(e[1])):
+			_pal_tank.multimesh.set_instance_transform(pt, Transform3D(Basis(), pos + Vector3(0, 0.45, 0)))
+			_pal_tank.multimesh.set_instance_color(pt, col)
+			pt += 1
+		else:
+			_pal_cargo.multimesh.set_instance_transform(pc, Transform3D(Basis(), pos + Vector3(0, 0.37, 0)))
+			_pal_cargo.multimesh.set_instance_color(pc, col)
+			pc += 1
 	_items.multimesh.visible_instance_count = i
 	_pal_base.multimesh.visible_instance_count = pb
 	_pal_cargo.multimesh.visible_instance_count = pc

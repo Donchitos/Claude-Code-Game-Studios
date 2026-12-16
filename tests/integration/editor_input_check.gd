@@ -49,6 +49,48 @@ func _initialize() -> void:
 	_check(plot.sim.pipes.has(Vector2i(4, 15)) and plot.sim.belts.has(Vector2i(4, 15)), "Rohr läuft über das Band")
 	_check(plot.sim.nets.size() == 1, "Gezogene Rohre bilden ein Netz")
 
+	# Forklift track drag with a turn, then a forklift on it.
+	main.call("set_tool", "build", "staplerweg")
+	main.call("_on_hover", sc.call(Vector2i(10, 2)))
+	main.call("_on_primary_pressed", sc.call(Vector2i(10, 2)))
+	for c: Vector2i in [Vector2i(14, 2), Vector2i(14, 5)]:
+		main.call("_on_hover", sc.call(c))
+		main.call("_on_primary_dragged", sc.call(c))
+	main.set("_dragging", false)
+	_check(plot.sim.tracks.size() == 8, "8 Strecken gezogen (ist %d)" % plot.sim.tracks.size())
+	main.call("set_tool", "build", "stapler")
+	main.call("_on_hover", sc.call(Vector2i(12, 2)))
+	main.call("_on_primary_pressed", sc.call(Vector2i(12, 2)))
+	main.set("_dragging", false)
+	_check(plot.sim.warehouse.forklifts.size() == 1, "Stapler auf die Strecke gestellt")
+	main.call("set_tool", "build", "palettenregal")
+	main.set("rotation_idx", 0)
+	main.call("_on_hover", sc.call(Vector2i(12, 3)))
+	main.call("_on_primary_pressed", sc.call(Vector2i(12, 3)))
+	main.set("_dragging", false)
+	_check(plot.sim.racks.size() == 1, "Regal neben die Strecke gestellt: " + plot.sim.placement_error("palettenregal", Vector2i(12, 3), 0))
+
+	# Select the forklift and set "Bringen zu: Regale" in its info panel.
+	main.call("set_tool", "select", "")
+	main.call("_on_hover", sc.call(Vector2i(12, 2)))
+	main.call("_on_primary_pressed", sc.call(Vector2i(12, 2)))
+	main.set("_dragging", false)
+	_check(main.get("selection").get("kind", "") == "forklift", "Klick auf Stapler wählt ihn")
+	var hud: Node = main.get("_hud")
+	hud.call("refresh")
+	var pickers: Array[OptionButton] = []
+	for c in (hud.get("_info_extra") as Node).get_children():
+		if c is OptionButton and not c.is_queued_for_deletion():
+			pickers.append(c)
+	_check(pickers.size() == 2, "Stapler-Infofeld hat Abholen bei / Bringen zu (%d)" % pickers.size())
+	if pickers.size() == 2:
+		var dst := pickers[1]
+		for i in dst.item_count:
+			if String(dst.get_item_metadata(i)) == ForkliftSystem.RACKS:
+				dst.select(i)
+				dst.item_selected.emit(i)
+		_check(plot.sim.warehouse.forklifts[0].dst_key == ForkliftSystem.RACKS, "Ziel Regale eingestellt")
+
 	main.call("set_tool", "select", "")
 	main.call("_on_hover", sc.call(Vector2i(4, 13)))
 	main.call("_on_primary_pressed", sc.call(Vector2i(4, 13)))

@@ -1,8 +1,9 @@
 class_name FactorySim
 extends RefCounted
 ## Simulation of one factory plot: a grid of cells holding machines, belts,
-## pallet converters and docks, plus a second layer of pipes (pipes may run
-## over belts, never through machines). Pure data, no nodes, so it can be tested headless and later run on a
+## pallet converters, docks, forklift tracks and pallet racks, plus a second
+## layer of pipes (pipes may run over belts and tracks, never through
+## machines). Forklifts drive on the tracks (see ForkliftSystem). Pure data, no nodes, so it can be tested headless and later run on a
 ## multiplayer host. The view only reads it.
 
 const DIRS: Array[Vector2i] = [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1)]
@@ -20,7 +21,10 @@ var converters: Dictionary = {} ## int -> SimConverter
 var pipes: Dictionary = {}      ## Vector2i -> true (pipe layer)
 var nets: Array[SimPipeNet] = []
 var net_of: Dictionary = {}     ## Vector2i -> SimPipeNet
-var occupancy: Dictionary = {}  ## Vector2i -> {"kind": "machine"|"dock"|"belt"|"converter", "id": int}
+var tracks: Dictionary = {}     ## Vector2i -> true (forklift track cells)
+var racks: Dictionary = {}      ## int -> SimRack
+var warehouse: ForkliftSystem
+var occupancy: Dictionary = {}  ## Vector2i -> {"kind": "machine"|"dock"|"belt"|"converter"|"track"|"rack", "id": int}
 var _next_id := 1
 var _belt_order: Array[Vector2i] = []
 
@@ -37,6 +41,7 @@ func _init(registry: DataRegistry, plot_size: Vector2i) -> void:
 	_spacing = float(reg.bal("belt", "item_spacing", 0.5))
 	_corner = float(reg.bal("belt", "corner_speed_factor", 0.6))
 	_window = float(reg.bal("stats_window_s", "", 60.0))
+	warehouse = ForkliftSystem.new(self, _window, 0.0)
 
 
 func in_bounds(c: Vector2i) -> bool:
@@ -54,6 +59,12 @@ func placement_error(def_id: String, origin: Vector2i, rotation: int) -> String:
 		return "Unbekannter Bautyp"
 	if reg.logistics_kind(def_id) == "pipe":
 		return _pipe_error(origin)
+	if reg.logistics_kind(def_id) == "forklift":
+		if not tracks.has(origin):
+			return "Stapler nur auf eine Stapler-Strecke stellen"
+		if warehouse.forklift_at(origin) != null:
+			return "Hier steht schon ein Stapler"
+		return ""
 	var fp := reg.footprint(def_id, rotation) if def_id != SPAWNBOX_ID else Vector2i.ONE
 	for y in fp.y:
 		for x in fp.x:
@@ -77,7 +88,7 @@ func _pipe_error(c: Vector2i) -> String:
 	if pipes.has(c):
 		return "Hier liegt schon eine Rohrleitung"
 	var occ: Dictionary = occupancy.get(c, {})
-	if not occ.is_empty() and occ["kind"] != "belt":
+	if not occ.is_empty() and occ["kind"] != "belt" and occ["kind"] != "track":
 		return "Zelle belegt"
 	var seen := ""
 	for d in DIRS:
@@ -105,6 +116,21 @@ func place(def_id: String, origin: Vector2i, rotation: int) -> int:
 	elif reg.logistics_kind(def_id) == "pipe":
 		pipes[origin] = true
 		id = 0
+	elif reg.logistics_kind(def_id) == "track":
+		tracks[origin] = true
+		occupancy[origin] = {"kind": "track", "id": 0}
+		id = 0
+	elif reg.logistics_kind(def_id) == "rack":
+		id = _next_id
+		_next_id += 1
+		var r := SimRack.new(id, def_id, origin, rotation, reg)
+		racks[id] = r
+		for c in r.cells():
+			occupancy[c] = {"kind": "rack", "id": id}
+	elif reg.logistics_kind(def_id) == "forklift":
+		id = _next_id
+		_next_id += 1
+		warehouse.add(id, origin, time)
 	elif reg.is_converter(def_id):
 		id = _next_id
 		_next_id += 1
@@ -149,6 +175,11 @@ func add_spawnbox(cell: Vector2i, product: String, rate_per_min: float) -> int:
 
 ## Removes whatever is at [param c]. Returns the def id removed, or "".
 func remove_at(c: Vector2i) -> String:
+	var f := warehouse.forklift_at(c)
+	if f != null:
+		warehouse.remove(f)
+		_rebuild_topology()
+		return "stapler"
 	if pipes.has(c):
 		pipes.erase(c)
 		_rebuild_topology()
@@ -158,6 +189,16 @@ func remove_at(c: Vector2i) -> String:
 	var occ: Dictionary = occupancy[c]
 	var removed := ""
 	match occ["kind"]:
+		"track":
+			tracks.erase(c)
+			occupancy.erase(c)
+			removed = "staplerweg"
+		"rack":
+			var r: SimRack = racks[occ["id"]]
+			for rc in r.cells():
+				occupancy.erase(rc)
+			racks.erase(r.id)
+			removed = r.def_id
 		"converter":
 			var cv: SimConverter = converters[occ["id"]]
 			occupancy.erase(cv.cell)
@@ -228,6 +269,9 @@ func clear() -> void:
 	docks.clear()
 	converters.clear()
 	pipes.clear()
+	tracks.clear()
+	racks.clear()
+	warehouse.forklifts.clear()
 	nets.clear()
 	net_of.clear()
 	occupancy.clear()
@@ -245,6 +289,13 @@ func converter_at(c: Vector2i) -> SimConverter:
 	var occ: Dictionary = occupancy.get(c, {})
 	if occ.get("kind", "") == "converter":
 		return converters[occ["id"]]
+	return null
+
+
+func rack_at(c: Vector2i) -> SimRack:
+	var occ: Dictionary = occupancy.get(c, {})
+	if occ.get("kind", "") == "rack":
+		return racks[occ["id"]]
 	return null
 
 
@@ -274,6 +325,7 @@ func _rebuild_topology() -> void:
 				side = true
 		b.curved = side and not straight
 	_rebuild_nets()
+	warehouse.rebuild()
 	for m: SimMachine in machines.values():
 		m.output_belts = _outgoing_belts(m.cells())
 		m.nets = _adjacent_nets(m.cells())
@@ -365,7 +417,7 @@ func step(dt: float) -> void:
 			d.blocked = false
 			var item := SimBelt.pallet(d.product, reg.pallet_size(d.product)) if d.as_pallets else SimBelt.piece(d.product)
 			for i in ready:
-				if not _push_from(d.output_belts, d.next_belt_index(), item):
+				if not _dock_emit(d, item):
 					d.blocked = true
 					break
 				d.consume_one()
@@ -409,6 +461,20 @@ func step(dt: float) -> void:
 				tries = m.output_belts.size()
 			else:
 				tries -= 1
+	# 5. Forklifts move pallets between docks, converters and racks.
+	if not warehouse.forklifts.is_empty():
+		warehouse.step(dt, time)
+
+
+## Sends an item out of an entry dock: onto a belt, or, for a pallet at a
+## dock with no belt but a forklift track, into its waiting queue.
+func _dock_emit(d: SimDock, item: Dictionary) -> bool:
+	if d.output_belts.is_empty() and bool(item.get("pal", false)) and warehouse.access.has("dock:%d" % d.id):
+		if d.fork_out.size() >= int(reg.bal("warehouse", "dock_pallet_queue", 4)):
+			return false
+		d.fork_out.append(item.duplicate())
+		return true
+	return _push_from(d.output_belts, d.next_belt_index(), item)
 
 
 func _deliver_linked(d: SimDock, dt: float) -> void:
@@ -418,7 +484,7 @@ func _deliver_linked(d: SimDock, dt: float) -> void:
 		var item := d.linked_peek()
 		if item.is_empty():
 			break
-		if not _push_from(d.output_belts, d.next_belt_index(), item):
+		if not _dock_emit(d, item):
 			d.blocked = true
 			break
 		d.linked_pop(time)
