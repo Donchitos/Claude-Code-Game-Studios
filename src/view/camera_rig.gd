@@ -66,13 +66,14 @@ func _apply() -> void:
 	camera.look_at(global_position, Vector3.UP)
 
 
-## Ground point (y = 0) under a screen position, or null.
-func ground_point(screen_pos: Vector2) -> Variant:
+## Point on the plane y = [param height] (a floor) under a screen position,
+## or null.
+func ground_point(screen_pos: Vector2, height: float = 0.0) -> Variant:
 	var from := camera.project_ray_origin(screen_pos)
 	var dir := camera.project_ray_normal(screen_pos)
 	if absf(dir.y) < 0.0001:
 		return null
-	var t := -from.y / dir.y
+	var t := (height - from.y) / dir.y
 	if t < 0.0:
 		return null
 	return from + dir * t

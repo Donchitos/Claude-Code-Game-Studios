@@ -3,7 +3,7 @@ extends Node3D
 ## Owns the current tool, selection and the placement ghost.
 ##
 ## Command-line options after "--" (for tests and screenshots):
-##   --demo[=name]     build an example (stahl, pc, oel, kette, musterhalle) in the first plot
+##   --demo[=name]     build an example (stahl, pc, oel, kette, lager, stockwerke, musterhalle) in the first plot
 ##   --live            start all plots in live mode
 ##   --run=<seconds>   advance the simulation before the first frame
 ##   --select=<x,y>    select the entity at that plot cell
@@ -14,6 +14,7 @@ extends Node3D
 ##   --tool=<def_id>   start with a build tool and show its ghost at the centre
 ##   --cmd=<line>      run a console command (repeatable, in order)
 ##   --focus=<x,y,d>   point the camera at plot cell x,y from distance d (metres)
+##   --floor=<n>       show and edit floor n of the current plot (0 = EG)
 
 const CELL := VisualFactory.CELL
 
@@ -29,7 +30,7 @@ var _rig: CameraRig
 var _router: InputRouter
 var _hud: Hud
 var _console: ConsoleCommands
-var _views: Dictionary = {}     ## plot id -> PlotView
+var _views: Dictionary = {}     ## plot id -> Array of PlotView, one per floor
 var _ghost: Node3D
 var _ghost_box: MeshInstance3D
 var _ghost_arrow: Node3D
@@ -158,6 +159,25 @@ func _connect_hud() -> void:
 				if not err.is_empty():
 					_hud.toast(err)
 		_hud.refresh())
+	_hud.floor_step_requested.connect(func(d: int) -> void: set_floor(current_plot.current_floor + d))
+	_hud.floor_add_requested.connect(func() -> void:
+		var err := world.add_floor(current_plot)
+		if not err.is_empty():
+			_hud.toast(err)
+			return
+		set_floor(current_plot.floors.size() - 1)
+		_hud.toast("%s gebaut" % FactoryPlot.floor_name(current_plot.current_floor)))
+	_hud.floor_remove_requested.connect(func() -> void:
+		var err := world.remove_top_floor(current_plot)
+		_hud.toast(err if not err.is_empty() else "Oberstes Stockwerk abgerissen")
+		_on_plots_changed()
+		set_floor(current_plot.current_floor)
+		_focus_plot(current_plot))
+	_hud.vertical_dir_chosen.connect(func(c: Vector2i, up: bool) -> void:
+		var v := current_plot.vertical_at(current_plot.current_floor, c)
+		if not v.is_empty():
+			current_plot.set_vertical_up(v, up)
+		_hud.refresh())
 	_hud.blueprint_save_requested.connect(func(n: String) -> void:
 		world.blueprints.put(world.capture_blueprint(current_plot, n))
 		_hud.toast("Blueprint \"%s\" gespeichert. Platzieren über + Fabrik." % n))
@@ -179,19 +199,54 @@ func _connect_hud() -> void:
 
 func _on_plots_changed() -> void:
 	for p: FactoryPlot in world.plots:
-		if _views.has(p.id):
-			continue
-		var v := PlotView.new()
-		add_child(v)
-		v.setup(world, p)
-		v.set_edit_tint(p.edit_mode)
-		_views[p.id] = v
+		var list: Array = _views.get(p.id, [])
+		while list.size() > p.floors.size():
+			(list.pop_back() as Node).queue_free()
+		while list.size() < p.floors.size():
+			var v := PlotView.new()
+			add_child(v)
+			v.setup(world, p, list.size())
+			v.set_edit_tint(p.edit_mode)
+			list.append(v)
+		_views[p.id] = list
+	_update_floor_views()
 	if _hud:
 		_hud.rebuild_plot_list()
 
 
+## Shows each plot's floors up to the one being edited; the ones above
+## are hidden so the current floor is fully visible.
+func _update_floor_views() -> void:
+	for p: FactoryPlot in world.plots:
+		for v: PlotView in _views.get(p.id, []):
+			v.visible = v.floor_idx <= p.current_floor
+
+
+func _set_tint(p: FactoryPlot) -> void:
+	for v: PlotView in _views.get(p.id, []):
+		v.set_edit_tint(p.edit_mode)
+
+
+## Height of the floor being edited in the current plot (metres).
+func floor_y() -> float:
+	return current_plot.current_floor * PlotView.floor_height(_reg) if current_plot else 0.0
+
+
+## Switches the current plot to floor [param f] (clamped).
+func set_floor(f: int) -> void:
+	var nf := clampi(f, 0, current_plot.floors.size() - 1)
+	if nf == current_plot.current_floor:
+		return
+	current_plot.current_floor = nf
+	selection = {}
+	_update_floor_views()
+	_rig.focus(Vector3(_rig.position.x, floor_y(), _rig.position.z))
+	_update_ghost()
+	_hud.refresh()
+
+
 func _focus_plot(p: FactoryPlot) -> void:
-	var center := Vector3((p.origin.x + p.sim.size.x * 0.5) * CELL, 0.0, (p.origin.y + p.sim.size.y * 0.5) * CELL)
+	var center := Vector3((p.origin.x + p.sim.size.x * 0.5) * CELL, p.current_floor * PlotView.floor_height(_reg), (p.origin.y + p.sim.size.y * 0.5) * CELL)
 	_rig.focus(center, p.sim.size.x * CELL * 1.35)
 
 
@@ -207,7 +262,7 @@ func set_tool(kind: String, def_id: String) -> void:
 
 func toggle_mode() -> void:
 	current_plot.edit_mode = not current_plot.edit_mode
-	(_views[current_plot.id] as PlotView).set_edit_tint(current_plot.edit_mode)
+	_set_tint(current_plot)
 	if not current_plot.edit_mode and tool_kind == "build":
 		set_tool("select", "")
 	_hud.refresh()
@@ -231,6 +286,10 @@ func _on_action(a: String) -> void:
 			set_tool("build", "rohrleitung")
 		"tool_track":
 			set_tool("build", "staplerweg")
+		"floor_up":
+			set_floor(current_plot.current_floor + 1)
+		"floor_down":
+			set_floor(current_plot.current_floor - 1)
 		"tool_select":
 			set_tool("select", "")
 			selection = {}
@@ -257,7 +316,7 @@ func hover_machine() -> SimMachine:
 
 
 func _cell_at(screen: Vector2) -> Variant:
-	var gp: Variant = _rig.ground_point(screen)
+	var gp: Variant = _rig.ground_point(screen, floor_y())
 	if gp == null:
 		return null
 	var p: Vector3 = gp
@@ -290,12 +349,12 @@ func _update_ghost() -> void:
 		return
 	var local := current_plot.to_local(_hover_world)
 	var fp := _reg.footprint(tool_def, rotation_idx)
-	var err := current_plot.sim.placement_error(tool_def, local, rotation_idx)
+	var err := current_plot.vertical_error(tool_def, local, current_plot.current_floor) if _reg.logistics_kind(tool_def) == "vertical" else current_plot.sim.placement_error(tool_def, local, rotation_idx)
 	var cost := world.cost_of(tool_def)
 	if err.is_empty() and not (world.freebuild or world.infinite_money) and world.money < cost:
 		err = "Geld"
 	_ghost.visible = true
-	_ghost.position = Vector3((_hover_world.x + fp.x * 0.5) * CELL, 0.0, (_hover_world.y + fp.y * 0.5) * CELL)
+	_ghost.position = Vector3((_hover_world.x + fp.x * 0.5) * CELL, floor_y(), (_hover_world.y + fp.y * 0.5) * CELL)
 	var bm := _ghost_box.mesh as BoxMesh
 	var h := 0.3 if _reg.logistics_kind(tool_def) in ["belt", "pipe", "track", "forklift"] else 1.6
 	bm.size = Vector3(fp.x * CELL - 0.1, h, fp.y * CELL - 0.1)
@@ -437,7 +496,7 @@ func _apply_cmdline() -> void:
 		elif a == "--live":
 			for p: FactoryPlot in world.plots:
 				p.edit_mode = false
-				(_views[p.id] as PlotView).set_edit_tint(false)
+				_set_tint(p)
 			if tool_kind == "build":
 				set_tool("select", "")
 		elif a.begins_with("--run="):
@@ -454,7 +513,9 @@ func _apply_cmdline() -> void:
 		elif a.begins_with("--focus="):
 			var f := a.split("=")[1].split(",")
 			var fc := current_plot.origin + Vector2i(int(f[0]), int(f[1]))
-			_rig.focus(Vector3((fc.x + 0.5) * CELL, 0.0, (fc.y + 0.5) * CELL), float(f[2]) if f.size() > 2 else 30.0)
+			_rig.focus(Vector3((fc.x + 0.5) * CELL, floor_y(), (fc.y + 0.5) * CELL), float(f[2]) if f.size() > 2 else 30.0)
+		elif a.begins_with("--floor="):
+			set_floor(int(a.split("=")[1]))
 		elif a.begins_with("--category="):
 			_hud.select_category(a.split("=")[1])
 		elif a == "--bottlenecks":

@@ -51,6 +51,16 @@ func accepts(liquid: String) -> bool:
 	return fluid == liquid or (fluid.is_empty() and content <= 0.0)
 
 
+## Litres of [param liquid] that may still go in this step.
+func room(liquid: String) -> float:
+	return maxf(0.0, minf(capacity - content, _in_budget)) if accepts(liquid) else 0.0
+
+
+## Litres of [param liquid] that may still come out this step.
+func available(liquid: String) -> float:
+	return maxf(0.0, minf(content, _out_budget)) if fluid == liquid else 0.0
+
+
 ## Pushes up to [param amount] litres; returns how much went in.
 func push(liquid: String, amount: float, now: float) -> float:
 	if not accepts(liquid):

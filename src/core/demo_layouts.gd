@@ -261,3 +261,55 @@ static func showroom(world: WorldSim, plot: FactoryPlot) -> String:
 			plot.sim.set_machine_tier(m.id, t)
 		y += 3
 	return ""
+
+
+## Two floors: ore and coal go up by vertical belts to a blast furnace on
+## OG 1; the iron comes back down by a third vertical belt and leaves
+## through the exit dock on the ground floor. Needs a plot of at least 20x10.
+static func two_floors(world: WorldSim, plot: FactoryPlot) -> String:
+	if plot.ground().size.x < 20:
+		return "Braucht ein Grundstück ab 20 Zellen Breite."
+	for f: FactorySim in plot.floors:
+		f.clear()
+	plot.verticals.clear()
+	if plot.floors.size() < 2:
+		var e := world.add_floor(plot)
+		if not e.is_empty():
+			return "Stockwerk: " + e
+	plot.current_floor = 0
+	var ground: Array = [
+		["dock_eingang", Vector2i(0, 3), 0], ["dock_eingang", Vector2i(0, 5), 0],
+		["foerderband", Vector2i(1, 3), 0], ["foerderband", Vector2i(1, 5), 0],
+		["vertikalband", Vector2i(2, 3), 0], ["vertikalband", Vector2i(2, 5), 0],
+		["vertikalband", Vector2i(7, 3), 0],
+		["dock_ausgang", Vector2i(19, 3), 0],
+	]
+	for x in range(8, 19):
+		ground.append(["foerderband", Vector2i(x, 3), 0])
+	var err := _build_all(world, plot, ground)
+	if not err.is_empty():
+		return "EG: " + err
+	var down := plot.vertical_at(0, Vector2i(7, 3))
+	plot.set_vertical_up(down, false)
+	var raws := ["eisenerz", "kohle"]
+	var i := 0
+	for d: SimDock in plot.ground().docks.values():
+		if d.is_input and not d.vertical:
+			plot.ground().set_dock_product(d.id, raws[i])
+			i += 1
+	plot.current_floor = 1
+	err = _build_all(world, plot, [
+		["foerderband", Vector2i(3, 3), 0], ["foerderband", Vector2i(3, 5), 0],
+		["foerderband", Vector2i(4, 5), 3], ["hochofen", Vector2i(4, 3), 0],
+		["foerderband", Vector2i(6, 3), 0],
+	])
+	plot.current_floor = 0
+	return "OG 1: " + err if not err.is_empty() else ""
+
+
+static func _build_all(world: WorldSim, plot: FactoryPlot, steps: Array) -> String:
+	for s: Array in steps:
+		var err := world.build(plot, s[0], s[1], s[2])
+		if not err.is_empty():
+			return "%s bei %s: %s" % [s[0], s[1], err]
+	return ""

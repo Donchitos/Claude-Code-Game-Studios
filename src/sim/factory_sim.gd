@@ -173,6 +173,39 @@ func add_spawnbox(cell: Vector2i, product: String, rate_per_min: float) -> int:
 	return id
 
 
+## One end of a floor connection ([param def_id] of kind "vertical"): the
+## sending end takes pieces/pallets from belts (or forklifts) like an exit
+## dock, the receiving end hands them out like a coupled entry dock. A riser
+## end only joins the pipes next to it. See FactoryPlot.place_vertical.
+func add_vertical_end(def_id: String, cell: Vector2i, receiving: bool) -> int:
+	if not placement_error(def_id, cell, 0).is_empty():
+		return -1
+	var def := reg.get_def(def_id)
+	var id := _next_id
+	_next_id += 1
+	var d := SimDock.new(id, def_id, cell, receiving, float(def.get("per_minute", 0.0)), float(def.get("pallets_per_minute", 0.0)), _window, time)
+	d.vertical = true
+	d.linked = true
+	d.link_cap = int(reg.bal("dock_link", "buffer_items", 30))
+	docks[id] = d
+	occupancy[cell] = {"kind": "dock", "id": id}
+	_rebuild_topology()
+	return id
+
+
+## Turns a floor connection end around (sending <-> receiving). Goods on
+## the way are dropped by the caller.
+func set_vertical_receiving(dock_id: int, receiving: bool) -> void:
+	var d: SimDock = docks.get(dock_id)
+	if d == null or not d.vertical:
+		return
+	d.is_input = receiving
+	d.inbox.clear()
+	d.outbox.clear()
+	d.fork_out.clear()
+	_rebuild_topology()
+
+
 ## Removes whatever is at [param c]. Returns the def id removed, or "".
 func remove_at(c: Vector2i) -> String:
 	var f := warehouse.forklift_at(c)
@@ -337,6 +370,7 @@ func _rebuild_topology() -> void:
 		d.nets.clear()
 		if d.is_input:
 			d.output_belts = _outgoing_belts([d.cell])
+		if d.is_input or d.vertical:
 			d.nets = _adjacent_nets([d.cell])
 	layout_changed.emit()
 
@@ -564,7 +598,7 @@ func items_on_belts() -> int:
 func delivered_per_minute() -> Dictionary:
 	var out := {}
 	for d: SimDock in docks.values():
-		if d.is_input:
+		if d.is_input or d.vertical:
 			continue
 		for p: String in d.product_meters:
 			out[p] = float(out.get(p, 0.0)) + (d.product_meters[p] as RateMeter).per_minute(time)
