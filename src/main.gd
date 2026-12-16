@@ -3,8 +3,8 @@ extends Node3D
 ## Owns the current tool, selection and the placement ghost.
 ##
 ## Command-line options after "--" (for tests and screenshots):
-##   --demo[=name]     build an example (stahl, pc, oel, musterhalle) in the first plot
-##   --live            start the first plot in live mode
+##   --demo[=name]     build an example (stahl, pc, oel, kette, musterhalle) in the first plot
+##   --live            start all plots in live mode
 ##   --run=<seconds>   advance the simulation before the first frame
 ##   --select=<x,y>    select the entity at that plot cell
 ##   --category=<name> open a build-menu category
@@ -12,6 +12,7 @@ extends Node3D
 ##   --debugstats      turn on /debugstats
 ##   --console         open the console
 ##   --tool=<def_id>   start with a build tool and show its ghost at the centre
+##   --cmd=<line>      run a console command (repeatable, in order)
 ##   --focus=<x,y,d>   point the camera at plot cell x,y from distance d (metres)
 
 const CELL := VisualFactory.CELL
@@ -45,6 +46,7 @@ func _ready() -> void:
 	if not _reg.load_from_dir():
 		push_error("Daten fehlerhaft: " + ", ".join(_reg.errors))
 	world = WorldSim.new(_reg)
+	world.blueprints = BlueprintStore.new()
 	world.plots_changed.connect(_on_plots_changed)
 	_console = ConsoleCommands.new(world)
 	_build_environment()
@@ -54,6 +56,9 @@ func _ready() -> void:
 	add_child(_router)
 	_build_ghost()
 	current_plot = world.add_plot(_reg.start_plot)
+	var links := LinkView.new()
+	add_child(links)
+	links.setup(world)
 	_hud = Hud.new()
 	add_child(_hud)
 	_hud.setup(self)
@@ -139,6 +144,26 @@ func _connect_hud() -> void:
 		current_plot.sim.set_dock_product(id, prod))
 	_hud.dock_pallets_toggled.connect(func(id: int, on: bool) -> void:
 		current_plot.sim.set_dock_pallets(id, on))
+	_hud.link_requested.connect(func(exit_id: int, pid: int, entry_id: int) -> void:
+		var err := world.link_docks(current_plot, exit_id, world.plot_by_id(pid), entry_id)
+		_hud.toast(err if not err.is_empty() else "Docks gekoppelt"))
+	_hud.unlink_requested.connect(func(id: int) -> void:
+		world.unlink_dock(current_plot, id)
+		_hud.toast("Kopplung gelöst"))
+	_hud.blueprint_save_requested.connect(func(n: String) -> void:
+		world.blueprints.put(world.capture_blueprint(current_plot, n))
+		_hud.toast("Blueprint \"%s\" gespeichert. Platzieren über + Fabrik." % n))
+	_hud.blueprint_place_requested.connect(func(n: String) -> void:
+		var err: Array[String] = []
+		var p := world.place_blueprint(world.blueprints.get_layout(n), err)
+		if p == null:
+			_hud.toast(err[0])
+			return
+		if not err.is_empty():
+			_hud.toast(err[0])
+		current_plot = p
+		_hud.rebuild_plot_list()
+		_focus_plot(p))
 	_hud.flush_requested.connect(func(c: Vector2i) -> void:
 		current_plot.sim.flush_net_at(c)
 		_hud.toast("Rohrnetz geleert"))
@@ -393,8 +418,11 @@ func _apply_cmdline() -> void:
 			_hud.log_line(_console.run("/demo " + which, current_plot, Vector2i(-1, -1)))
 			world.freebuild = false
 		elif a == "--live":
-			if current_plot.edit_mode:
-				toggle_mode()
+			for p: FactoryPlot in world.plots:
+				p.edit_mode = false
+				(_views[p.id] as PlotView).set_edit_tint(false)
+			if tool_kind == "build":
+				set_tool("select", "")
 		elif a.begins_with("--run="):
 			var secs := float(a.split("=")[1])
 			var steps := int(secs / 0.05)
@@ -403,6 +431,9 @@ func _apply_cmdline() -> void:
 		elif a.begins_with("--select="):
 			var xy := a.split("=")[1].split(",")
 			_select(Vector2i(int(xy[0]), int(xy[1])))
+		elif a.begins_with("--cmd="):
+			_hud.log_line(_console.run(a.substr(6), current_plot, Vector2i(-1, -1)))
+			_on_plots_changed()
 		elif a.begins_with("--focus="):
 			var f := a.split("=")[1].split(",")
 			var fc := current_plot.origin + Vector2i(int(f[0]), int(f[1]))

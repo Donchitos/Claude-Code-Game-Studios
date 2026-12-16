@@ -99,6 +99,39 @@ static func pc_assembly(world: WorldSim, plot: FactoryPlot) -> String:
 	return "Ausgangs-Dock: " + err if not err.is_empty() else ""
 
 
+## Two coupled factories: the steel chain (without the sheet mill) ships
+## steel from its exit dock straight to a small tube factory next door.
+## Builds into [param plot] and adds a small plot. Returns "" or an error.
+static func coupled_chain(world: WorldSim, plot: FactoryPlot) -> String:
+	var err := steel_chain(world, plot)
+	if not err.is_empty():
+		return err
+	var mill := plot.sim.machine_at(Vector2i(15, 3))
+	if mill != null:
+		world.demolish(plot, Vector2i(15, 3))
+	for x in range(15, 18):
+		err = world.build(plot, "foerderband", Vector2i(x, 3), 0)
+		if not err.is_empty():
+			return "Band %s: %s" % [Vector2i(x, 3), err]
+	var tubes := world.add_plot("klein")
+	var parts: Array = [
+		["dock_eingang", Vector2i(0, 4), 0],
+		["foerderband", Vector2i(1, 4), 0],
+		["foerderband", Vector2i(2, 4), 0],
+		["rohrwerk", Vector2i(3, 4), 0],
+		["foerderband", Vector2i(5, 4), 0],
+		["foerderband", Vector2i(6, 4), 0],
+		["foerderband", Vector2i(7, 4), 0],
+		["foerderband", Vector2i(8, 4), 0],
+		["dock_ausgang", Vector2i(9, 4), 0],
+	]
+	for p: Array in parts:
+		err = world.build(tubes, p[0], p[1], p[2])
+		if not err.is_empty():
+			return "%s bei %s: %s" % [p[0], p[1], err]
+	return world.link_docks(plot, plot.sim.dock_at(Vector2i(19, 3)).id, tubes, tubes.sim.dock_at(Vector2i(0, 4)).id)
+
+
 ## Oil: two entry docks deliver crude-oil pallets, liquid unpackers feed two
 ## refineries through pipes. Plastic granulate leaves on a belt through a
 ## palletizer, fuel leaves through a pipe and a liquid palletizer. Both go

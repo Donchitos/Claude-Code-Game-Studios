@@ -358,6 +358,8 @@ func step(dt: float) -> void:
 	for d: SimDock in docks.values():
 		if d.is_input and d.is_spawnbox and reg.is_liquid(d.product):
 			_spawn_liquid(d, dt)
+		elif d.is_input and d.linked:
+			_deliver_linked(d, dt)
 		elif d.is_input:
 			var ready := d.produce(dt)
 			d.blocked = false
@@ -407,6 +409,19 @@ func step(dt: float) -> void:
 				tries = m.output_belts.size()
 			else:
 				tries -= 1
+
+
+func _deliver_linked(d: SimDock, dt: float) -> void:
+	d.linked_tick(dt)
+	d.blocked = false
+	while true:
+		var item := d.linked_peek()
+		if item.is_empty():
+			break
+		if not _push_from(d.output_belts, d.next_belt_index(), item):
+			d.blocked = true
+			break
+		d.linked_pop(time)
 
 
 func _spawn_liquid(d: SimDock, dt: float) -> void:

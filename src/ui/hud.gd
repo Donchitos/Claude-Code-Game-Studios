@@ -14,6 +14,10 @@ signal dock_product_chosen(dock_id: int, product: String)
 signal upgrade_requested(machine_id: int)
 signal dock_pallets_toggled(dock_id: int, on: bool)
 signal flush_requested(cell: Vector2i)
+signal link_requested(exit_id: int, plot_id: int, entry_id: int)
+signal unlink_requested(dock_id: int)
+signal blueprint_save_requested(name: String)
+signal blueprint_place_requested(name: String)
 
 var game: Node   ## Main; read-only access to world, current plot, selection, tool
 var _root: Control
@@ -112,16 +116,23 @@ func _build_top_bar() -> void:
 	p.add_child(h)
 	_plot_select = OptionButton.new()
 	_plot_select.focus_mode = Control.FOCUS_NONE
+	_plot_select.fit_to_longest_item = false
+	_plot_select.custom_minimum_size.x = 150
+	_plot_select.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_plot_select.item_selected.connect(func(i: int) -> void: plot_chosen.emit(i))
 	h.add_child(_plot_select)
 	var add := MenuButton.new()
 	add.text = "+ Fabrik"
 	add.flat = false
 	add.focus_mode = Control.FOCUS_NONE
-	for sid in game.world.reg.plot_order:
-		var ps: Dictionary = game.world.reg.plot_sizes[sid]
-		add.get_popup().add_item("%s %d×%d" % [ps["name"], int(ps["size"][0]), int(ps["size"][1])])
-	add.get_popup().index_pressed.connect(func(i: int) -> void: plot_added.emit(game.world.reg.plot_order[i]))
+	add.about_to_popup.connect(func() -> void: _fill_add_menu(add.get_popup()))
+	_fill_add_menu(add.get_popup())
+	add.get_popup().index_pressed.connect(func(i: int) -> void:
+		var key: String = add.get_popup().get_item_metadata(i)
+		if key.begins_with("bp:"):
+			blueprint_place_requested.emit(key.substr(3))
+		else:
+			plot_added.emit(key))
 	h.add_child(add)
 	h.add_child(VSeparator.new())
 	_mode_btn = _button("Bearbeiten")
@@ -142,6 +153,23 @@ func _build_top_bar() -> void:
 	_money_lbl.custom_minimum_size.x = 90
 	h.add_child(_money_lbl)
 	_time_lbl = Label.new()
+
+
+## "+ Fabrik": empty plots by size, then every saved blueprint.
+func _fill_add_menu(pm: PopupMenu) -> void:
+	pm.clear()
+	var reg: DataRegistry = game.world.reg
+	for sid in reg.plot_order:
+		var ps: Dictionary = reg.plot_sizes[sid]
+		pm.add_item("Leer: %s %d×%d" % [ps["name"], int(ps["size"][0]), int(ps["size"][1])])
+		pm.set_item_metadata(pm.item_count - 1, sid)
+	var names: Array[String] = game.world.blueprints.names()
+	if not names.is_empty():
+		pm.add_separator("Blueprints")
+		for n in names:
+			var layout: Dictionary = game.world.blueprints.get_layout(n)
+			pm.add_item("%s  ·  %s" % [n, WorldSim.format_money(Blueprint.cost(reg, layout))])
+			pm.set_item_metadata(pm.item_count - 1, "bp:" + n)
 
 
 func _build_build_menu() -> void:
@@ -523,20 +551,29 @@ func _refresh_info() -> void:
 				t = "Liefert [b]%s[/b] als Paletten zu je %d%s\nmax. %.0f Paletten pro min, geliefert %.1f" % [reg.display_name(d.product), reg.pallet_size(d.product), reg.unit(d.product), d.pallet_rate_per_min, d.pallet_meter.per_minute(now)]
 			else:
 				t = "Liefert [b]%s[/b], max. %.0f pro min\nGeliefert: %.1f pro min" % [reg.display_name(d.product), d.rate_per_min, d.meter.per_minute(now)]
+			if d.linked:
+				t = "Gekoppelt mit [b]%s[/b]\nUnterwegs: %d · angekommen pro min: %.1f" % [_link_partner(plot, d), d.inbox.size(), d.meter.per_minute(now)]
 			if d.blocked:
 				t += "\n[color=#e0a030]Rückstau: das Band nimmt nicht alles ab.[/color]"
 			if d.output_belts.is_empty():
 				t += "\n[color=#e04848]Kein Band zeigt vom Dock weg.[/color]"
 			_info_text.text = t
-			_set_extra("dock:%d" % d.id if plot.edit_mode and not d.is_spawnbox else "")
+			if d.linked:
+				_set_extra("unlink:%d" % d.id)
+			else:
+				_set_extra("dock:%d" % d.id if plot.edit_mode and not d.is_spawnbox else "")
 		else:
 			_info_title.text = reg.display_name(d.def_id)
 			var t := "Lädt max. %.0f Stück und %.0f Paletten pro min\nAbgeholt: [b]%.1f[/b] Paletten pro min" % [d.rate_per_min, d.pallet_rate_per_min, d.pallet_meter.per_minute(now)]
 			for p: String in d.delivered:
 				var pm: RateMeter = d.product_meters[p]
 				t += "\n%s: %.1f%s pro min, %d%s gesamt" % [reg.display_name(p), pm.per_minute(now), reg.unit(p), int(d.delivered[p]), reg.unit(p)]
+			if d.linked:
+				t += "\nGekoppelt mit [b]%s[/b] · wartet auf Abfahrt: %d" % [_link_partner(plot, d), d.outbox.size()]
+				if d.outbox.size() >= d.link_cap:
+					t += "\n[color=#e0a030]Kopplung voll: die Empfänger-Fabrik nimmt nicht genug ab (läuft sie?).[/color]"
 			_info_text.text = t
-			_set_extra("")
+			_set_extra("linkout:%d:%s" % [d.id, d.linked] if plot.edit_mode else ("unlink:%d" % d.id if d.linked else ""))
 	elif sel.get("kind", "") == "converter" and plot.sim.converters.has(sel["id"]):
 		var cv: SimConverter = plot.sim.converters[sel["id"]]
 		_info_title.text = reg.display_name(cv.def_id)
@@ -597,7 +634,21 @@ func _refresh_info() -> void:
 		if plot.sim.machines.is_empty() and plot.sim.docks.is_empty():
 			t += "\nLeer. Links eine Maschine wählen und klicken, oder in der Konsole /demo eingeben."
 		_info_text.text = t
-		_set_extra("")
+		_set_extra("plot:%d" % plot.id if not plot.sim.occupancy.is_empty() else "")
+
+
+## "Fabrik 2 · Eingang (0, 4)" for the other end of a dock's coupling.
+func _link_partner(plot: FactoryPlot, d: SimDock) -> String:
+	var w: WorldSim = game.world
+	var l := w.link_of(plot, d.id)
+	if l.is_empty():
+		return "?"
+	var side := "to" if d.is_input == false else "from"
+	var other := w.plot_by_id(int(l[side][0]))
+	var od := w.link_dock(l, side)
+	if other == null or od == null:
+		return "?"
+	return "%s · %s %s" % [other.name, "Eingang" if od.is_input else "Ausgang", od.cell]
 
 
 func _set_extra(key: String) -> void:
@@ -631,6 +682,61 @@ func _set_extra(key: String) -> void:
 		cb.tooltip_text = "Paletten brauchen einen Entpacker. Flüssigkeiten kommen immer als Tank-Paletten."
 		cb.toggled.connect(func(on: bool) -> void: dock_pallets_toggled.emit(id, on))
 		_info_extra.add_child(cb)
+	elif key.begins_with("unlink:"):
+		var id := int(key.split(":")[1])
+		var b := _button("Kopplung lösen")
+		b.pressed.connect(func() -> void:
+			unlink_requested.emit(id)
+			_extra_key = "")
+		_info_extra.add_child(b)
+	elif key.begins_with("linkout:"):
+		var id := int(key.split(":")[1])
+		var w: WorldSim = game.world
+		var here: FactoryPlot = game.current_plot
+		var l := Label.new()
+		l.text = "Koppeln mit Eingangs-Dock:"
+		_info_extra.add_child(l)
+		var ob := OptionButton.new()
+		ob.focus_mode = Control.FOCUS_NONE
+		ob.add_item("nicht gekoppelt")
+		ob.set_item_metadata(0, [])
+		var cur := w.link_of(here, id)
+		for p: FactoryPlot in w.plots:
+			if p == here:
+				continue
+			for d: SimDock in p.sim.docks.values():
+				if not d.is_input or d.is_spawnbox:
+					continue
+				ob.add_item("%s · Eingang %s" % [p.name, d.cell])
+				ob.set_item_metadata(ob.item_count - 1, [p.id, d.id])
+				if not cur.is_empty() and cur["to"] == [p.id, d.id]:
+					ob.select(ob.item_count - 1)
+		ob.tooltip_text = "Ware, die dieses Dock verlädt, fährt direkt zum gewählten Eingangs-Dock einer anderen Fabrik."
+		ob.item_selected.connect(func(i: int) -> void:
+			var meta: Array = ob.get_item_metadata(i)
+			if meta.is_empty():
+				unlink_requested.emit(id)
+			else:
+				link_requested.emit(id, int(meta[0]), int(meta[1]))
+			_extra_key = "")
+		_info_extra.add_child(ob)
+		if ob.item_count == 1:
+			l.text = "Koppeln: erst eine zweite Fabrik mit Eingangs-Dock bauen (+ Fabrik)."
+			ob.disabled = true
+	elif key.begins_with("plot:"):
+		var row := HBoxContainer.new()
+		var le := LineEdit.new()
+		le.placeholder_text = "Name des Blueprints"
+		le.text = game.current_plot.name
+		le.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(le)
+		var b := _button("Als Blueprint")
+		b.tooltip_text = "Speichert diese Fabrik als Vorlage. Über + Fabrik beliebig oft neu platzierbar."
+		b.pressed.connect(func() -> void:
+			if not le.text.strip_edges().is_empty():
+				blueprint_save_requested.emit(le.text.strip_edges()))
+		row.add_child(b)
+		_info_extra.add_child(row)
 	elif key.begins_with("pipe:"):
 		var parts := key.split(":")
 		var cell := Vector2i(int(parts[1]), int(parts[2]))

@@ -1,4 +1,4 @@
-# Fabrik-Modus (Phase 0) – Stand Schritt 3
+# Fabrik-Modus (Phase 0) – Stand Schritt 4
 
 ## Starten
 1. Godot 4.7.2 installieren (godotengine.org, Standard-Version, nicht .NET).
@@ -11,6 +11,8 @@ Beispiele bauen, dann Tab drücken (Live-Modus):
 - `/demo oel`: Rohöl-Paletten → Flüssig-Entpacker → Rohr → zwei Raffinerien;
   Kunststoff-Granulat geht über einen Palettierer, Benzin über Rohr und
   Flüssig-Palettierer als Paletten hinaus
+- `/demo kette`: Stahlkette, deren Ausgangs-Dock mit einer kleinen
+  Rohrwerk-Fabrik daneben gekoppelt ist
 - `/demo musterhalle`: je Sektor eine Maschine in Stufe I, II und III
   (braucht ein grosses Grundstück: `/addplot gross`)
 
@@ -68,6 +70,29 @@ Beispiele bauen, dann Tab drücken (Live-Modus):
 - Maschinen nehmen keine Paletten an: vorher entpacken.
 - Baumenü: Kategorie wählen oder suchen, z. B. "Kupfer" findet alle
   Maschinen, die Kupfer brauchen oder herstellen.
+
+### Mehrere Fabriken koppeln
+- "+ Fabrik" setzt ein weiteres Grundstück ins Testareal.
+- Ausgangs-Dock auswählen (Edit-Modus) → "Koppeln mit Eingangs-Dock" und ein
+  Eingangs-Dock einer anderen Fabrik wählen. Was das Ausgangs-Dock verlädt,
+  fährt in 8 Sekunden hinüber (Bogen über den Fabriken) und kommt dort aus
+  dem Eingangs-Dock, Stücke wie Paletten.
+- Höchstens 30 Ladungen sind unterwegs. Steht die Empfänger-Fabrik (Edit-
+  Modus) oder nimmt sie zu wenig ab, staut es sich beim Sender.
+- "Kopplung lösen" im Infofeld (oder `/unlink`) trennt; Abreissen eines der
+  beiden Docks auch. Was unterwegs war, geht dabei verloren.
+
+### Blueprints
+- Ohne Auswahl zeigt das Infofeld die Fabrik; dort Namen eingeben und
+  "Als Blueprint" speichern. Gespeichert wird die ganze Fabrik: Maschinen
+  mit Stufe, Bänder, Rohre, Umwandler und Docks mit ihrer Einstellung.
+- "+ Fabrik" → Blueprint wählen setzt eine Kopie als neues Grundstück ins
+  Testareal und kostet den vollen Baupreis. Die Kopie ist unabhängig vom
+  Original. Kopplungen werden nicht mitkopiert.
+- Konsole: `/blueprint save <name>`, `/blueprint place <name>`,
+  `/blueprint list`, `/blueprint delete <name>`.
+- Blueprints liegen in `user://blueprints.json` und bleiben über Neustarts
+  erhalten.
 
 ## Daten
 Produkte, Rezepte, Maschinen, Docks und alle Zahlen stehen in

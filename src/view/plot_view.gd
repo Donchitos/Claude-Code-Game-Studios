@@ -306,7 +306,7 @@ func _dock_node(d: SimDock) -> Node3D:
 	body.mesh = bm
 	body.material_override = VisualFactory.material(col)
 	n.add_child(body)
-	if d.is_input and not d.product.is_empty():
+	if d.is_input and not d.product.is_empty() and not d.linked:
 		var stripe := MeshInstance3D.new()
 		var s := BoxMesh.new()
 		s.size = Vector3(1.0, 0.12, 1.0)
@@ -323,7 +323,9 @@ func _dock_node(d: SimDock) -> Node3D:
 	label.text = world.reg.display_name(d.product) if d.is_input else "Ausgang"
 	if d.as_pallets:
 		label.text += " (Paletten)"
-	if d.is_input and not d.is_spawnbox and world.reg.products.get(d.product, {}).get("kind", "raw") != "raw":
+	if d.linked:
+		label.text = "Gekoppelt (Eingang)" if d.is_input else "Gekoppelt (Ausgang)"
+	if d.is_input and not d.is_spawnbox and not d.linked and world.reg.products.get(d.product, {}).get("kind", "raw") != "raw":
 		label.text += " (Zulieferung)"
 	n.add_child(label)
 	return n
