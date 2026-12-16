@@ -1,13 +1,18 @@
 {
   "schema_version": 1,
-  "_doc": "Globale Tuning-Werte der Fabrik-Simulation. Band: 0.5 Zellen/s bei Abstand 0.5 = 60 Stück/min gerade, Kurve 60% = 36/min. Alles Platzhalter. default_tiers: Stufen I-III, upgrade_cost = Anteil des Grundpreises. pipe: Rohrnetz – Inhalt pro Zelle, Durchfluss pro Netz (L/min), ab full_flow_cells Zellen sinkt der Durchfluss pro Zelle um flow_loss_per_cell bis min_flow_factor; Maschinen puffern machine_buffer_batches Rezeptmengen Flüssigkeit. pallet: Stück pro Palette nach Produktart, Liter pro Flüssigkeits-Palette. dock_link: Kopplung Ausgangs-Dock -> Eingangs-Dock einer anderen Fabrik (Testareal): Fahrzeit in Sekunden, höchstens buffer_items Stücke/Paletten unterwegs. warehouse: Paletten, die ein Dock ohne Band für Stapler bereithält (dock_pallet_queue), wie viele Paletten ein Ausgangs-Dock gleichzeitig vorgemerkt bekommt (dock_reservations), Wartezeit bis ein Stapler eine andere Route sucht (reroute_after_s). floors: höchstens max Stockwerke pro Fabrik (inkl. Erdgeschoss), ein Stockwerk kostet cost_per_cell pro Rasterzelle, height_m Abstand in der Ansicht. save: automatisch speichern alle autosave_s Sekunden (Echtzeit).",
+  "_doc": "Globale Tuning-Werte der Fabrik-Simulation. Band: 0.5 Zellen/s bei Abstand 0.5 = 60 Stück/min gerade, Kurve 60% = 36/min. Alles Platzhalter. default_tiers: Stufen I-III, upgrade_cost = Anteil des Grundpreises. pipe: Rohrnetz – Inhalt pro Zelle, Durchfluss pro Netz (L/min), ab full_flow_cells Zellen sinkt der Durchfluss pro Zelle um flow_loss_per_cell bis min_flow_factor; Maschinen puffern machine_buffer_batches Rezeptmengen Flüssigkeit. pallet: Stück pro Palette nach Produktart, Liter pro Flüssigkeits-Palette. dock_link: Kopplung Ausgangs-Dock -> Eingangs-Dock einer anderen Fabrik (Testareal): Fahrzeit in Sekunden, höchstens buffer_items Stücke/Paletten unterwegs. warehouse: Paletten, die ein Dock ohne Band für Stapler bereithält (dock_pallet_queue), wie viele Paletten ein Ausgangs-Dock gleichzeitig vorgemerkt bekommt (dock_reservations), Wartezeit bis ein Stapler eine andere Route sucht (reroute_after_s). floors: höchstens max Stockwerke pro Fabrik (inkl. Erdgeschoss), ein Stockwerk kostet cost_per_cell pro Rasterzelle, height_m Abstand in der Ansicht. save: automatisch speichern alle autosave_s Sekunden (Echtzeit). power: Strombedarf einer Maschine beim Arbeiten = power_kw aus ihren Daten oder kw_per_cell × Zellen, Stufen ziehen speed^tier_exponent mal so viel; im Testareal ist jede Fabrik automatisch angeschlossen. belt.crossing_speed_factor: Band-Kreuzung im Verhältnis zum geraden Band.",
   "cell_size_m": 2.0,
   "start_money": 50000,
+  "power": {
+    "kw_per_cell": 15.0,
+    "tier_exponent": 1.2
+  },
   "refund_factor": 1.0,
   "belt": {
     "speed_cells_per_s": 0.5,
     "item_spacing": 0.5,
-    "corner_speed_factor": 0.6
+    "corner_speed_factor": 0.6,
+    "crossing_speed_factor": 0.7
   },
   "stats_window_s": 60.0,
   "history_samples": 60,

@@ -357,6 +357,7 @@ func _add_tool_button(v: VBoxContainer, kind: String, def_id: String, text: Stri
 
 const _LOGISTICS_TIPS := {
 	"belt": "Trägt Stücke und Paletten in Pfeilrichtung. Ziehen legt eine Strecke.",
+	"crossing": "Zwei Bänder kreuzen sich: die Ware fährt geradeaus weiter, in jeder Richtung. Etwas langsamer als ein Band.",
 	"pipe": "Rohrleitung für Flüssigkeiten. Berührende Rohre bilden ein Netz mit einer Flüssigkeit. Läuft auch über Bänder. Lange Netze verlieren Durchfluss.",
 	"palletizer": "Packt Stücke vom Band zu einer Palette. Docks verladen Paletten in eigener Rate.",
 	"unpacker": "Löst Paletten vom Band in Einzelstücke auf.",
@@ -760,7 +761,7 @@ func _refresh_info() -> void:
 		var soll := float(target[main_out])
 		var t := "%s %s\n" % [UiTheme.dot(col), st]
 		t += "Ist [b]%.1f[/b] / Soll %.1f%s %s pro min\n" % [ist, soll, reg.unit(main_out), reg.display_name(main_out)]
-		t += "Auslastung [b]%d %%[/b]\n" % int(round(m.busy_meter.fraction(now) * 100.0))
+		t += "Auslastung [b]%d %%[/b] · Strom %.0f kW beim Arbeiten\n" % [int(round(m.busy_meter.fraction(now) * 100.0)), reg.machine_power_kw(m.def_id, m.tier)]
 		t += "[color=#9aa6b2]Eingang:[/color] "
 		var ins: Array[String] = []
 		for p: String in m.in_buf:
@@ -949,6 +950,11 @@ func _refresh_info() -> void:
 			for m: SimMachine in plot.sim.machines.values():
 				var target: Dictionary = reg.machine_target_rates(m.def_id, m.tier)
 				t += "%s %s  %.1f / %.1f\n" % [UiTheme.dot(UiTheme.ampel(m.health(now), plot.edit_mode)), reg.display_name(m.def_id), m.out_meter.per_minute(now), float(target.values()[0])]
+		var pw := Vector2.ZERO
+		for fl: FactorySim in plot.floors:
+			pw += fl.power_kw()
+		if pw.x > 0.0:
+			t += "\n[b]Strom[/b]  %.0f kW jetzt / %.0f kW wenn alle arbeiten\n[color=#9aa6b2]Testareal: automatisch angeschlossen.[/color]\n" % [pw.y, pw.x]
 		t += _warehouse_text(plot, now)
 		if plot.sim.machines.is_empty() and plot.sim.docks.is_empty():
 			t += "\nLeer. Links eine Maschine wählen und klicken, oder in der Konsole /demo eingeben."

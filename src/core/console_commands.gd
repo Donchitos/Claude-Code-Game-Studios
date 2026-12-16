@@ -16,7 +16,7 @@ const HELP := {
 	"/debugstats": "Live-Zahlen über jeder Maschine (an/aus)",
 	"/showbottlenecks": "Blockierte und wartende Maschinen markieren (an/aus)",
 	"/god": "/money infinite + /freebuild + /unlockall",
-	"/demo [stahl|pc|oel|kette|lager|stockwerke|musterhalle]": "Beispiel bauen: Stahlkette, PC-Endmontage mit Zulieferungen, Raffinerie mit Rohrleitungen und Paletten, zwei gekoppelte Fabriken (Stahl → Rohrwerk), Lagerhaus mit Regalen und Staplern, Hochofen im OG 1 mit Vertikal-Förderbändern, oder je Sektor eine Maschine in Stufe I–III (Gross)",
+	"/demo [stahl|pc|oel|kette|lager|stockwerke|musterhalle|bahn]": "Beispiel bauen: Stahlkette, PC-Endmontage mit Zulieferungen, Raffinerie mit Rohrleitungen und Paletten, zwei gekoppelte Fabriken (Stahl → Rohrwerk), Lagerhaus mit Regalen und Staplern, Hochofen im OG 1 mit Vertikal-Förderbändern, je Sektor eine Maschine in Stufe I–III (Gross), oder Zug-Docks mit Band-Kreuzungen",
 	"/demo referenz <produkt>": "Ganze Kette eines Referenzprodukts ab Rohstoff-Docks bauen, eine Fabrik pro Maschine, gekoppelt (pc, auto, elektroauto, smartphone, windkraftanlage, flugzeug, frachtschiff)",
 	"/blueprint save <name>": "Aktuelle Fabrik als Blueprint speichern",
 	"/blueprint place <name>": "Blueprint als neue Fabrik ins Testareal setzen",
@@ -124,8 +124,12 @@ func run(line: String, plot: FactoryPlot, cursor: Vector2i) -> String:
 					err = DemoLayouts.two_floors(world, plot)
 				"musterhalle":
 					err = DemoLayouts.showroom(world, plot)
+				"bahn":
+					if plot.sim.size.x < 20:
+						return "Braucht mindestens ein mittleres Grundstück."
+					err = DemoLayouts.train_and_crossings(world, plot)
 				_:
-					return "Unbekanntes Beispiel. Möglich: stahl, pc, oel, kette, lager, stockwerke, musterhalle, referenz <produkt>"
+					return "Unbekanntes Beispiel. Möglich: stahl, pc, oel, kette, lager, stockwerke, musterhalle, bahn, referenz <produkt>"
 			return err if not err.is_empty() else "Beispiel gebaut. Mit Tab in den Live-Modus wechseln."
 		"/blueprint":
 			return _blueprint(args, plot)

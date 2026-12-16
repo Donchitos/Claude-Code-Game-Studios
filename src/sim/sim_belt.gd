@@ -7,6 +7,7 @@ extends RefCounted
 var cell: Vector2i
 var dir: int = 0          ## 0=+x, 1=+y, 2=-x, 3=-y (grid y = world z)
 var curved: bool = false  ## fed from the side -> slower (corner_speed_factor)
+var speed_factor := 1.0   ## lane of a belt crossing: slower (crossing_speed_factor)
 var items: Array[Dictionary] = []  ## front first
 
 

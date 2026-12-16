@@ -15,6 +15,7 @@ var reg: DataRegistry
 var size: Vector2i
 var time := 0.0
 var belts: Dictionary = {}      ## Vector2i -> SimBelt
+var crossings: Dictionary = {}  ## Vector2i -> Array of 4 SimBelt lanes, one per direction
 var machines: Dictionary = {}   ## int -> SimMachine
 var docks: Dictionary = {}      ## int -> SimDock
 var converters: Dictionary = {} ## int -> SimConverter
@@ -24,13 +25,14 @@ var net_of: Dictionary = {}     ## Vector2i -> SimPipeNet
 var tracks: Dictionary = {}     ## Vector2i -> true (forklift track cells)
 var racks: Dictionary = {}      ## int -> SimRack
 var warehouse: ForkliftSystem
-var occupancy: Dictionary = {}  ## Vector2i -> {"kind": "machine"|"dock"|"belt"|"converter"|"track"|"rack", "id": int}
+var occupancy: Dictionary = {}  ## Vector2i -> {"kind": "machine"|"dock"|"belt"|"crossing"|"converter"|"track"|"rack", "id": int}
 var _next_id := 1
 var _belt_order: Array[Vector2i] = []
 
 var _speed: float
 var _spacing: float
 var _corner: float
+var _crossing: float
 var _window: float
 
 
@@ -40,6 +42,7 @@ func _init(registry: DataRegistry, plot_size: Vector2i) -> void:
 	_speed = float(reg.bal("belt", "speed_cells_per_s", 0.5))
 	_spacing = float(reg.bal("belt", "item_spacing", 0.5))
 	_corner = float(reg.bal("belt", "corner_speed_factor", 0.6))
+	_crossing = float(reg.bal("belt", "crossing_speed_factor", 0.7))
 	_window = float(reg.bal("stats_window_s", "", 60.0))
 	warehouse = ForkliftSystem.new(self, _window, 0.0)
 
@@ -75,8 +78,11 @@ func placement_error(def_id: String, origin: Vector2i, rotation: int) -> String:
 				return "Zelle belegt"
 			if pipes.has(c) and reg.logistics_kind(def_id) != "belt":
 				return "Zelle belegt (Rohrleitung)"
-	if bool(def.get("edge_only", false)) and not is_edge(origin):
-		return "Docks nur am Rand des Grundstücks"
+	if bool(def.get("edge_only", false)):
+		for y in fp.y:
+			for x in fp.x:
+				if not is_edge(origin + Vector2i(x, y)):
+					return "Docks nur am Rand des Grundstücks" if fp == Vector2i.ONE else "Zug-Dock ganz entlang des Rands legen (R dreht)"
 	return ""
 
 
@@ -131,6 +137,15 @@ func place(def_id: String, origin: Vector2i, rotation: int) -> int:
 		id = _next_id
 		_next_id += 1
 		warehouse.add(id, origin, time)
+	elif reg.logistics_kind(def_id) == "crossing":
+		var lanes: Array = []
+		for d in 4:
+			var lane := SimBelt.new(origin, d)
+			lane.speed_factor = _crossing
+			lanes.append(lane)
+		crossings[origin] = lanes
+		occupancy[origin] = {"kind": "crossing", "id": 0}
+		id = 0
 	elif reg.is_converter(def_id):
 		id = _next_id
 		_next_id += 1
@@ -148,11 +163,18 @@ func place(def_id: String, origin: Vector2i, rotation: int) -> int:
 		id = _next_id
 		_next_id += 1
 		var d := SimDock.new(id, def_id, origin, input, rate, prate, _window, time)
+		d.rotation = rotation % 4
+		var fp := reg.footprint(def_id, rotation)
+		d.cells.clear()
+		for y in fp.y:
+			for x in fp.x:
+				d.cells.append(origin + Vector2i(x, y))
 		if input:
 			var choices := reg.dock_products()
 			d.product = choices[0] if not choices.is_empty() else ""
 		docks[id] = d
-		occupancy[origin] = {"kind": "dock", "id": id}
+		for dc in d.cells:
+			occupancy[dc] = {"kind": "dock", "id": id}
 	_rebuild_topology()
 	return id
 
@@ -254,6 +276,10 @@ func remove_at(c: Vector2i) -> String:
 			belts.erase(c)
 			occupancy.erase(c)
 			removed = "foerderband"
+		"crossing":
+			crossings.erase(c)
+			occupancy.erase(c)
+			removed = "bandkreuzung"
 		"machine":
 			var m: SimMachine = machines[occ["id"]]
 			for mc in m.cells():
@@ -262,7 +288,8 @@ func remove_at(c: Vector2i) -> String:
 			removed = m.def_id
 		"dock":
 			var d: SimDock = docks[occ["id"]]
-			occupancy.erase(d.cell)
+			for dc in d.cells:
+				occupancy.erase(dc)
 			docks.erase(d.id)
 			removed = d.def_id
 	_rebuild_topology()
@@ -311,6 +338,7 @@ func set_machine_tier(machine_id: int, tier: int) -> bool:
 
 func clear() -> void:
 	belts.clear()
+	crossings.clear()
 	machines.clear()
 	docks.clear()
 	converters.clear()
@@ -382,9 +410,9 @@ func _rebuild_topology() -> void:
 		d.output_belts.clear()
 		d.nets.clear()
 		if d.is_input:
-			d.output_belts = _outgoing_belts([d.cell])
+			d.output_belts = _outgoing_belts(d.cells)
 		if d.is_input or d.vertical:
-			d.nets = _adjacent_nets([d.cell])
+			d.nets = _adjacent_nets(d.cells)
 	layout_changed.emit()
 
 
@@ -491,6 +519,9 @@ func step(dt: float) -> void:
 	# 3. Belts move items and hand them over.
 	for c in _belt_order:
 		_step_belt(belts[c], dt)
+	for lanes: Array in crossings.values():
+		for lane: SimBelt in lanes:
+			_step_belt(lane, dt)
 	# 4. Machines take liquids, craft, and push output.
 	for m: SimMachine in machines.values():
 		if not m.liquid.is_empty():
@@ -562,7 +593,7 @@ func _push_from(outs: Array[Vector2i], start: int, item: Dictionary) -> bool:
 func _step_belt(b: SimBelt, dt: float) -> void:
 	if b.items.is_empty():
 		return
-	var v := _speed * (_corner if b.curved else 1.0)
+	var v := _speed * (_corner if b.curved else 1.0) * b.speed_factor
 	# Hand over the front piece.
 	var front: Dictionary = b.items[0]
 	if float(front["pos"]) >= 1.0 and _hand_over(b, front):
@@ -576,6 +607,13 @@ func _step_belt(b: SimBelt, dt: float) -> void:
 
 func _hand_over(b: SimBelt, item: Dictionary) -> bool:
 	var t := b.target()
+	if crossings.has(t):
+		# Goods keep their direction through a crossing.
+		var lane: SimBelt = crossings[t][b.dir]
+		if lane.entry_free(_spacing):
+			lane.push(item)
+			return true
+		return false
 	if belts.has(t):
 		var nb: SimBelt = belts[t]
 		if nb.dir == (b.dir + 2) % 4:
@@ -599,12 +637,36 @@ func _hand_over(b: SimBelt, item: Dictionary) -> bool:
 	return false
 
 
+## Power of this floor in kW: [installed, drawing now]. Only working
+## machines draw power. In the test area every factory is connected.
+func power_kw() -> Vector2:
+	var total := 0.0
+	var now := 0.0
+	for m: SimMachine in machines.values():
+		var kw := reg.machine_power_kw(m.def_id, m.tier)
+		total += kw
+		if m.crafting:
+			now += kw
+	return Vector2(total, now)
+
+
 ## Pieces currently on belts (for rendering and tests).
 func items_on_belts() -> int:
 	var n := 0
-	for b: SimBelt in belts.values():
+	for b: SimBelt in all_lanes():
 		n += b.items.size()
 	return n
+
+
+## Belts plus the lanes of all belt crossings (for rendering and saving).
+func all_lanes() -> Array[SimBelt]:
+	var out: Array[SimBelt] = []
+	for b: SimBelt in belts.values():
+		out.append(b)
+	for lanes: Array in crossings.values():
+		for lane: SimBelt in lanes:
+			out.append(lane)
+	return out
 
 
 ## Delivered pieces (litres for liquids) per minute at all exit docks, by product.

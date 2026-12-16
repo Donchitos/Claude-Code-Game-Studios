@@ -391,7 +391,7 @@ func _update_ghost() -> void:
 	_ghost.visible = true
 	_ghost.position = Vector3((_hover_world.x + fp.x * 0.5) * CELL, floor_y(), (_hover_world.y + fp.y * 0.5) * CELL)
 	var bm := _ghost_box.mesh as BoxMesh
-	var h := 0.3 if _reg.logistics_kind(tool_def) in ["belt", "pipe", "track", "forklift"] else 1.6
+	var h := 0.3 if _reg.logistics_kind(tool_def) in ["belt", "crossing", "pipe", "track", "forklift"] else 1.6
 	bm.size = Vector3(fp.x * CELL - 0.1, h, fp.y * CELL - 0.1)
 	_ghost_box.position.y = h * 0.5
 	_ghost_box.material_override = VisualFactory.material(Color(0.25, 0.85, 0.45, 0.45) if err.is_empty() else Color(0.9, 0.25, 0.25, 0.45), true, true)
@@ -467,6 +467,8 @@ func _try_build(local: Vector2i, rot: int) -> void:
 	if current_plot.sim.belts.has(local) and _reg.logistics_kind(tool_def) == "belt":
 		_set_belt_dir(local, rot)
 		return
+	if current_plot.sim.belts.has(local) and _reg.logistics_kind(tool_def) == "crossing":
+		world.demolish(current_plot, local)   # a crossing replaces the belt it goes on
 	if current_plot.sim.pipes.has(local) and _reg.logistics_kind(tool_def) == "pipe":
 		return
 	if current_plot.sim.tracks.has(local) and _reg.logistics_kind(tool_def) == "track":

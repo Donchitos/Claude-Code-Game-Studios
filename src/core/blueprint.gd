@@ -7,7 +7,7 @@ extends RefCounted
 ## Layout format:
 ## {"name", "size_id", "machines": [{"def","x","y","rot","tier"}],
 ##  "converters": [{"def","x","y"}], "docks": [{"def","x","y","product","pallets"}],
-##  "belts": [{"x","y","dir"}], "pipes": [[x, y]], "racks": [{"def","x","y","rot"}],
+##  "belts": [{"x","y","dir"}], "crossings": [[x, y]], "pipes": [[x, y]], "racks": [{"def","x","y","rot"}],
 ##  "tracks": [[x, y]], "forklifts": [{"x","y","src","dst"}],
 ##  "upper_floors": [ {same keys as above, for OG 1, OG 2, ...} ],
 ##  "verticals": [{"def","x","y","lower","up"}]}
@@ -38,9 +38,12 @@ static func _capture_floor(sim: FactorySim) -> Dictionary:
 	for d: SimDock in sim.docks.values():
 		if d.is_spawnbox or d.vertical:
 			continue
-		out["docks"].append({"def": d.def_id, "x": d.cell.x, "y": d.cell.y, "product": d.product, "pallets": d.as_pallets})
+		out["docks"].append({"def": d.def_id, "x": d.cell.x, "y": d.cell.y, "rot": d.rotation, "product": d.product, "pallets": d.as_pallets})
 	for b: SimBelt in sim.belts.values():
 		out["belts"].append({"x": b.cell.x, "y": b.cell.y, "dir": b.dir})
+	out["crossings"] = []
+	for c: Vector2i in sim.crossings:
+		out["crossings"].append([c.x, c.y])
 	for c: Vector2i in sim.pipes:
 		out["pipes"].append([c.x, c.y])
 	for r: SimRack in sim.racks.values():
@@ -77,6 +80,7 @@ static func _floor_cost(reg: DataRegistry, layout: Dictionary) -> float:
 			total += maxf(reg.upgrade_cost(String(m["def"]), t), 0.0)
 	total += float(reg.get_def("foerderband").get("cost", 0.0)) * layout.get("belts", []).size()
 	total += float(reg.get_def("rohrleitung").get("cost", 0.0)) * layout.get("pipes", []).size()
+	total += float(reg.get_def("bandkreuzung").get("cost", 0.0)) * layout.get("crossings", []).size()
 	total += float(reg.get_def("staplerweg").get("cost", 0.0)) * layout.get("tracks", []).size()
 	total += float(reg.get_def("stapler").get("cost", 0.0)) * layout.get("forklifts", []).size()
 	return total
@@ -122,6 +126,8 @@ static func _build_floor(sim: FactorySim, layout: Dictionary) -> String:
 				sim.set_dock_pallets(id, bool(e.get("pallets", false)))
 	for b: Dictionary in layout.get("belts", []):
 		sim.place("foerderband", Vector2i(int(b["x"]), int(b["y"])), int(b["dir"]))
+	for x: Array in layout.get("crossings", []):
+		sim.place("bandkreuzung", Vector2i(int(x[0]), int(x[1])), 0)
 	for p: Array in layout.get("pipes", []):
 		sim.place("rohrleitung", Vector2i(int(p[0]), int(p[1])), 0)
 	for t: Array in layout.get("tracks", []):

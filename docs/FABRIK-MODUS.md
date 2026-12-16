@@ -1,4 +1,4 @@
-# Fabrik-Modus (Phase 0) – Stand Schritt 6d (Referenzprodukte)
+# Fabrik-Modus (Phase 0) – Stand Schritt 6e (Zug-Dock, Band-Kreuzung, Strom)
 
 ## Starten
 1. Godot 4.7.2 installieren (godotengine.org, Standard-Version, nicht .NET).
@@ -21,6 +21,8 @@ Beispiele bauen, dann Tab drücken (Live-Modus):
   zum Ausgangs-Dock (Bild auf/ab wechselt das Stockwerk)
 - `/demo musterhalle`: je Sektor eine Maschine in Stufe I, II und III
   (braucht ein grosses Grundstück: `/addplot gross`)
+- `/demo bahn`: Erz kommt per Zug-Dock über vier Bänder, eine Kohle-Linie
+  kreuzt sie über Band-Kreuzungen
 - `/demo referenz <produkt>`: baut die ganze Kette eines der sieben
   Referenzprodukte (pc, auto, elektroauto, smartphone, windkraftanlage,
   flugzeug, frachtschiff) ab Rohstoff-Docks, siehe unten
@@ -153,6 +155,21 @@ Beispiele bauen, dann Tab drücken (Live-Modus):
 - "Einstellungen": Lautstärke Effekte und Musik, Vollbild, Schatten,
   Alarm-Ton pro Meldungsart an/aus. Gespeichert in `user://settings.json`.
 - Das Baumenü zeigt oben "Zuletzt verwendet" (die letzten 6 Bauteile).
+
+### Zug-Docks, Band-Kreuzungen, Strom
+- Zug-Docks (Eingang und Ausgang) sind ein Bahnsteig über 4 Randzellen;
+  mit R drehen, bis er entlang dem Rand liegt. Jede Zelle gibt an ein Band
+  ab bzw. nimmt von einem an. Rate: 240 Stück oder 16 Paletten pro Minute
+  rein, 360 Stück oder 24 Paletten raus (Lkw-Dock: 60/4 und 90/6).
+  Platzhalter in `factory_machines.json`.
+- Band-Kreuzung: zwei Bänder kreuzen sich, die Ware fährt in ihrer
+  Richtung geradeaus weiter. Sie ist langsamer als ein Band (70 %,
+  `belt.crossing_speed_factor`), Kreuzungen kosten also Durchsatz. Auf ein
+  bestehendes Band gesetzt, ersetzt sie es.
+- Strom: jede Maschine hat einen Stromwert (beim Arbeiten), höhere Stufen
+  brauchen mehr. Das Fabrik-Infofeld zeigt "jetzt" und "wenn alle
+  arbeiten". Im Testareal ist jede Fabrik automatisch angeschlossen, Strom
+  bremst also noch nichts (Stromnetz kommt mit der Weltkarte).
 
 ### Referenzprodukte
 - `/demo referenz pc` (oder auto, elektroauto, smartphone,

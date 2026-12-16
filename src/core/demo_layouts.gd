@@ -313,3 +313,28 @@ static func _build_all(world: WorldSim, plot: FactoryPlot, steps: Array) -> Stri
 		if not err.is_empty():
 			return "%s bei %s: %s" % [s[0], s[1], err]
 	return ""
+
+
+## Train docks and belt crossings: ore arrives by train on the left edge,
+## runs over four belts to a train exit dock on the right; a coal line from
+## a truck dock at the top crosses all four belts and leaves at the bottom.
+## Needs a plot of at least 20x20.
+static func train_and_crossings(world: WorldSim, plot: FactoryPlot) -> String:
+	plot.sim.clear()
+	var last := plot.sim.size.x - 1
+	for s: Array in [["dock_zug_eingang", Vector2i(0, 6), 1], ["dock_zug_ausgang", Vector2i(last, 6), 1],
+			["dock_eingang", Vector2i(10, 0), 1], ["dock_ausgang", Vector2i(10, plot.sim.size.y - 1), 1]]:
+		var err := world.build(plot, s[0], s[1], s[2])
+		if not err.is_empty():
+			return "%s: %s" % [world.reg.display_name(s[0]), err]
+	for y in range(6, 10):
+		for x in range(1, last):
+			if x != 10:
+				world.build(plot, "foerderband", Vector2i(x, y), 0)
+		world.build(plot, "bandkreuzung", Vector2i(10, y), 0)
+	for y in range(1, plot.sim.size.y - 1):
+		if y < 6 or y > 9:
+			world.build(plot, "foerderband", Vector2i(10, y), 1)
+	plot.sim.set_dock_product(plot.sim.dock_at(Vector2i(0, 6)).id, "eisenerz")
+	plot.sim.set_dock_product(plot.sim.dock_at(Vector2i(10, 0)).id, "kohle")
+	return ""

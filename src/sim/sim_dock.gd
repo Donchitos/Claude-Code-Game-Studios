@@ -9,6 +9,8 @@ extends RefCounted
 var id: int
 var def_id: String
 var cell: Vector2i
+var cells: Array[Vector2i] = []      ## all cells (a train dock is a platform of several)
+var rotation := 0
 var is_input := true
 var is_spawnbox := false
 var product: String = ""
@@ -39,6 +41,7 @@ func _init(p_id: int, p_def_id: String, p_cell: Vector2i, input: bool, rate: flo
 	id = p_id
 	def_id = p_def_id
 	cell = p_cell
+	cells = [p_cell]
 	is_input = input
 	rate_per_min = rate
 	pallet_rate_per_min = pallet_rate

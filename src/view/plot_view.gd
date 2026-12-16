@@ -130,6 +130,8 @@ func rebuild() -> void:
 	_labels.clear()
 	for b: SimBelt in sim.belts.values():
 		_entities.add_child(_belt_node(b))
+	for c: Vector2i in sim.crossings:
+		_entities.add_child(_crossing_node(c))
 	for m: SimMachine in sim.machines.values():
 		_entities.add_child(_machine_node(m))
 	for d: SimDock in sim.docks.values():
@@ -175,6 +177,19 @@ func _belt_node(b: SimBelt) -> Node3D:
 	var a := VisualFactory.arrow(b.dir, Color(0.55, 0.62, 0.7, 1.0), 0.7)
 	a.position.y = 0.19
 	n.add_child(a)
+	return n
+
+
+## Belt crossing: a square deck with arrows both ways along each axis.
+func _crossing_node(c: Vector2i) -> Node3D:
+	var n := Node3D.new()
+	n.position = cell_center(c)
+	n.add_child(VisualFactory.build_shapes([
+		{"shape": "box", "size": [1.8, 0.16, 1.8], "pos": [0, 0.08, 0], "color": "#30353c"},
+		{"shape": "box", "size": [1.85, 0.02, 1.0], "pos": [0, 0.17, 0], "color": "#454c55"},
+		{"shape": "box", "size": [1.0, 0.025, 1.85], "pos": [0, 0.175, 0], "color": "#4f5761"},
+		{"shape": "box", "size": [0.5, 0.03, 0.5], "pos": [0, 0.19, 0], "color": "#d8b23a"},
+	]))
 	return n
 
 
@@ -397,7 +412,8 @@ func _dock_node(d: SimDock) -> Node3D:
 	if d.vertical:
 		return _vertical_node(d)
 	var n := Node3D.new()
-	n.position = cell_center(d.cell)
+	var fp := world.reg.footprint(d.def_id, d.rotation) if d.cells.size() > 1 else Vector2i.ONE
+	n.position = cell_center(d.cell) + Vector3((fp.x - 1) * CELL * 0.5, 0.0, (fp.y - 1) * CELL * 0.5)
 	var body := MeshInstance3D.new()
 	var bm := BoxMesh.new()
 	var col := COLOR_ACCENT if d.is_input else COLOR_TEAL
@@ -406,7 +422,7 @@ func _dock_node(d: SimDock) -> Node3D:
 		bm.size = Vector3(1.4, 1.4, 1.4)
 		body.position.y = 0.7
 	else:
-		bm.size = Vector3(1.8, 0.9, 1.8)
+		bm.size = Vector3(fp.x * CELL - 0.2, 0.9, fp.y * CELL - 0.2)
 		body.position.y = 0.45
 	body.mesh = bm
 	body.material_override = VisualFactory.material(col)
@@ -426,6 +442,8 @@ func _dock_node(d: SimDock) -> Node3D:
 	label.outline_size = 12
 	label.position.y = 2.2
 	label.text = world.reg.display_name(d.product) if d.is_input else "Ausgang"
+	if d.cells.size() > 1:
+		label.text = "Zug: " + label.text
 	if d.as_pallets:
 		label.text += " (Paletten)"
 	if d.linked:
@@ -513,7 +531,7 @@ func _update_items() -> void:
 	var pb := 0
 	var pc := 0
 	var pt := 0
-	for b: SimBelt in sim.belts.values():
+	for b: SimBelt in sim.all_lanes():
 		var center := cell_center(b.cell)
 		var d := FactorySim.DIRS[b.dir]
 		var dv := Vector3(d.x, 0.0, d.y)
