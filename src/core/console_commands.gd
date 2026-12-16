@@ -17,6 +17,7 @@ const HELP := {
 	"/showbottlenecks": "Blockierte und wartende Maschinen markieren (an/aus)",
 	"/god": "/money infinite + /freebuild + /unlockall",
 	"/demo [stahl|pc|oel|kette|lager|stockwerke|musterhalle]": "Beispiel bauen: Stahlkette, PC-Endmontage mit Zulieferungen, Raffinerie mit Rohrleitungen und Paletten, zwei gekoppelte Fabriken (Stahl → Rohrwerk), Lagerhaus mit Regalen und Staplern, Hochofen im OG 1 mit Vertikal-Förderbändern, oder je Sektor eine Maschine in Stufe I–III (Gross)",
+	"/demo referenz <produkt>": "Ganze Kette eines Referenzprodukts ab Rohstoff-Docks bauen, eine Fabrik pro Maschine, gekoppelt (pc, auto, elektroauto, smartphone, windkraftanlage, flugzeug, frachtschiff)",
 	"/blueprint save <name>": "Aktuelle Fabrik als Blueprint speichern",
 	"/blueprint place <name>": "Blueprint als neue Fabrik ins Testareal setzen",
 	"/blueprint list, /blueprint delete <name>": "Blueprints anzeigen oder löschen",
@@ -27,6 +28,8 @@ const HELP := {
 }
 
 var world: WorldSim
+## Plot the last command wants the camera on (e.g. after /demo referenz), or null.
+var focus_plot: FactoryPlot = null
 
 
 func _init(w: WorldSim) -> void:
@@ -102,6 +105,8 @@ func run(line: String, plot: FactoryPlot, cursor: Vector2i) -> String:
 			if plot == null:
 				return "Keine Fabrik ausgewählt."
 			var which := args[0].to_lower() if not args.is_empty() else "stahl"
+			if which == "referenz" or which == "ref":
+				return _reference(args)
 			plot.current_floor = 0
 			var err := ""
 			match which:
@@ -120,7 +125,7 @@ func run(line: String, plot: FactoryPlot, cursor: Vector2i) -> String:
 				"musterhalle":
 					err = DemoLayouts.showroom(world, plot)
 				_:
-					return "Unbekanntes Beispiel. Möglich: stahl, pc, oel, kette, lager, stockwerke, musterhalle"
+					return "Unbekanntes Beispiel. Möglich: stahl, pc, oel, kette, lager, stockwerke, musterhalle, referenz <produkt>"
 			return err if not err.is_empty() else "Beispiel gebaut. Mit Tab in den Live-Modus wechseln."
 		"/blueprint":
 			return _blueprint(args, plot)
@@ -141,6 +146,21 @@ func run(line: String, plot: FactoryPlot, cursor: Vector2i) -> String:
 			var p := world.add_plot(sid)
 			return "%s (%s) hinzugefügt." % [p.name, world.reg.plot_sizes[sid]["name"]]
 	return "Unbekannter Befehl: %s  (/help zeigt alle)" % cmd
+
+
+func _reference(args: Array) -> String:
+	if args.size() < 2:
+		return "Welches Produkt? Möglich: %s" % ", ".join(ChainBuilder.REFERENCE)
+	var product: String = args[1].to_lower()
+	if not world.reg.products.has(product):
+		return "Produkt unbekannt: %s" % product
+	var cb := ChainBuilder.new(world)
+	var fin := cb.build(product)
+	if fin == null:
+		return "Kette nicht gebaut: %s" % cb.error
+	focus_plot = fin
+	return "%s: %d Fabriken mit %d Maschinenarten gebaut und gekoppelt. Mit Tab in den Live-Modus; das Endprodukt verlässt %s am Ausgangs-Dock rechts." % [
+		world.reg.display_name(product), cb.plots.size(), cb.machines_for(product).size(), fin.name]
 
 
 func _spawnbox(args: Array, plot: FactoryPlot, cursor: Vector2i) -> String:

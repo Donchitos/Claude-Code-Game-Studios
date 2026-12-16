@@ -13,8 +13,8 @@ func _initialize() -> void:
 	files.sort()
 	for f in files:
 		var script: GDScript = load(f)
-		if script == null:
-			_failures.append("%s: konnte nicht geladen werden" % f)
+		if script == null or not script.can_instantiate():
+			_failures.append("%s: konnte nicht geladen oder kompiliert werden" % f)
 			continue
 		for m: Dictionary in script.get_script_method_list():
 			var name: String = m["name"]

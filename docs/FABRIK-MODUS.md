@@ -1,4 +1,4 @@
-# Fabrik-Modus (Phase 0) – Stand Schritt 6c (Meldungen, Sound, Einstellungen)
+# Fabrik-Modus (Phase 0) – Stand Schritt 6d (Referenzprodukte)
 
 ## Starten
 1. Godot 4.7.2 installieren (godotengine.org, Standard-Version, nicht .NET).
@@ -21,6 +21,9 @@ Beispiele bauen, dann Tab drücken (Live-Modus):
   zum Ausgangs-Dock (Bild auf/ab wechselt das Stockwerk)
 - `/demo musterhalle`: je Sektor eine Maschine in Stufe I, II und III
   (braucht ein grosses Grundstück: `/addplot gross`)
+- `/demo referenz <produkt>`: baut die ganze Kette eines der sieben
+  Referenzprodukte (pc, auto, elektroauto, smartphone, windkraftanlage,
+  flugzeug, frachtschiff) ab Rohstoff-Docks, siehe unten
 
 ## Steuerung
 | Aktion | Eingabe |
@@ -150,6 +153,22 @@ Beispiele bauen, dann Tab drücken (Live-Modus):
 - "Einstellungen": Lautstärke Effekte und Musik, Vollbild, Schatten,
   Alarm-Ton pro Meldungsart an/aus. Gespeichert in `user://settings.json`.
 - Das Baumenü zeigt oben "Zuletzt verwendet" (die letzten 6 Bauteile).
+
+### Referenzprodukte
+- `/demo referenz pc` (oder auto, elektroauto, smartphone,
+  windkraftanlage, flugzeug, frachtschiff) baut neben die bestehenden
+  Fabriken ein Raster aus Fabriken, eine pro Maschine. Jede hat die
+  Maschine, je Zutat ein eigenes Eingangs-Dock mit Band (Flüssigkeiten:
+  Tank-Paletten → Flüssig-Entpacker → Rohr) und rechts ein Ausgangs-Dock.
+  Rohstoff-Docks liefern selbst, alle anderen Eingänge sind mit dem
+  Ausgang der Zuliefer-Fabrik gekoppelt. Die Kamera springt zur Endmontage.
+- Mit Tab in den Live-Modus: nach etwa 2½ bis 4 Minuten Spielzeit kommt
+  das erste Endprodukt am Ausgang an (Test: alle sieben werden geliefert).
+- Grösse der Ketten: PC 28 Fabriken, Auto 22, Elektroauto 27,
+  Smartphone 27, Windkraftanlage 12, Flugzeug 19, Frachtschiff 15.
+- Die Anlagen sind absichtlich schlicht, als Nachweis, dass jede Kette mit
+  den normalen Bauteilen geht, und als Startpunkt für eigene bessere
+  Layouts. Start direkt damit: `-- --demo=referenz:pc --live`.
 
 ### Speichern und Laden
 - Unten rechts "Speichern" und "Laden" (oder `/save`, `/load` in der

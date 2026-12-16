@@ -3,7 +3,8 @@ extends Node3D
 ## Owns the current tool, selection and the placement ghost.
 ##
 ## Command-line options after "--" (for tests and screenshots):
-##   --demo[=name]     build an example (stahl, pc, oel, kette, lager, stockwerke, musterhalle) in the first plot
+##   --demo[=name]     build an example (stahl, pc, oel, kette, lager, stockwerke, musterhalle) in the first plot;
+##                     --demo=referenz:<produkt> builds a reference product's whole chain
 ##   --live            start all plots in live mode
 ##   --run=<seconds>   advance the simulation before the first frame
 ##   --select=<x,y>    select the entity at that plot cell
@@ -330,9 +331,16 @@ func _run_command(line: String) -> void:
 		_hud.toast(msg)
 		return
 	var local := current_plot.to_local(_hover_world) if _hover_valid else Vector2i(-1, -1)
+	_console.focus_plot = null
 	var out := _console.run(line, current_plot, local)
 	_hud.log_line(out)
 	_on_plots_changed()
+	if _console.focus_plot != null:
+		current_plot = _console.focus_plot
+		selection = {}
+		_hud.rebuild_plot_list()
+		_focus_plot(current_plot)
+		_hud.refresh()
 
 
 ## Machine under the mouse (for the tooltip), or null.
@@ -608,7 +616,7 @@ func _apply_cmdline() -> void:
 				_hud.rebuild_plot_list()
 				_focus_plot(current_plot)
 			world.freebuild = true
-			_hud.log_line(_console.run("/demo " + which, current_plot, Vector2i(-1, -1)))
+			_run_command("/demo " + which.replace(":", " "))
 			world.freebuild = false
 		elif a == "--live":
 			for p: FactoryPlot in world.plots:
