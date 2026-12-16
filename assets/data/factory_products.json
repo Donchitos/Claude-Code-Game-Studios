@@ -1,12 +1,853 @@
 {
-  "schema_version": 1,
-  "_doc": "Produkte. kind: raw (Rohstoff, kommt über Docks), intermediate, final. color: Farbe der Stücke auf dem Band. Schema: design/game-brief.md + src/core/data_registry.gd",
+  "schema_version": 2,
+  "_doc": "Produkte aus der kanonischen Rezeptliste (design/CONCEPT.md). kind: raw (kommt über Docks), intermediate, final. state: solid (Band) oder liquid (Rohrleitung, ab Schritt 3). color: Farbe der Stücke auf dem Band. Ergänzt: Gehäuse (PC) für die PC-Variante.",
   "products": [
-    { "id": "eisenerz",      "name": "Eisenerz",     "kind": "raw",          "state": "solid", "color": "#8a5a44" },
-    { "id": "kohle",         "name": "Kohle",        "kind": "raw",          "state": "solid", "color": "#2b2b2e" },
-    { "id": "eisen",         "name": "Eisen",        "kind": "intermediate", "state": "solid", "color": "#9aa3ab" },
-    { "id": "stahl",         "name": "Stahl",        "kind": "intermediate", "state": "solid", "color": "#c9d3dc" },
-    { "id": "stahlbleche",   "name": "Stahlbleche",  "kind": "intermediate", "state": "solid", "color": "#7fb2d6" },
-    { "id": "schrauben",     "name": "Schrauben",    "kind": "intermediate", "state": "solid", "color": "#d8c27a" }
+    {
+      "id": "eisenerz",
+      "name": "Eisenerz",
+      "kind": "raw",
+      "state": "solid",
+      "color": "#8a5a44"
+    },
+    {
+      "id": "kupfererz",
+      "name": "Kupfererz",
+      "kind": "raw",
+      "state": "solid",
+      "color": "#bf6956"
+    },
+    {
+      "id": "bauxit",
+      "name": "Bauxit",
+      "kind": "raw",
+      "state": "solid",
+      "color": "#cec058"
+    },
+    {
+      "id": "lithium_erz",
+      "name": "Lithium-Erz",
+      "kind": "raw",
+      "state": "solid",
+      "color": "#617f9b"
+    },
+    {
+      "id": "seltene_erden_erz",
+      "name": "Seltene-Erden-Erz",
+      "kind": "raw",
+      "state": "solid",
+      "color": "#5ba34b"
+    },
+    {
+      "id": "golderz",
+      "name": "Golderz",
+      "kind": "raw",
+      "state": "solid",
+      "color": "#6ace58"
+    },
+    {
+      "id": "silbererz",
+      "name": "Silbererz",
+      "kind": "raw",
+      "state": "solid",
+      "color": "#5b63cc"
+    },
+    {
+      "id": "uran_erz",
+      "name": "Uran-Erz",
+      "kind": "raw",
+      "state": "solid",
+      "color": "#b0ce75"
+    },
+    {
+      "id": "titan_erz",
+      "name": "Titan-Erz",
+      "kind": "raw",
+      "state": "solid",
+      "color": "#72dce0"
+    },
+    {
+      "id": "rohdiamanten",
+      "name": "Rohdiamanten",
+      "kind": "raw",
+      "state": "solid",
+      "color": "#614e8e"
+    },
+    {
+      "id": "kohle",
+      "name": "Kohle",
+      "kind": "raw",
+      "state": "solid",
+      "color": "#2b2b2e"
+    },
+    {
+      "id": "rohoel",
+      "name": "Rohöl",
+      "kind": "raw",
+      "state": "liquid",
+      "color": "#705893"
+    },
+    {
+      "id": "erdgas",
+      "name": "Erdgas",
+      "kind": "raw",
+      "state": "liquid",
+      "color": "#5cc4bf"
+    },
+    {
+      "id": "sand_quarz",
+      "name": "Sand/Quarz",
+      "kind": "raw",
+      "state": "solid",
+      "color": "#63aab2"
+    },
+    {
+      "id": "kalkstein",
+      "name": "Kalkstein",
+      "kind": "raw",
+      "state": "solid",
+      "color": "#ad524c"
+    },
+    {
+      "id": "kalisalz",
+      "name": "Kalisalz",
+      "kind": "raw",
+      "state": "solid",
+      "color": "#5d9994"
+    },
+    {
+      "id": "schwefel",
+      "name": "Schwefel",
+      "kind": "raw",
+      "state": "solid",
+      "color": "#335d8c"
+    },
+    {
+      "id": "ton",
+      "name": "Ton",
+      "kind": "raw",
+      "state": "solid",
+      "color": "#99444b"
+    },
+    {
+      "id": "rohwasser",
+      "name": "Rohwasser",
+      "kind": "raw",
+      "state": "liquid",
+      "color": "#5d8996"
+    },
+    {
+      "id": "getreide",
+      "name": "Getreide",
+      "kind": "raw",
+      "state": "solid",
+      "color": "#6db3c4"
+    },
+    {
+      "id": "heilpflanzen",
+      "name": "Heilpflanzen",
+      "kind": "raw",
+      "state": "solid",
+      "color": "#68cc7c"
+    },
+    {
+      "id": "baumwolle",
+      "name": "Baumwolle",
+      "kind": "raw",
+      "state": "solid",
+      "color": "#9e3849"
+    },
+    {
+      "id": "gemuese",
+      "name": "Gemüse",
+      "kind": "raw",
+      "state": "solid",
+      "color": "#dd5293"
+    },
+    {
+      "id": "naturkautschuk",
+      "name": "Naturkautschuk",
+      "kind": "raw",
+      "state": "solid",
+      "color": "#bf8157"
+    },
+    {
+      "id": "kaffeebohnen",
+      "name": "Kaffeebohnen",
+      "kind": "raw",
+      "state": "solid",
+      "color": "#afa567"
+    },
+    {
+      "id": "kakao",
+      "name": "Kakao",
+      "kind": "raw",
+      "state": "solid",
+      "color": "#b25c83"
+    },
+    {
+      "id": "holz",
+      "name": "Holz",
+      "kind": "raw",
+      "state": "solid",
+      "color": "#c6ae81"
+    },
+    {
+      "id": "fisch",
+      "name": "Fisch",
+      "kind": "raw",
+      "state": "solid",
+      "color": "#83db7d"
+    },
+    {
+      "id": "rinder",
+      "name": "Rinder",
+      "kind": "raw",
+      "state": "solid",
+      "color": "#95bc5a"
+    },
+    {
+      "id": "pferde",
+      "name": "Pferde",
+      "kind": "raw",
+      "state": "solid",
+      "color": "#d361b8"
+    },
+    {
+      "id": "schweine",
+      "name": "Schweine",
+      "kind": "raw",
+      "state": "solid",
+      "color": "#5663a3"
+    },
+    {
+      "id": "huehner",
+      "name": "Hühner",
+      "kind": "raw",
+      "state": "solid",
+      "color": "#b54a9d"
+    },
+    {
+      "id": "laemmer",
+      "name": "Lämmer",
+      "kind": "raw",
+      "state": "solid",
+      "color": "#76a2e0"
+    },
+    {
+      "id": "milch",
+      "name": "Milch",
+      "kind": "raw",
+      "state": "liquid",
+      "color": "#68914a"
+    },
+    {
+      "id": "wolle",
+      "name": "Wolle",
+      "kind": "raw",
+      "state": "solid",
+      "color": "#4b9162"
+    },
+    {
+      "id": "trauben",
+      "name": "Trauben",
+      "kind": "raw",
+      "state": "solid",
+      "color": "#b7d15c"
+    },
+    {
+      "id": "zucker",
+      "name": "Zucker",
+      "kind": "raw",
+      "state": "solid",
+      "color": "#81a354"
+    },
+    {
+      "id": "eisen",
+      "name": "Eisen",
+      "kind": "intermediate",
+      "state": "solid",
+      "color": "#9aa3ab"
+    },
+    {
+      "id": "kupfer",
+      "name": "Kupfer",
+      "kind": "intermediate",
+      "state": "solid",
+      "color": "#995237"
+    },
+    {
+      "id": "aluminium",
+      "name": "Aluminium",
+      "kind": "intermediate",
+      "state": "solid",
+      "color": "#d8549d"
+    },
+    {
+      "id": "lithium",
+      "name": "Lithium",
+      "kind": "intermediate",
+      "state": "solid",
+      "color": "#70529b"
+    },
+    {
+      "id": "seltene_erden",
+      "name": "Seltene Erden",
+      "kind": "intermediate",
+      "state": "solid",
+      "color": "#506de0"
+    },
+    {
+      "id": "gold",
+      "name": "Gold",
+      "kind": "intermediate",
+      "state": "solid",
+      "color": "#7fc48f"
+    },
+    {
+      "id": "silber",
+      "name": "Silber",
+      "kind": "intermediate",
+      "state": "solid",
+      "color": "#3ba079"
+    },
+    {
+      "id": "angereichertes_uran",
+      "name": "Angereichertes Uran",
+      "kind": "intermediate",
+      "state": "solid",
+      "color": "#9b587d"
+    },
+    {
+      "id": "silizium",
+      "name": "Silizium",
+      "kind": "intermediate",
+      "state": "solid",
+      "color": "#a33c95"
+    },
+    {
+      "id": "benzin_diesel",
+      "name": "Benzin/Diesel",
+      "kind": "intermediate",
+      "state": "liquid",
+      "color": "#684da5"
+    },
+    {
+      "id": "kunststoff_granulat",
+      "name": "Kunststoff-Granulat",
+      "kind": "intermediate",
+      "state": "solid",
+      "color": "#bf7ab1"
+    },
+    {
+      "id": "zement",
+      "name": "Zement",
+      "kind": "intermediate",
+      "state": "solid",
+      "color": "#66cc71"
+    },
+    {
+      "id": "ammoniak",
+      "name": "Ammoniak",
+      "kind": "intermediate",
+      "state": "liquid",
+      "color": "#4b65cc"
+    },
+    {
+      "id": "schwefelsaeure",
+      "name": "Schwefelsäure",
+      "kind": "intermediate",
+      "state": "liquid",
+      "color": "#aadd6c"
+    },
+    {
+      "id": "pflanzenextrakt",
+      "name": "Pflanzenextrakt",
+      "kind": "intermediate",
+      "state": "solid",
+      "color": "#855ec4"
+    },
+    {
+      "id": "schnittholz_bretter",
+      "name": "Schnittholz/Bretter",
+      "kind": "intermediate",
+      "state": "solid",
+      "color": "#7dd19e"
+    },
+    {
+      "id": "zellstoff",
+      "name": "Zellstoff",
+      "kind": "intermediate",
+      "state": "solid",
+      "color": "#b7508e"
+    },
+    {
+      "id": "garn",
+      "name": "Garn",
+      "kind": "intermediate",
+      "state": "solid",
+      "color": "#6fb785"
+    },
+    {
+      "id": "geroestete_kaffeebohnen",
+      "name": "Geröstete Kaffeebohnen",
+      "kind": "intermediate",
+      "state": "solid",
+      "color": "#52b6bf"
+    },
+    {
+      "id": "kakaomasse",
+      "name": "Kakaomasse",
+      "kind": "intermediate",
+      "state": "solid",
+      "color": "#52b7ab"
+    },
+    {
+      "id": "mehl",
+      "name": "Mehl",
+      "kind": "intermediate",
+      "state": "solid",
+      "color": "#4e6593"
+    },
+    {
+      "id": "kaese",
+      "name": "Käse",
+      "kind": "intermediate",
+      "state": "solid",
+      "color": "#50aad3"
+    },
+    {
+      "id": "gummi",
+      "name": "Gummi",
+      "kind": "intermediate",
+      "state": "solid",
+      "color": "#858ad3"
+    },
+    {
+      "id": "ziegel",
+      "name": "Ziegel",
+      "kind": "intermediate",
+      "state": "solid",
+      "color": "#8c3f42"
+    },
+    {
+      "id": "fliesen",
+      "name": "Fliesen",
+      "kind": "intermediate",
+      "state": "solid",
+      "color": "#61b79f"
+    },
+    {
+      "id": "trinkwasser",
+      "name": "Trinkwasser",
+      "kind": "intermediate",
+      "state": "liquid",
+      "color": "#799b3e"
+    },
+    {
+      "id": "stahl",
+      "name": "Stahl",
+      "kind": "intermediate",
+      "state": "solid",
+      "color": "#c9d3dc"
+    },
+    {
+      "id": "kupferkabel",
+      "name": "Kupferkabel",
+      "kind": "intermediate",
+      "state": "solid",
+      "color": "#cae08f"
+    },
+    {
+      "id": "aluminiumbleche",
+      "name": "Aluminiumbleche",
+      "kind": "intermediate",
+      "state": "solid",
+      "color": "#d64d91"
+    },
+    {
+      "id": "lithium_zellen",
+      "name": "Lithium-Zellen",
+      "kind": "intermediate",
+      "state": "solid",
+      "color": "#783996"
+    },
+    {
+      "id": "glas",
+      "name": "Glas",
+      "kind": "intermediate",
+      "state": "solid",
+      "color": "#55ccb8"
+    },
+    {
+      "id": "beton",
+      "name": "Beton",
+      "kind": "intermediate",
+      "state": "solid",
+      "color": "#c952bf"
+    },
+    {
+      "id": "kunstduenger",
+      "name": "Kunstdünger",
+      "kind": "intermediate",
+      "state": "solid",
+      "color": "#73b7a6"
+    },
+    {
+      "id": "pharmazeutische_wirkstoffe",
+      "name": "Pharmazeutische Wirkstoffe",
+      "kind": "intermediate",
+      "state": "solid",
+      "color": "#9457c6"
+    },
+    {
+      "id": "schutzlack",
+      "name": "Schutzlack",
+      "kind": "intermediate",
+      "state": "solid",
+      "color": "#915487"
+    },
+    {
+      "id": "stoff",
+      "name": "Stoff",
+      "kind": "intermediate",
+      "state": "solid",
+      "color": "#724db7"
+    },
+    {
+      "id": "papier",
+      "name": "Papier",
+      "kind": "intermediate",
+      "state": "solid",
+      "color": "#5a8e4e"
+    },
+    {
+      "id": "geschliffene_diamanten",
+      "name": "Geschliffene Diamanten",
+      "kind": "intermediate",
+      "state": "solid",
+      "color": "#7fdba7"
+    },
+    {
+      "id": "feinkontakte",
+      "name": "Feinkontakte",
+      "kind": "intermediate",
+      "state": "solid",
+      "color": "#8e8151"
+    },
+    {
+      "id": "brot",
+      "name": "Brot",
+      "kind": "intermediate",
+      "state": "solid",
+      "color": "#7cd37f"
+    },
+    {
+      "id": "gereinigtes_silizium",
+      "name": "Gereinigtes Silizium",
+      "kind": "intermediate",
+      "state": "solid",
+      "color": "#d89650"
+    },
+    {
+      "id": "kunststoffteile",
+      "name": "Kunststoffteile",
+      "kind": "intermediate",
+      "state": "solid",
+      "color": "#4a9145"
+    },
+    {
+      "id": "spezialkomponenten",
+      "name": "Spezialkomponenten",
+      "kind": "intermediate",
+      "state": "solid",
+      "color": "#4d819b"
+    },
+    {
+      "id": "glasfaser",
+      "name": "Glasfaser",
+      "kind": "intermediate",
+      "state": "solid",
+      "color": "#933f87"
+    },
+    {
+      "id": "schrauben",
+      "name": "Schrauben",
+      "kind": "intermediate",
+      "state": "solid",
+      "color": "#d8c27a"
+    },
+    {
+      "id": "stahlbleche",
+      "name": "Stahlbleche",
+      "kind": "intermediate",
+      "state": "solid",
+      "color": "#7fb2d6"
+    },
+    {
+      "id": "stahlrohre",
+      "name": "Stahlrohre",
+      "kind": "intermediate",
+      "state": "solid",
+      "color": "#a8823f"
+    },
+    {
+      "id": "werkzeugstahl",
+      "name": "Werkzeugstahl",
+      "kind": "intermediate",
+      "state": "solid",
+      "color": "#ab72e0"
+    },
+    {
+      "id": "isoliermaterial",
+      "name": "Isoliermaterial",
+      "kind": "intermediate",
+      "state": "solid",
+      "color": "#3a3791"
+    },
+    {
+      "id": "linsen",
+      "name": "Linsen",
+      "kind": "intermediate",
+      "state": "solid",
+      "color": "#aaba78"
+    },
+    {
+      "id": "kunststoffverpackung",
+      "name": "Kunststoffverpackung",
+      "kind": "intermediate",
+      "state": "solid",
+      "color": "#ddce5a"
+    },
+    {
+      "id": "kartonverpackung",
+      "name": "Kartonverpackung",
+      "kind": "intermediate",
+      "state": "solid",
+      "color": "#4ba86f"
+    },
+    {
+      "id": "wafer",
+      "name": "Wafer",
+      "kind": "intermediate",
+      "state": "solid",
+      "color": "#7ea854"
+    },
+    {
+      "id": "reifen",
+      "name": "Reifen",
+      "kind": "intermediate",
+      "state": "solid",
+      "color": "#7561a3"
+    },
+    {
+      "id": "rotorblaetter",
+      "name": "Rotorblätter",
+      "kind": "intermediate",
+      "state": "solid",
+      "color": "#9e69b5"
+    },
+    {
+      "id": "akkupack",
+      "name": "Akkupack",
+      "kind": "intermediate",
+      "state": "solid",
+      "color": "#dd7ace"
+    },
+    {
+      "id": "medikamente",
+      "name": "Medikamente",
+      "kind": "intermediate",
+      "state": "solid",
+      "color": "#c96ca1"
+    },
+    {
+      "id": "moebel",
+      "name": "Möbel",
+      "kind": "intermediate",
+      "state": "solid",
+      "color": "#69aa93"
+    },
+    {
+      "id": "kleidung",
+      "name": "Kleidung",
+      "kind": "intermediate",
+      "state": "solid",
+      "color": "#3f8c66"
+    },
+    {
+      "id": "schmuck",
+      "name": "Schmuck",
+      "kind": "intermediate",
+      "state": "solid",
+      "color": "#87d2db"
+    },
+    {
+      "id": "verarbeitete_meeresfruechte",
+      "name": "Verarbeitete Meeresfrüchte",
+      "kind": "intermediate",
+      "state": "solid",
+      "color": "#6b92b2"
+    },
+    {
+      "id": "kaffee",
+      "name": "Kaffee",
+      "kind": "intermediate",
+      "state": "solid",
+      "color": "#c17dc6"
+    },
+    {
+      "id": "schokolade",
+      "name": "Schokolade",
+      "kind": "intermediate",
+      "state": "solid",
+      "color": "#7d95c1"
+    },
+    {
+      "id": "motor",
+      "name": "Motor",
+      "kind": "intermediate",
+      "state": "solid",
+      "color": "#8f4ba0"
+    },
+    {
+      "id": "getriebe",
+      "name": "Getriebe",
+      "kind": "intermediate",
+      "state": "solid",
+      "color": "#8e564e"
+    },
+    {
+      "id": "elektromotor",
+      "name": "Elektromotor",
+      "kind": "intermediate",
+      "state": "solid",
+      "color": "#6267af"
+    },
+    {
+      "id": "ram_speicher",
+      "name": "RAM-Speicher",
+      "kind": "intermediate",
+      "state": "solid",
+      "color": "#b46cd8"
+    },
+    {
+      "id": "netzteil",
+      "name": "Netzteil",
+      "kind": "intermediate",
+      "state": "solid",
+      "color": "#8c4f60"
+    },
+    {
+      "id": "gehaeuse",
+      "name": "Gehäuse",
+      "kind": "intermediate",
+      "state": "solid",
+      "color": "#c19a7a"
+    },
+    {
+      "id": "computerchip",
+      "name": "Computerchip",
+      "kind": "intermediate",
+      "state": "solid",
+      "color": "#a54540"
+    },
+    {
+      "id": "kamera",
+      "name": "Kamera",
+      "kind": "intermediate",
+      "state": "solid",
+      "color": "#b2ce5c"
+    },
+    {
+      "id": "brille",
+      "name": "Brille",
+      "kind": "intermediate",
+      "state": "solid",
+      "color": "#5fb250"
+    },
+    {
+      "id": "fertighaus_modul",
+      "name": "Fertighaus-Modul",
+      "kind": "intermediate",
+      "state": "solid",
+      "color": "#49a082"
+    },
+    {
+      "id": "platine",
+      "name": "Platine",
+      "kind": "intermediate",
+      "state": "solid",
+      "color": "#63b765"
+    },
+    {
+      "id": "gehaeuse_pc",
+      "name": "Gehäuse (PC)",
+      "kind": "intermediate",
+      "state": "solid",
+      "color": "#c4a17f"
+    },
+    {
+      "id": "auto",
+      "name": "Auto",
+      "kind": "final",
+      "state": "solid",
+      "color": "#ad4e74"
+    },
+    {
+      "id": "elektroauto",
+      "name": "Elektroauto",
+      "kind": "final",
+      "state": "solid",
+      "color": "#7b88d1"
+    },
+    {
+      "id": "smartphone",
+      "name": "Smartphone",
+      "kind": "final",
+      "state": "solid",
+      "color": "#c17162"
+    },
+    {
+      "id": "pc",
+      "name": "PC",
+      "kind": "final",
+      "state": "solid",
+      "color": "#a7d350"
+    },
+    {
+      "id": "windkraftanlage",
+      "name": "Windkraftanlage",
+      "kind": "final",
+      "state": "solid",
+      "color": "#a56084"
+    },
+    {
+      "id": "flugzeug",
+      "name": "Flugzeug",
+      "kind": "final",
+      "state": "solid",
+      "color": "#cf7dd1"
+    },
+    {
+      "id": "frachtschiff",
+      "name": "Frachtschiff",
+      "kind": "final",
+      "state": "solid",
+      "color": "#71b742"
+    },
+    {
+      "id": "kernkraftwerk",
+      "name": "Kernkraftwerk",
+      "kind": "final",
+      "state": "solid",
+      "color": "#b28667"
+    },
+    {
+      "id": "gaskraftwerk",
+      "name": "Gaskraftwerk",
+      "kind": "final",
+      "state": "solid",
+      "color": "#7954bf"
+    }
   ]
 }

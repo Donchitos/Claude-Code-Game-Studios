@@ -57,6 +57,8 @@ func placement_error(def_id: String, origin: Vector2i, rotation: int) -> String:
 				return "Zelle belegt"
 	if bool(def.get("edge_only", false)) and not is_edge(origin):
 		return "Docks nur am Rand des Grundstücks"
+	if reg.machines.has(def_id) and reg.needs_pipes(def_id):
+		return "Braucht Rohrleitungen (kommen in Schritt 3)"
 	return ""
 
 
@@ -84,8 +86,8 @@ func place(def_id: String, origin: Vector2i, rotation: int) -> int:
 		_next_id += 1
 		var d := SimDock.new(id, def_id, origin, input, rate, _window, time)
 		if input:
-			var raws := reg.raw_products()
-			d.product = raws[0] if not raws.is_empty() else ""
+			var choices := reg.dock_products()
+			d.product = choices[0] if not choices.is_empty() else ""
 		docks[id] = d
 		occupancy[origin] = {"kind": "dock", "id": id}
 	_rebuild_topology()
@@ -140,6 +142,16 @@ func set_dock_product(dock_id: int, product: String) -> void:
 		return
 	d.product = product
 	layout_changed.emit()
+
+
+## Sets a machine's tier. Returns false if it does not exist or is at the top.
+func set_machine_tier(machine_id: int, tier: int) -> bool:
+	var m: SimMachine = machines.get(machine_id)
+	if m == null or tier < 0 or tier >= reg.tiers_of(m.def_id).size():
+		return false
+	m.set_tier(tier, reg)
+	layout_changed.emit()
+	return true
 
 
 func clear() -> void:

@@ -20,6 +20,7 @@ var plot_order: Array[String] = []
 var start_plot: String = ""
 var plot_gap_cells: int = 4
 var balance: Dictionary = {}
+var visuals: Dictionary = {}         ## sector templates and palettes
 var errors: Array[String] = []
 
 
@@ -31,6 +32,7 @@ func load_from_dir(dir: String = DEFAULT_DIR) -> bool:
 		"machines": dir + "/factory_machines.json",
 		"balance": dir + "/factory_balance.json",
 		"plots": dir + "/factory_plots.json",
+		"visuals": dir + "/factory_visuals.json",
 	}
 	var parsed := {}
 	for key: String in files:
@@ -45,6 +47,7 @@ func load_from_dir(dir: String = DEFAULT_DIR) -> bool:
 		parsed[key] = data
 	if not errors.is_empty():
 		return false
+	visuals = parsed["visuals"]
 	return load_from_dicts(parsed["products"], parsed["machines"], parsed["balance"], parsed["plots"])
 
 
@@ -75,9 +78,10 @@ func _validate() -> void:
 	for id: String in machines:
 		var recipe: Dictionary = machines[id].get("recipe", {})
 		for key: String in ["inputs", "outputs"]:
-			for prod_id: String in recipe.get(key, {}):
-				if not products.has(prod_id):
-					errors.append("Maschine '%s' nutzt unbekanntes Produkt '%s'" % [id, prod_id])
+			for slot: String in recipe.get(key, {}):
+				for prod_id in slot.split("|"):
+					if not products.has(prod_id):
+						errors.append("Maschine '%s' nutzt unbekanntes Produkt '%s'" % [id, prod_id])
 		if float(recipe.get("craft_time", 0.0)) <= 0.0:
 			errors.append("Maschine '%s' hat keine gültige craft_time" % id)
 
@@ -126,6 +130,10 @@ func find_product(query: String) -> String:
 	for id in product_order:
 		if id == q or String(products[id]["name"]).to_lower() == q:
 			return id
+	var qs := q.replace(" ", "_").replace("-", "_")
+	for id in product_order:
+		if id == qs:
+			return id
 	return ""
 
 
@@ -141,12 +149,61 @@ func machine_target_rates(machine_id: String, tier: int = 0) -> Dictionary:
 	return out
 
 
+## Tier list of a machine (own "tiers" or default_tiers from the balance file).
+func tiers_of(machine_id: String) -> Array:
+	var t: Array = machines[machine_id].get("tiers", [])
+	if t.is_empty():
+		t = balance.get("default_tiers", [])
+	if t.is_empty():
+		t = [{"name": "I", "speed": 1.0}]
+	return t
+
+
 ## Speed factor of a machine tier (0 = I).
 func tier_speed(machine_id: String, tier: int) -> float:
-	var tiers: Array = machines[machine_id].get("tiers", [])
-	if tiers.is_empty():
-		return 1.0
+	var tiers := tiers_of(machine_id)
 	return float(tiers[clampi(tier, 0, tiers.size() - 1)].get("speed", 1.0))
+
+
+## Price to go from [param tier] to the next tier, or -1 when at the top.
+func upgrade_cost(machine_id: String, tier: int) -> float:
+	var tiers := tiers_of(machine_id)
+	if tier + 1 >= tiers.size():
+		return -1.0
+	return float(machines[machine_id].get("cost", 0.0)) * float(tiers[tier + 1].get("upgrade_cost", 1.0))
+
+
+func is_liquid(product_id: String) -> bool:
+	return products.has(product_id) and products[product_id].get("state", "solid") == "liquid"
+
+
+## True when a machine moves a liquid and so needs pipes (not built yet).
+func needs_pipes(machine_id: String) -> bool:
+	var recipe: Dictionary = machines[machine_id]["recipe"]
+	for key: String in ["inputs", "outputs"]:
+		for slot: String in recipe[key]:
+			for p in slot.split("|"):
+				if is_liquid(p):
+					return true
+	return false
+
+
+## Display name of an input slot ("a|b" -> "A oder B").
+func slot_name(slot: String) -> String:
+	var names: Array[String] = []
+	for p in slot.split("|"):
+		names.append(display_name(p))
+	return " oder ".join(names)
+
+
+## Products an entry dock can deliver: solid ones, raw materials first.
+func dock_products() -> Array[String]:
+	var out: Array[String] = []
+	for kind: String in ["raw", "intermediate", "final"]:
+		for id in product_order:
+			if products[id].get("kind", "") == kind and not is_liquid(id):
+				out.append(id)
+	return out
 
 
 ## Nested balance lookup, e.g. [code]bal("belt", "speed_cells_per_s")[/code].

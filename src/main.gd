@@ -3,10 +3,11 @@ extends Node3D
 ## Owns the current tool, selection and the placement ghost.
 ##
 ## Command-line options after "--" (for tests and screenshots):
-##   --demo            build the example chain in the first plot
+##   --demo[=name]     build an example (stahl, pc, musterhalle) in the first plot
 ##   --live            start the first plot in live mode
 ##   --run=<seconds>   advance the simulation before the first frame
 ##   --select=<x,y>    select the entity at that plot cell
+##   --category=<name> open a build-menu category
 ##   --bottlenecks     turn on /showbottlenecks
 ##   --debugstats      turn on /debugstats
 ##   --console         open the console
@@ -128,6 +129,11 @@ func _connect_hud() -> void:
 		_hud.rebuild_plot_list()
 		_focus_plot(p))
 	_hud.command_entered.connect(_run_command)
+	_hud.upgrade_requested.connect(func(id: int) -> void:
+		var err := world.upgrade(current_plot, id)
+		if not err.is_empty():
+			_hud.toast(err)
+		_hud.refresh())
 	_hud.dock_product_chosen.connect(func(id: int, prod: String) -> void:
 		current_plot.sim.set_dock_product(id, prod))
 
@@ -311,7 +317,7 @@ func _try_build(local: Vector2i, rot: int) -> void:
 		_set_belt_dir(local, rot)
 		return
 	var err := world.build(current_plot, tool_def, local, rot)
-	if not err.is_empty() and _drag_mode != "belt":
+	if not err.is_empty() and (_drag_mode != "belt" or err.begins_with("Nicht genug")):
 		_hud.toast(err)
 
 
@@ -349,9 +355,14 @@ func _process(delta: float) -> void:
 func _apply_cmdline() -> void:
 	var args := OS.get_cmdline_user_args()
 	for a in args:
-		if a == "--demo":
+		if a == "--demo" or a.begins_with("--demo="):
+			var which := a.split("=")[1] if a.contains("=") else "stahl"
+			if which == "musterhalle" and current_plot.sim.size.x < 30:
+				current_plot = world.add_plot("gross")
+				_hud.rebuild_plot_list()
+				_focus_plot(current_plot)
 			world.freebuild = true
-			DemoLayouts.steel_chain(world, current_plot)
+			_hud.log_line(_console.run("/demo " + which, current_plot, Vector2i(-1, -1)))
 			world.freebuild = false
 		elif a == "--live":
 			if current_plot.edit_mode:
@@ -364,6 +375,8 @@ func _apply_cmdline() -> void:
 		elif a.begins_with("--select="):
 			var xy := a.split("=")[1].split(",")
 			_select(Vector2i(int(xy[0]), int(xy[1])))
+		elif a.begins_with("--category="):
+			_hud.select_category(a.split("=")[1])
 		elif a == "--bottlenecks":
 			world.show_bottlenecks = true
 		elif a == "--debugstats":

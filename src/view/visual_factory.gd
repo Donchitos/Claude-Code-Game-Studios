@@ -53,6 +53,43 @@ static func build_shapes(visual: Array) -> Node3D:
 	return root
 
 
+## Machine model: its own "visual" list if the data has one, otherwise the
+## sector template from factory_visuals.json scaled to the footprint. Parts
+## with "min_tier" appear from that tier on. Built for rotation 0.
+static func build_machine(reg: DataRegistry, def_id: String, tier: int) -> Node3D:
+	var def: Dictionary = reg.machines[def_id]
+	if def.has("visual"):
+		return build_shapes(def["visual"])
+	var sector: String = def.get("sector", "metall")
+	var templates: Dictionary = reg.visuals.get("templates", {})
+	var palette: Dictionary = reg.visuals.get("palette", {}).get(sector, {})
+	var parts: Array = templates.get(sector, templates.get("metall", []))
+	var fp := reg.footprint(def_id, 0)
+	var w := fp.x * CELL
+	var d := fp.y * CELL
+	var accent := "#cccccc"
+	var outs: Dictionary = def["recipe"]["outputs"]
+	if not outs.is_empty():
+		accent = String(reg.products.get(outs.keys()[0], {}).get("color", accent))
+	var visual: Array = []
+	for part: Dictionary in parts:
+		if int(part.get("min_tier", 0)) > tier:
+			continue
+		var sz: Array = part["size"]
+		var pos: Array = part["pos"]
+		var col := String(part.get("color", "base"))
+		col = accent if col == "accent" else String(palette.get(col, col))
+		var size: Array
+		if part.get("shape", "box") == "cylinder":
+			var dia := float(sz[0]) * minf(w, d)
+			size = [dia, float(sz[1]), dia]
+		else:
+			size = [float(sz[0]) * w, float(sz[1]), float(sz[2]) * d]
+		visual.append({"shape": part.get("shape", "box"), "size": size,
+			"pos": [float(pos[0]) * w, float(pos[1]), float(pos[2]) * d], "color": col})
+	return build_shapes(visual)
+
+
 ## Flat arrow (chevron) pointing along grid direction [param dir].
 static func arrow(dir: int, color: Color, length: float = 0.9) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()

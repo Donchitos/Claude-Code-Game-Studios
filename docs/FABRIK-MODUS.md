@@ -1,11 +1,15 @@
-# Fabrik-Modus (Phase 0) – Schritt 1
+# Fabrik-Modus (Phase 0) – Stand Schritt 2
 
 ## Starten
 1. Godot 4.7.2 installieren (godotengine.org, Standard-Version, nicht .NET).
 2. In Godot "Importieren" → `project.godot` in diesem Ordner wählen → F5.
 
-Für einen schnellen Einstieg: Konsole öffnen (F1 oder ^), `/demo` eingeben,
-dann Tab drücken (Live-Modus).
+Für einen schnellen Einstieg: Konsole öffnen (F1 oder ^) und eines der
+Beispiele bauen, dann Tab drücken (Live-Modus):
+- `/demo stahl`: Erz → Eisen → Stahl → Bleche
+- `/demo pc`: PC-Endmontage, gefüttert von fünf Zuliefer-Docks
+- `/demo musterhalle`: je Sektor eine Maschine in Stufe I, II und III
+  (braucht ein grosses Grundstück: `/addplot gross`)
 
 ## Steuerung
 | Aktion | Eingabe |
@@ -28,6 +32,15 @@ dann Tab drücken (Live-Modus).
 - Ein gerades Band trägt 60 Stück pro Minute, ein Band in einer Kurve nur 36.
 - Die Ampel bewertet die letzte Minute: grün ab 90 % Auslastung, gelb wartet
   meist auf Nachschub, rot ist meist blockiert.
+- Maschinen lassen sich im Edit-Modus im Infofeld rechts auf Stufe II
+  (×1.5) und III (×2.2) ausbauen. Abriss gibt alles zurück, auch den Ausbau.
+- Eingangs-Docks liefern jedes feste Produkt (Liste im Infofeld), nicht nur
+  Rohstoffe. So kommt z. B. Kunststoff-Granulat in die Fabrik, solange es
+  keine Rohrleitungen gibt.
+- Maschinen mit Flüssigkeiten (Raffinerien, Chemiewerke, Käserei …) sind im
+  Baumenü gesperrt, bis Rohrleitungen kommen (Schritt 3).
+- Baumenü: Kategorie wählen oder suchen, z. B. "Kupfer" findet alle
+  Maschinen, die Kupfer brauchen oder herstellen.
 
 ## Daten
 Produkte, Rezepte, Maschinen, Docks und alle Zahlen stehen in

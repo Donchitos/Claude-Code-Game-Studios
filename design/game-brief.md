@@ -40,9 +40,9 @@ Ab der ersten zweistufigen Kette (z. B. Stahl → Bleche) reichen Puffer und Ban
 
 ## Features
 - [x] Testareal mit Raster und Fabrik-Grundstücken (10×10 / 20×20 / 30×30), Live-/Edit-Modus
-- [ ] Datengetriebene Produkte, Rezepte und Maschinen (Stufen I–III) aus JSON; alle Rezepte der kanonischen Liste *(Schritt 1: Datenschicht steht, erst die Stahlkette eingetragen)*
+- [ ] Datengetriebene Produkte, Rezepte und Maschinen (Stufen I–III) aus JSON; alle Rezepte der kanonischen Liste *(Schritt 2: alle 84 Maschinen und 121 Produkte als Daten, Stufen I–III ausbaubar; die 12 Maschinen mit Flüssigkeiten brauchen Rohrleitungen aus Schritt 3)*
 - [ ] Förderbänder, Rohrleitungen, Palettierer/Entpacker (fest und flüssig); Layout beeinflusst Durchsatz *(Schritt 1: Bänder mit Kurven-Malus fertig)*
-- [ ] Docks (Lkw/Zug) mit fixer Rohstoffrate; Dock-zu-Dock-Kopplung benachbarter Fabriken *(Schritt 1: Lkw-Docks fertig)*
+- [ ] Docks (Lkw/Zug) mit fixer Rohstoffrate; Dock-zu-Dock-Kopplung benachbarter Fabriken *(Lkw-Docks fertig; Eingangs-Docks liefern jedes feste Produkt, auch Zwischenprodukte)*
 - [ ] Lagerhaus mit Regalen, Stapler-Strecken und kollisionsfreien Staplern; Maschinenpuffer *(Schritt 1: Maschinenpuffer fertig)*
 - [x] Stats-Panel pro Maschine und Fabrik, Tooltips, Debug-Konsole mit allen Befehlen
 - [ ] Blueprints speichern und platzieren; mehrstöckige Fabriken; Speichern/Laden; Soundeffekte
@@ -60,12 +60,12 @@ Ab der ersten zweistufigen Kette (z. B. Stahl → Bleche) reichen Puffer und Ban
 - Dock-Kopplung mehrerer Fabriken · later
 - Blueprint-System · later
 - Mehrstöckige Fabriken · later
-- Maschinen-Stufen I–III · later
+- Maschinen-Stufen I–III · in the slice
 - Baukosten (rudimentär) · later
 - Speichern & Laden · later
 - Soundeffekte · later
 - GUI im Glassmorphism-Stil · thin stand-in *(guessed)*
-- Sektor-spezifische 3D-Modelle · thin stand-in *(guessed)* (Platzhalter bis Asset-Anfragen erfüllt sind)
+- Sektor-spezifische 3D-Modelle · thin stand-in *(guessed)* (Baukasten-Formen pro Sektor bis echte Modelle da sind)
 
 ## Keep
 -
@@ -88,7 +88,7 @@ Ab der ersten zweistufigen Kette (z. B. Stahl → Bleche) reichen Puffer und Ban
 
 ## Build order
 1. Vertikaler Schnitt: Testareal + ein Grundstück, Edit-/Live-Modus, JSON-Datenschicht, Bänder, Dock mit fixer Rate, eine Kette Eisenerz + Kohle → Eisen → Stahl, Stats-Panel und `/showbottlenecks`, Debug-Konsole (`/spawnbox`, `/god`, `/help`). Beweist: Layout ändert den Durchsatz messbar.
-2. Alle festen Rezepte und Maschinen (Stufen I–III) aus den Daten, unterschiedliche Rastergrössen; erstes Referenzprodukt (PC) baubar.
+2. Alle festen Rezepte und Maschinen (Stufen I–III) aus den Daten, unterschiedliche Rastergrössen; erstes Referenzprodukt (PC) baubar. *(gebaut; Kunststoff-Granulat kommt bis Schritt 3 per Dock, weil es aus Rohöl entsteht. Ergänzt: Gehäusefertigung (PC) aus Aluminium- und Stahlblechen für das PC-Gehäuse.)*
 3. Rohrleitungen, Flüssigkeiten, Palettierer/Entpacker.
 4. Mehrere Grundstücke mit Dock-Kopplung; Blueprints.
 5. Lagerhaus mit Regalen, Stapler-Strecken und Staplern.

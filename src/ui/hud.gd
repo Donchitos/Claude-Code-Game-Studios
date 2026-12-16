@@ -11,6 +11,7 @@ signal plot_chosen(index: int)
 signal plot_added(size_id: String)
 signal command_entered(line: String)
 signal dock_product_chosen(dock_id: int, product: String)
+signal upgrade_requested(machine_id: int)
 
 var game: Node   ## Main; read-only access to world, current plot, selection, tool
 var _root: Control
@@ -23,6 +24,11 @@ var _money_lbl: Label
 var _time_lbl: Label
 var _build_box: VBoxContainer
 var _tool_btns: Dictionary = {}   ## key -> Button
+var _fixed_tool_btns: Dictionary = {}
+var _search: LineEdit
+var _category: OptionButton
+var _categories: Array[String] = []
+var _list: VBoxContainer
 var _info_title: Label
 var _info_text: RichTextLabel
 var _info_spark: Sparkline
@@ -94,7 +100,7 @@ func _build_top_bar() -> void:
 	holder.anchor_left = 0.0
 	holder.anchor_right = 1.0
 	holder.offset_top = 12
-	holder.offset_left = 250
+	holder.offset_left = 300
 	holder.offset_right = -340
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(holder)
@@ -117,7 +123,7 @@ func _build_top_bar() -> void:
 	h.add_child(add)
 	h.add_child(VSeparator.new())
 	_mode_btn = _button("Bearbeiten")
-	_mode_btn.custom_minimum_size.x = 120
+	_mode_btn.custom_minimum_size.x = 0
 	_mode_btn.pressed.connect(func() -> void: mode_toggled.emit())
 	h.add_child(_mode_btn)
 	h.add_child(VSeparator.new())
@@ -134,15 +140,15 @@ func _build_top_bar() -> void:
 	_money_lbl.custom_minimum_size.x = 90
 	h.add_child(_money_lbl)
 	_time_lbl = Label.new()
-	_time_lbl.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
-	_time_lbl.custom_minimum_size.x = 44
-	h.add_child(_time_lbl)
 
 
 func _build_build_menu() -> void:
 	var p := _panel(_root)
-	p.position = Vector2(12, 12)
-	p.custom_minimum_size.x = 230
+	p.anchor_bottom = 1.0
+	p.offset_left = 12
+	p.offset_top = 12
+	p.offset_right = 302
+	p.offset_bottom = -40
 	var v := VBoxContainer.new()
 	p.add_child(v)
 	_build_box = v
@@ -150,25 +156,93 @@ func _build_build_menu() -> void:
 	title.text = "Bauen"
 	title.add_theme_font_size_override("font_size", 18)
 	v.add_child(title)
-	_add_tool_button(v, "select", "", "Auswählen (Esc)")
-	_add_tool_button(v, "demolish", "", "Abreissen (X)")
+	var tools := HBoxContainer.new()
+	v.add_child(tools)
+	for t: Array in [["select", "Auswählen"], ["demolish", "Abreissen"]]:
+		var b := _button(t[1], true)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var kind: String = t[0]
+		b.pressed.connect(func() -> void: tool_chosen.emit(kind, ""))
+		tools.add_child(b)
+		_fixed_tool_btns[kind + ":"] = b
+	_search = LineEdit.new()
+	_search.placeholder_text = "Suchen (Maschine oder Produkt)"
+	_search.clear_button_enabled = true
+	_search.text_changed.connect(func(_t: String) -> void: _fill_build_list())
+	v.add_child(_search)
+	_category = OptionButton.new()
+	_category.focus_mode = Control.FOCUS_NONE
+	_category.add_item("Logistik & Docks")
 	var reg: DataRegistry = game.world.reg
-	var cats := {}
+	_categories = ["__logistik"]
 	for id in reg.machine_order:
 		var c: String = reg.machines[id].get("category", "Maschinen")
-		if not cats.has(c):
-			cats[c] = []
-		cats[c].append(id)
-	for c: String in cats:
-		_section(v, c)
-		for id: String in cats[c]:
-			_add_tool_button(v, "build", id, "%s  ·  %s" % [reg.display_name(id), WorldSim.format_money(game.world.cost_of(id))])
-	_section(v, "Logistik")
-	for id: String in reg.logistics:
-		_add_tool_button(v, "build", id, "%s (B)  ·  %s" % [reg.display_name(id), WorldSim.format_money(game.world.cost_of(id))])
-	_section(v, "Docks")
-	for id in reg.dock_order:
-		_add_tool_button(v, "build", id, "%s  ·  %s" % [reg.display_name(id), WorldSim.format_money(game.world.cost_of(id))])
+		if not _categories.has(c):
+			_categories.append(c)
+			_category.add_item(c)
+	_category.add_item("Alle Maschinen")
+	_categories.append("__alle")
+	_category.item_selected.connect(func(_i: int) -> void: _fill_build_list())
+	v.add_child(_category)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	v.add_child(scroll)
+	_list = VBoxContainer.new()
+	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(_list)
+	_fill_build_list()
+
+
+## Shows the build list of a category by its display name (used by --category).
+func select_category(name: String) -> void:
+	var i := _categories.find(name)
+	if i >= 0:
+		_category.select(i)
+		_fill_build_list()
+
+
+## Rebuilds the machine list from the category and the search text.
+func _fill_build_list() -> void:
+	for c in _list.get_children():
+		c.queue_free()
+	_tool_btns = _fixed_tool_btns.duplicate()
+	var reg: DataRegistry = game.world.reg
+	var q := _search.text.strip_edges().to_lower()
+	var cat: String = _categories[_category.selected]
+	if q.is_empty() and cat == "__logistik":
+		for id: String in reg.logistics:
+			_add_tool_button(_list, "build", id, "%s (B)" % reg.display_name(id))
+		for id in reg.dock_order:
+			_add_tool_button(_list, "build", id, reg.display_name(id))
+		return
+	var stage_names := {"1": "Stufe 1", "2": "Stufe 2", "3": "Stufe 3", "4": "Stufe 4", "final": "Endmontage"}
+	var last_stage := ""
+	for id in reg.machine_order:
+		var def: Dictionary = reg.machines[id]
+		if not q.is_empty():
+			if not _matches(id, q):
+				continue
+		elif cat != "__alle" and def.get("category", "") != cat:
+			continue
+		var st := String(def.get("stage", ""))
+		if st != last_stage and q.is_empty():
+			_section(_list, stage_names.get(st, st))
+			last_stage = st
+		_add_tool_button(_list, "build", id, reg.display_name(id))
+
+
+## Search hit on the machine name or any product it uses or makes.
+func _matches(id: String, q: String) -> bool:
+	var reg: DataRegistry = game.world.reg
+	if reg.display_name(id).to_lower().contains(q):
+		return true
+	var recipe: Dictionary = reg.machines[id]["recipe"]
+	for key: String in ["inputs", "outputs"]:
+		for slot: String in recipe[key]:
+			if reg.slot_name(slot).to_lower().contains(q):
+				return true
+	return false
 
 
 func _section(v: VBoxContainer, text: String) -> void:
@@ -180,19 +254,27 @@ func _section(v: VBoxContainer, text: String) -> void:
 
 
 func _add_tool_button(v: VBoxContainer, kind: String, def_id: String, text: String) -> void:
-	var b := _button(text, true)
+	var reg: DataRegistry = game.world.reg
+	var b := _button("%s  ·  %s" % [text, WorldSim.format_money(game.world.cost_of(def_id))], true)
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.add_theme_font_size_override("font_size", 14)
 	b.pressed.connect(func() -> void: tool_chosen.emit(kind, def_id))
-	if not def_id.is_empty() and game.world.reg.machines.has(def_id):
-		var rates: Dictionary = game.world.reg.machine_target_rates(def_id)
-		var recipe: Dictionary = game.world.reg.machines[def_id]["recipe"]
+	if reg.machines.has(def_id):
+		var rates: Dictionary = reg.machine_target_rates(def_id)
+		var recipe: Dictionary = reg.machines[def_id]["recipe"]
 		var ins: Array[String] = []
-		for pid: String in recipe["inputs"]:
-			ins.append("%d %s" % [int(recipe["inputs"][pid]), game.world.reg.display_name(pid)])
+		for slot: String in recipe["inputs"]:
+			ins.append("%d %s" % [int(recipe["inputs"][slot]), reg.slot_name(slot)])
 		var outs: Array[String] = []
 		for pid: String in rates:
-			outs.append("%.0f %s/min" % [float(rates[pid]), game.world.reg.display_name(pid)])
-		b.tooltip_text = "%s → %s\nZyklus %.1f s, Grösse %s" % [" + ".join(ins), ", ".join(outs), float(recipe["craft_time"]), str(game.world.reg.footprint(def_id, 0))]
+			outs.append("%.1f %s/min" % [float(rates[pid]), reg.display_name(pid)])
+		var fp := reg.footprint(def_id, 0)
+		b.tooltip_text = "%s → %s\nZyklus %.1f s · Grösse %d×%d Zellen" % [" + ".join(ins), ", ".join(outs), float(recipe["craft_time"]), fp.x, fp.y]
+		if reg.needs_pipes(def_id):
+			b.tooltip_text += "\nBraucht Rohrleitungen (kommen in Schritt 3)."
+			b.set_meta("needs_pipes", true)
 	v.add_child(b)
 	_tool_btns[kind + ":" + def_id] = b
 
@@ -250,7 +332,7 @@ func _build_console() -> void:
 	_console.anchor_bottom = 1.0
 	_console.anchor_left = 0.0
 	_console.anchor_right = 1.0
-	_console.offset_left = 260
+	_console.offset_left = 310
 	_console.offset_right = -344
 	_console.offset_top = -250
 	_console.offset_bottom = -40
@@ -350,15 +432,17 @@ func refresh() -> void:
 	if w.freebuild and not w.infinite_money:
 		_money_lbl.text += " (frei)"
 	_time_lbl.text = _fmt_time(plot.sim.time) if plot else ""
-	_mode_btn.text = "Edit (Zeit steht)" if plot and plot.edit_mode else "Live (läuft)"
+	_mode_btn.text = ("Edit (Zeit steht)" if plot.edit_mode else "Live · %s" % _fmt_time(plot.sim.time)) if plot else ""
 	_pause_btn.button_pressed = w.paused
 	for s: int in _speed_btns:
 		(_speed_btns[s] as Button).button_pressed = (not w.paused and w.speed == s)
 	var tool_key: String = game.tool_kind + ":" + game.tool_def
 	for k: String in _tool_btns:
 		var b: Button = _tool_btns[k]
+		if not is_instance_valid(b):
+			continue
 		b.button_pressed = (k == tool_key)
-		b.disabled = plot == null or (not plot.edit_mode and k.begins_with("build"))
+		b.disabled = plot == null or (not plot.edit_mode and k.begins_with("build")) or b.has_meta("needs_pipes")
 	_refresh_info()
 
 
@@ -378,8 +462,8 @@ func _refresh_info() -> void:
 		var m: SimMachine = plot.sim.machines[sel["id"]]
 		var target: Dictionary = reg.machine_target_rates(m.def_id, m.tier)
 		var main_out: String = target.keys()[0]
-		var tiers: Array = reg.machines[m.def_id].get("tiers", [])
-		_info_title.text = "%s  (Stufe %s)" % [reg.display_name(m.def_id), tiers[m.tier]["name"] if not tiers.is_empty() else "I"]
+		var tiers: Array = reg.tiers_of(m.def_id)
+		_info_title.text = "%s  (Stufe %s)" % [reg.display_name(m.def_id), tiers[m.tier]["name"]]
 		var col := UiTheme.ampel(m.health(now), plot.edit_mode)
 		var st := _state_text(m, plot.edit_mode)
 		var ist := m.out_meter.per_minute(now)
@@ -390,7 +474,7 @@ func _refresh_info() -> void:
 		t += "[color=#9aa6b2]Eingang:[/color] "
 		var ins: Array[String] = []
 		for p: String in m.in_buf:
-			ins.append("%s %d" % [reg.display_name(p), int(m.in_buf[p])])
+			ins.append("%s %d" % [reg.slot_name(p), int(m.in_buf[p])])
 		t += ", ".join(ins)
 		t += "\n[color=#9aa6b2]Ausgang:[/color] %d im Puffer, %d Band/Bänder angeschlossen" % [m.out_count(), m.output_belts.size()]
 		if m.output_belts.is_empty():
@@ -398,7 +482,7 @@ func _refresh_info() -> void:
 		_info_text.text = t
 		_info_spark.visible = true
 		_info_spark.set_data(m.history, soll)
-		_set_extra("")
+		_set_extra("machine:%d:%d" % [m.id, m.tier] if plot.edit_mode else "")
 	elif sel.get("kind", "") == "dock" and plot.sim.docks.has(sel["id"]):
 		var d: SimDock = plot.sim.docks[sel["id"]]
 		_info_spark.visible = false
@@ -454,11 +538,11 @@ func _set_extra(key: String) -> void:
 	if key.begins_with("dock:"):
 		var id := int(key.split(":")[1])
 		var l := Label.new()
-		l.text = "Rohstoff wählen:"
+		l.text = "Liefert:"
 		_info_extra.add_child(l)
 		var ob := OptionButton.new()
 		ob.focus_mode = Control.FOCUS_NONE
-		var raws: Array[String] = game.world.reg.raw_products()
+		var raws: Array[String] = game.world.reg.dock_products()
 		var d: SimDock = game.current_plot.sim.docks[id]
 		for i in raws.size():
 			ob.add_item(game.world.reg.display_name(raws[i]))
@@ -466,6 +550,24 @@ func _set_extra(key: String) -> void:
 				ob.select(i)
 		ob.item_selected.connect(func(i: int) -> void: dock_product_chosen.emit(id, raws[i]))
 		_info_extra.add_child(ob)
+	elif key.begins_with("machine:"):
+		var parts := key.split(":")
+		var id := int(parts[1])
+		var m: SimMachine = game.current_plot.sim.machines.get(id)
+		if m == null:
+			return
+		var reg: DataRegistry = game.world.reg
+		var cost := reg.upgrade_cost(m.def_id, m.tier)
+		var b := _button("")
+		if cost < 0.0:
+			b.text = "Höchste Stufe erreicht"
+			b.disabled = true
+		else:
+			var tiers: Array = reg.tiers_of(m.def_id)
+			b.text = "Auf Stufe %s ausbauen · %s" % [tiers[m.tier + 1]["name"], WorldSim.format_money(cost)]
+			b.tooltip_text = "Stufe %s arbeitet %.1f-mal so schnell wie Stufe I." % [tiers[m.tier + 1]["name"], float(tiers[m.tier + 1]["speed"])]
+			b.pressed.connect(func() -> void: upgrade_requested.emit(id))
+		_info_extra.add_child(b)
 
 
 func _state_text(m: SimMachine, edit: bool) -> String:
