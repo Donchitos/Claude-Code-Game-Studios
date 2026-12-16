@@ -14,7 +14,7 @@ const HELP := {
 	"/debugstats": "Live-Zahlen über jeder Maschine (an/aus)",
 	"/showbottlenecks": "Blockierte und wartende Maschinen markieren (an/aus)",
 	"/god": "/money infinite + /freebuild + /unlockall",
-	"/demo [stahl|pc|oel|kette|lager|musterhalle]": "Beispiel bauen: Stahlkette, PC-Endmontage mit Zulieferungen, Raffinerie mit Rohrleitungen und Paletten, zwei gekoppelte Fabriken (Stahl → Rohrwerk), Lagerhaus mit Regalen und Staplern, oder je Sektor eine Maschine in Stufe I–III (Gross)",
+	"/demo [stahl|pc|oel|kette|lager|stockwerke|musterhalle]": "Beispiel bauen: Stahlkette, PC-Endmontage mit Zulieferungen, Raffinerie mit Rohrleitungen und Paletten, zwei gekoppelte Fabriken (Stahl → Rohrwerk), Lagerhaus mit Regalen und Staplern, Hochofen im OG 1 mit Vertikal-Förderbändern, oder je Sektor eine Maschine in Stufe I–III (Gross)",
 	"/blueprint save <name>": "Aktuelle Fabrik als Blueprint speichern",
 	"/blueprint place <name>": "Blueprint als neue Fabrik ins Testareal setzen",
 	"/blueprint list, /blueprint delete <name>": "Blueprints anzeigen oder löschen",
@@ -66,8 +66,10 @@ func run(line: String, plot: FactoryPlot, cursor: Vector2i) -> String:
 		"/clearfactory":
 			if plot == null:
 				return "Keine Fabrik ausgewählt."
-			plot.sim.clear()
-			return "%s geleert." % plot.name
+			for f: FactorySim in plot.floors:
+				f.clear()
+			plot.verticals.clear()
+			return "%s geleert (alle Stockwerke)." % plot.name
 		"/unlockall":
 			world.unlock_all = true
 			return "Alles freigeschaltet."
@@ -98,6 +100,7 @@ func run(line: String, plot: FactoryPlot, cursor: Vector2i) -> String:
 			if plot == null:
 				return "Keine Fabrik ausgewählt."
 			var which := args[0].to_lower() if not args.is_empty() else "stahl"
+			plot.current_floor = 0
 			var err := ""
 			match which:
 				"stahl":
@@ -110,10 +113,12 @@ func run(line: String, plot: FactoryPlot, cursor: Vector2i) -> String:
 					err = DemoLayouts.coupled_chain(world, plot)
 				"lager":
 					err = DemoLayouts.warehouse(world, plot)
+				"stockwerke", "stock":
+					err = DemoLayouts.two_floors(world, plot)
 				"musterhalle":
 					err = DemoLayouts.showroom(world, plot)
 				_:
-					return "Unbekanntes Beispiel. Möglich: stahl, pc, oel, kette, lager, musterhalle"
+					return "Unbekanntes Beispiel. Möglich: stahl, pc, oel, kette, lager, stockwerke, musterhalle"
 			return err if not err.is_empty() else "Beispiel gebaut. Mit Tab in den Live-Modus wechseln."
 		"/blueprint":
 			return _blueprint(args, plot)

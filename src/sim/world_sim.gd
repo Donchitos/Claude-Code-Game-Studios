@@ -72,15 +72,23 @@ func cost_of(def_id: String) -> float:
 	return float(reg.get_def(def_id).get("cost", 0.0))
 
 
-## Builds on [param plot]; checks money. Returns "" or an error text.
+## Builds on the current floor of [param plot]; checks money. Returns ""
+## or an error text. Floor connections join this floor and the one above.
 func build(plot: FactoryPlot, def_id: String, local: Vector2i, rotation: int) -> String:
-	var err := plot.sim.placement_error(def_id, local, rotation)
+	var vertical := reg.logistics_kind(def_id) == "vertical"
+	var err := plot.vertical_error(def_id, local, plot.current_floor) if vertical else plot.sim.placement_error(def_id, local, rotation)
+	if err.is_empty() and reg.docks.has(def_id) and plot.current_floor != 0:
+		err = "Docks nur im Erdgeschoss"
 	if not err.is_empty():
 		return err
 	var cost := cost_of(def_id)
 	if not _free() and money < cost:
 		return "Nicht genug Geld (%s benötigt)" % format_money(cost)
-	if plot.sim.place(def_id, local, rotation) < 0:
+	if vertical:
+		err = plot.place_vertical(def_id, local, plot.current_floor)
+		if not err.is_empty():
+			return err
+	elif plot.sim.place(def_id, local, rotation) < 0:
 		return "Platzieren fehlgeschlagen"
 	if not _free():
 		_set_money(money - cost)
@@ -116,10 +124,16 @@ func invested(m: SimMachine) -> float:
 ## Demolishes at [param local]; refunds the full price (with upgrades).
 ## Returns the removed def id.
 func demolish(plot: FactoryPlot, local: Vector2i) -> String:
+	var v := plot.vertical_at(plot.current_floor, local)
+	if not v.is_empty() and not plot.sim.pipes.has(local):
+		var vid := plot.remove_vertical(v)
+		if not _free():
+			_set_money(money + cost_of(vid) * float(reg.bal("refund_factor", "", 1.0)))
+		return vid
 	var m := plot.sim.machine_at(local)
 	var refund := invested(m) if m != null else 0.0
 	var dk := plot.sim.dock_at(local)
-	if dk != null and not plot.sim.pipes.has(local):
+	if dk != null and plot.current_floor == 0 and not plot.sim.pipes.has(local):
 		unlink_dock(plot, dk.id)
 	var removed := plot.sim.remove_at(local)
 	if m == null and not removed.is_empty():
@@ -129,13 +143,44 @@ func demolish(plot: FactoryPlot, local: Vector2i) -> String:
 	return removed
 
 
+## Price of one more floor on [param plot].
+func floor_cost(plot: FactoryPlot) -> float:
+	var sz := plot.ground().size
+	return float(reg.bal("floors", "cost_per_cell", 20.0)) * sz.x * sz.y
+
+
+## Adds a floor on top of [param plot]. Returns "" or an error text.
+func add_floor(plot: FactoryPlot) -> String:
+	var cost := floor_cost(plot)
+	if not _free() and money < cost:
+		return "Nicht genug Geld (%s benötigt)" % format_money(cost)
+	var err := plot.add_floor(int(reg.bal("floors", "max", 4)))
+	if not err.is_empty():
+		return err
+	if not _free():
+		_set_money(money - cost)
+	plots_changed.emit()
+	return ""
+
+
+## Removes the empty top floor of [param plot] and refunds it.
+func remove_top_floor(plot: FactoryPlot) -> String:
+	var err := plot.remove_top_floor()
+	if not err.is_empty():
+		return err
+	if not _free():
+		_set_money(money + floor_cost(plot) * float(reg.bal("refund_factor", "", 1.0)))
+	plots_changed.emit()
+	return ""
+
+
 ## Couples the exit dock [param exit_id] of [param a] to the entry dock
 ## [param entry_id] of another plot [param b]. Returns "" or an error text.
 func link_docks(a: FactoryPlot, exit_id: int, b: FactoryPlot, entry_id: int) -> String:
 	if a == b:
 		return "Nur Docks verschiedener Fabriken lassen sich koppeln"
-	var out: SimDock = a.sim.docks.get(exit_id)
-	var inn: SimDock = b.sim.docks.get(entry_id)
+	var out: SimDock = a.ground().docks.get(exit_id)
+	var inn: SimDock = b.ground().docks.get(entry_id)
 	if out == null or out.is_input:
 		return "Kein Ausgangs-Dock"
 	if inn == null or not inn.is_input or inn.is_spawnbox:
@@ -147,8 +192,8 @@ func link_docks(a: FactoryPlot, exit_id: int, b: FactoryPlot, entry_id: int) -> 
 	inn.linked = true
 	links.append({"from": [a.id, exit_id], "to": [b.id, entry_id]})
 	links_changed.emit()
-	a.sim.layout_changed.emit()
-	b.sim.layout_changed.emit()
+	a.ground().layout_changed.emit()
+	b.ground().layout_changed.emit()
 	return ""
 
 
@@ -170,7 +215,7 @@ func link_of(plot: FactoryPlot, dock_id: int) -> Dictionary:
 ## Dock at one end of a link: [param side] is "from" or "to".
 func link_dock(l: Dictionary, side: String) -> SimDock:
 	var p := plot_by_id(int(l[side][0]))
-	return p.sim.docks.get(int(l[side][1])) if p != null else null
+	return p.ground().docks.get(int(l[side][1])) if p != null else null
 
 
 func _drop_link(l: Dictionary) -> void:
@@ -181,7 +226,7 @@ func _drop_link(l: Dictionary) -> void:
 			d.linked = false
 			d.outbox.clear()
 			d.inbox.clear()
-			plot_by_id(int(l[side][0])).sim.layout_changed.emit()
+			plot_by_id(int(l[side][0])).ground().layout_changed.emit()
 	links_changed.emit()
 
 
@@ -215,7 +260,7 @@ func place_blueprint(layout: Dictionary, err: Array[String]) -> FactoryPlot:
 		return null
 	var plot := add_plot(size_id)
 	plot.name = "%s (%s)" % [plot.name, layout.get("name", "Blueprint")]
-	var e := Blueprint.build_into(plot.sim, layout)
+	var e := Blueprint.build_into(plot, layout)
 	if not e.is_empty():
 		err.append(e)
 	if not _free():
@@ -253,7 +298,7 @@ func tick(real_dt: float) -> void:
 func advance(dt: float) -> void:
 	for p in plots:
 		if not p.edit_mode:
-			p.sim.step(dt)
+			p.step(dt)
 	if not links.is_empty():
 		_transfer()
 	_hist_acc += dt
@@ -262,10 +307,11 @@ func advance(dt: float) -> void:
 		for p in plots:
 			if p.edit_mode:
 				continue
-			for m: SimMachine in p.sim.machines.values():
-				m.history.append(m.out_meter.per_minute(p.sim.time))
-				if m.history.size() > _hist_max:
-					m.history = m.history.slice(m.history.size() - _hist_max)
+			for f: FactorySim in p.floors:
+				for m: SimMachine in f.machines.values():
+					m.history.append(m.out_meter.per_minute(f.time))
+					if m.history.size() > _hist_max:
+						m.history = m.history.slice(m.history.size() - _hist_max)
 
 
 static func format_money(v: float) -> String:

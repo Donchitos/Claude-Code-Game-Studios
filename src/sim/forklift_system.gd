@@ -265,7 +265,7 @@ func pickup_places() -> Dictionary:
 		var parts := key.split(":")
 		if parts[0] == "dock":
 			var d: SimDock = sim.docks[int(parts[1])]
-			if d.is_input and not d.is_spawnbox:
+			if d.is_input and not d.is_spawnbox and _pallet_dock(d):
 				out[key] = d.cell
 		elif parts[0] == "conv":
 			var cv: SimConverter = sim.converters[int(parts[1])]
@@ -284,7 +284,7 @@ func target_places() -> Dictionary:
 		var parts := key.split(":")
 		if parts[0] == "dock":
 			var d: SimDock = sim.docks[int(parts[1])]
-			if not d.is_input:
+			if not d.is_input and _pallet_dock(d):
 				out[key] = d.cell
 		elif parts[0] == "conv":
 			var cv: SimConverter = sim.converters[int(parts[1])]
@@ -293,6 +293,11 @@ func target_places() -> Dictionary:
 		elif parts[0] == "rack":
 			out[RACKS] = Vector2i(-1, -1)
 	return out
+
+
+## Truck docks, and of the floor connections only the freight lift.
+func _pallet_dock(d: SimDock) -> bool:
+	return not d.vertical or String(sim.reg.get_def(d.def_id).get("carries", "")) == "pallets"
 
 
 ## Station key of the dock or converter at [param c], or [code]RACKS[/code]

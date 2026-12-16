@@ -1,4 +1,4 @@
-# Fabrik-Modus (Phase 0) – Stand Schritt 5
+# Fabrik-Modus (Phase 0) – Stand Schritt 6a (Stockwerke)
 
 ## Starten
 1. Godot 4.7.2 installieren (godotengine.org, Standard-Version, nicht .NET).
@@ -16,6 +16,9 @@ Beispiele bauen, dann Tab drücken (Live-Modus):
 - `/demo lager`: Lagerhaus mit 18 Regalen, Stapler-Strecken und 9 Staplern;
   je zwei Stapler holen an drei Eingangs-Docks ab und bringen ins Regal,
   drei bringen aus dem Regal zum Ausgangs-Dock – das Lager füllt sich
+- `/demo stockwerke`: Erz und Kohle fahren per Vertikal-Förderband ins
+  OG 1 zum Hochofen, das Eisen kommt per Vertikal-Förderband wieder ins EG
+  zum Ausgangs-Dock (Bild auf/ab wechselt das Stockwerk)
 - `/demo musterhalle`: je Sektor eine Maschine in Stufe I, II und III
   (braucht ein grosses Grundstück: `/addplot gross`)
 
@@ -31,6 +34,7 @@ Beispiele bauen, dann Tab drücken (Live-Modus):
 | Kamera schwenken | Rechte Maustaste ziehen, WASD |
 | Kamera drehen/neigen | Mittlere Maustaste oder Shift + rechte Maustaste, Q/E |
 | Zoom | Mausrad |
+| Stockwerk wechseln | Pfeil-Buttons unten rechts, oder Bild auf / Bild ab |
 | Live/Edit umschalten | Tab (Edit-Modus hält die Zeit an) |
 | Pause / Tempo | Leertaste, 1 / 2 / 3 |
 | Debug-Konsole | F1 oder ^ |
@@ -114,10 +118,30 @@ Beispiele bauen, dann Tab drücken (Live-Modus):
   (Regale voll, zu wenige Stapler oder Verlade-Docks am Limit).
   Regal und Stapler lassen sich anklicken.
 
+### Stockwerke
+- Unten rechts: "+ Stockwerk" baut ein Stockwerk obendrauf (Edit-Modus,
+  Preis im Tooltip, Platzhalter 20 $ pro Rasterzelle, höchstens 4
+  Stockwerke mit EG). "−" reisst das oberste ab, wenn es leer ist.
+- Jedes Stockwerk hat ein eigenes Raster in Grundstücksgrösse. Gezeigt
+  wird das gewählte Stockwerk und alles darunter; Stockwerke darüber sind
+  ausgeblendet.
+- Lkw-Docks gibt es nur im Erdgeschoss.
+- Verbindungen (Kategorie "Stockwerke") werden im unteren Stockwerk gebaut
+  und belegen dieselbe Zelle im Stockwerk darüber:
+  - Vertikal-Förderband: Stückgut, 60 pro min, 2 s Fahrt.
+  - Lastenaufzug: Paletten, 4 pro min, 6 s Fahrt; Band oder Stapler bringt
+    und holt ab (Abholen bei / Bringen zu: Lastenaufzug).
+  - Steigleitung: Flüssigkeit vom Rohrnetz am einen Ende ins Rohrnetz am
+    anderen, 1'200 L pro min.
+- Richtung: zuerst rauf. Verbindung anklicken → "Richtung umdrehen"
+  (Ware, die gerade unterwegs ist, geht dabei verloren).
+- Blueprints nehmen alle Stockwerke und Verbindungen mit.
+
 ### Blueprints
 - Ohne Auswahl zeigt das Infofeld die Fabrik; dort Namen eingeben und
   "Als Blueprint" speichern. Gespeichert wird die ganze Fabrik: Maschinen
-  mit Stufe, Bänder, Rohre, Umwandler und Docks mit ihrer Einstellung.
+  mit Stufe, Bänder, Rohre, Umwandler und Docks mit ihrer Einstellung,
+  Lager und Stapler-Aufträge, alle Stockwerke.
 - "+ Fabrik" → Blueprint wählen setzt eine Kopie als neues Grundstück ins
   Testareal und kostet den vollen Baupreis. Die Kopie ist unabhängig vom
   Original. Kopplungen werden nicht mitkopiert.

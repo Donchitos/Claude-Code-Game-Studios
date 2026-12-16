@@ -15,6 +15,8 @@ const COLOR_MAGENTA := Color("#b04fc9")
 
 var world: WorldSim
 var plot: FactoryPlot
+var sim: FactorySim              ## the floor this view shows
+var floor_idx := 0
 var _entities: Node3D
 var _items: MultiMeshInstance3D
 var _pal_base: MultiMeshInstance3D
@@ -31,10 +33,13 @@ var _floor_mat: ShaderMaterial
 var _t := 0.0
 
 
-func setup(w: WorldSim, p: FactoryPlot) -> void:
+## Shows floor [param f] of [param p], raised by the floor height.
+func setup(w: WorldSim, p: FactoryPlot, f: int = 0) -> void:
 	world = w
 	plot = p
-	position = Vector3(p.origin.x * CELL, 0.0, p.origin.y * CELL)
+	floor_idx = f
+	sim = p.floors[f]
+	position = Vector3(p.origin.x * CELL, f * floor_height(w.reg), p.origin.y * CELL)
 	for id: String in w.reg.products:
 		_product_colors[id] = Color(String(w.reg.products[id].get("color", "#cccccc")))
 	_build_floor()
@@ -68,7 +73,7 @@ func setup(w: WorldSim, p: FactoryPlot) -> void:
 	tank.radial_segments = 16
 	tank.material = item_mat
 	_pal_tank = _multimesh(tank, true)
-	p.sim.layout_changed.connect(rebuild)
+	sim.layout_changed.connect(rebuild)
 	rebuild()
 
 
@@ -84,7 +89,7 @@ func _multimesh(mesh: Mesh, colored: bool) -> MultiMeshInstance3D:
 
 
 func _build_floor() -> void:
-	var sz := plot.sim.size
+	var sz := sim.size
 	var mi := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(sz.x * CELL, sz.y * CELL)
@@ -97,12 +102,19 @@ func _build_floor() -> void:
 	add_child(mi)
 	var name_label := Label3D.new()
 	name_label.text = "%s · %s %d×%d" % [plot.name, world.reg.plot_sizes[plot.size_id]["name"], sz.x, sz.y]
+	if floor_idx > 0:
+		name_label.text = "%s · %s" % [plot.name, FactoryPlot.floor_name(floor_idx)]
 	name_label.font_size = 96
 	name_label.pixel_size = 0.01
 	name_label.modulate = Color(1, 1, 1, 0.55)
 	name_label.rotation_degrees = Vector3(-90, 0, 0)
 	name_label.position = Vector3(sz.x * CELL * 0.5, 0.02, -1.2)
 	add_child(name_label)
+
+
+## Height of one floor in metres (balance "floors").
+static func floor_height(reg: DataRegistry) -> float:
+	return float(reg.bal("floors", "height_m", 6.0))
 
 
 func set_edit_tint(edit: bool) -> void:
@@ -116,7 +128,6 @@ func rebuild() -> void:
 	_lamps.clear()
 	_markers.clear()
 	_labels.clear()
-	var sim := plot.sim
 	for b: SimBelt in sim.belts.values():
 		_entities.add_child(_belt_node(b))
 	for m: SimMachine in sim.machines.values():
@@ -173,14 +184,13 @@ const PIPE_EMPTY := Color("#8a9099")
 
 func _fluid_signature() -> String:
 	var parts: PackedStringArray = []
-	for n: SimPipeNet in plot.sim.nets:
+	for n: SimPipeNet in sim.nets:
 		parts.append(n.fluid)
 	return ",".join(parts)
 
 
 ## True when a pipe at [param from] visibly connects to the cell [param c].
 func _pipe_links_to(c: Vector2i) -> bool:
-	var sim := plot.sim
 	if sim.pipes.has(c):
 		return true
 	var m := sim.machine_at(c)
@@ -196,7 +206,7 @@ func _pipe_links_to(c: Vector2i) -> bool:
 func _pipe_node(c: Vector2i) -> Node3D:
 	var n := Node3D.new()
 	n.position = cell_center(c)
-	var net: SimPipeNet = plot.sim.net_of.get(c)
+	var net: SimPipeNet = sim.net_of.get(c)
 	var col := PIPE_EMPTY
 	if net != null and not net.fluid.is_empty():
 		col = _product_colors.get(net.fluid, PIPE_EMPTY)
@@ -223,7 +233,7 @@ func _pipe_node(c: Vector2i) -> Node3D:
 		arm.position = Vector3(dir.x, 0.0, dir.y) * CELL * 0.25 + Vector3(0, PIPE_Y, 0)
 		arm.rotation_degrees = Vector3(90, 0, 0) if dir.y != 0 else Vector3(0, 0, 90)
 		n.add_child(arm)
-	if not plot.sim.belts.has(c):
+	if not sim.belts.has(c):
 		var post := MeshInstance3D.new()
 		var pm := BoxMesh.new()
 		pm.size = Vector3(0.16, PIPE_Y, 0.16)
@@ -238,7 +248,6 @@ func _track_node(c: Vector2i) -> Node3D:
 	var n := Node3D.new()
 	n.position = cell_center(c)
 	var shapes: Array = [{"shape": "box", "size": [1.96, 0.04, 1.96], "pos": [0, 0.02, 0], "color": "#3b3a33"}]
-	var sim := plot.sim
 	for d in 4:
 		var dir := FactorySim.DIRS[d]
 		if sim.tracks.has(c + dir):
@@ -290,7 +299,6 @@ func _forklift_node() -> Node3D:
 ## and palletizers. Each entry is [position, product].
 func _resting_pallets() -> Array:
 	var out: Array = []
-	var sim := plot.sim
 	for r: SimRack in sim.racks.values():
 		var center := Vector3((r.origin.x + r.size.x * 0.5) * CELL, 0.0, (r.origin.y + r.size.y * 0.5) * CELL)
 		var along := Vector3(0, 0, 1) if r.size.y >= r.size.x else Vector3(1, 0, 0)
@@ -386,6 +394,8 @@ func _machine_node(m: SimMachine) -> Node3D:
 
 
 func _dock_node(d: SimDock) -> Node3D:
+	if d.vertical:
+		return _vertical_node(d)
 	var n := Node3D.new()
 	n.position = cell_center(d.cell)
 	var body := MeshInstance3D.new()
@@ -426,6 +436,50 @@ func _dock_node(d: SimDock) -> Node3D:
 	return n
 
 
+## Floor connection end: a slim tower with an arrow pointing the way the
+## goods go (up on the sending end of an upward link, and so on).
+func _vertical_node(d: SimDock) -> Node3D:
+	var def := world.reg.get_def(d.def_id)
+	var carries := String(def.get("carries", "pieces"))
+	var n := Node3D.new()
+	n.position = cell_center(d.cell)
+	var body := MeshInstance3D.new()
+	var col := {"pieces": Color("#5aa0d8"), "pallets": Color("#d8a03a"), "liquid": Color("#4cc2a8")}.get(carries, Color.WHITE) as Color
+	if carries == "liquid":
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.35
+		cm.bottom_radius = 0.35
+		cm.height = 3.0
+		body.mesh = cm
+	else:
+		var bm := BoxMesh.new()
+		bm.size = Vector3(1.6, 3.0, 1.6) if carries == "pallets" else Vector3(1.1, 3.0, 1.1)
+		body.mesh = bm
+	body.position.y = 1.5
+	body.material_override = VisualFactory.material(Color(col, 0.75), true)
+	n.add_child(body)
+	# Goods go up when the lower end sends or the upper end receives.
+	var lower_end: bool = int(plot.vertical_at(floor_idx, d.cell).get("lower", floor_idx)) == floor_idx
+	var goes_up: bool = (lower_end and not d.is_input) or (not lower_end and d.is_input)
+	var label := Label3D.new()
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.font_size = 48
+	label.pixel_size = 0.014
+	label.outline_size = 12
+	label.position.y = 3.6
+	label.text = "%s · %s" % [world.reg.display_name(d.def_id), "rauf" if goes_up else "runter"]
+	var arrow := MeshInstance3D.new()
+	var pm := PrismMesh.new()
+	pm.size = Vector3(1.0, 0.8, 0.3)
+	arrow.mesh = pm
+	arrow.position.y = 3.3 if goes_up else 2.9
+	arrow.rotation_degrees.z = 0.0 if goes_up else 180.0
+	arrow.material_override = VisualFactory.material(Color.WHITE)
+	n.add_child(arrow)
+	n.add_child(label)
+	return n
+
+
 func _process(delta: float) -> void:
 	_t += delta
 	_sig_t -= delta
@@ -439,7 +493,7 @@ func _process(delta: float) -> void:
 
 
 func _update_forklifts() -> void:
-	for f: SimForklift in plot.sim.warehouse.forklifts:
+	for f: SimForklift in sim.warehouse.forklifts:
 		var node: Node3D = _forklift_nodes.get(f.id)
 		if node == null:
 			continue
@@ -450,7 +504,6 @@ func _update_forklifts() -> void:
 
 
 func _update_items() -> void:
-	var sim := plot.sim
 	var resting := _resting_pallets()
 	var n := sim.items_on_belts() + resting.size()
 	for mi: MultiMeshInstance3D in [_items, _pal_base, _pal_cargo, _pal_tank]:
@@ -504,7 +557,6 @@ func _update_items() -> void:
 
 
 func _update_status() -> void:
-	var sim := plot.sim
 	var pulse := 0.5 + 0.5 * sin(_t * 6.0)
 	for m: SimMachine in sim.machines.values():
 		var col := state_color(m, plot.edit_mode, sim.time)
@@ -525,7 +577,7 @@ func _update_status() -> void:
 
 
 func debug_text(m: SimMachine) -> String:
-	var now := plot.sim.time
+	var now := sim.time
 	var target: Dictionary = world.reg.machine_target_rates(m.def_id, m.tier)
 	var main_out: String = target.keys()[0]
 	var parts: Array[String] = []

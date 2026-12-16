@@ -19,6 +19,10 @@ signal unlink_requested(dock_id: int)
 signal blueprint_save_requested(name: String)
 signal blueprint_place_requested(name: String)
 signal forklift_job_chosen(forklift_id: int, src_key: String, dst_key: String)
+signal floor_step_requested(delta: int)
+signal floor_add_requested
+signal floor_remove_requested
+signal vertical_dir_chosen(cell: Vector2i, up: bool)
 
 var game: Node   ## Main; read-only access to world, current plot, selection, tool
 var _root: Control
@@ -51,6 +55,11 @@ var _toast: Label
 var _toast_t := 0.0
 var _refresh_t := 0.0
 var _extra_key := ""
+var _floor_lbl: Label
+var _floor_up: Button
+var _floor_down: Button
+var _floor_add: Button
+var _floor_remove: Button
 
 
 func setup(g: Node) -> void:
@@ -63,6 +72,7 @@ func setup(g: Node) -> void:
 	_build_top_bar()
 	_build_build_menu()
 	_build_info_panel()
+	_build_floor_panel()
 	_build_tooltip()
 	_build_console()
 	_hint = Label.new()
@@ -70,7 +80,7 @@ func setup(g: Node) -> void:
 	_hint.add_theme_font_size_override("font_size", 13)
 	_hint.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	_hint.position = Vector2(16, -30)
-	_hint.text = "Linksklick bauen/auswählen · Ziehen = Band/Rohr/Strecke legen · B Band · P Rohr · T Stapler-Strecke · R drehen · Rechtsklick abreissen · Rechts-Ziehen schwenken · Mitte/Shift+Rechts drehen · Rad zoomen · Tab Live/Edit · F1 oder ^ Konsole"
+	_hint.text = "Linksklick bauen/auswählen · Ziehen = Band/Rohr/Strecke legen · B Band · P Rohr · T Stapler-Strecke · R drehen · Rechtsklick abreissen · Rechts-Ziehen schwenken · Mitte/Shift+Rechts drehen · Rad zoomen · Tab Live/Edit · Bild auf/ab Stockwerk · F1 oder ^ Konsole"
 	_root.add_child(_hint)
 	_hint.anchor_top = 1.0
 	_hint.anchor_bottom = 1.0
@@ -313,7 +323,7 @@ func _add_tool_button(v: VBoxContainer, kind: String, def_id: String, text: Stri
 		if reg.needs_pipes(def_id):
 			b.tooltip_text += "\nFlüssigkeiten (L) kommen und gehen über Rohrleitungen an der Maschine."
 	elif reg.logistics.has(def_id):
-		b.tooltip_text = String(_LOGISTICS_TIPS.get(reg.logistics_kind(def_id), ""))
+		b.tooltip_text = String(_LOGISTICS_TIPS.get(def_id, _LOGISTICS_TIPS.get(reg.logistics_kind(def_id), "")))
 	v.add_child(b)
 	_tool_btns[kind + ":" + def_id] = b
 
@@ -327,8 +337,63 @@ const _LOGISTICS_TIPS := {
 	"liquid_unpacker": "Leert Tank-Paletten vom Band in das angrenzende Rohr.",
 	"track": "Fahrweg für Gabelstapler (beide Richtungen). Ziehen legt eine Strecke. Docks, Regale, Palettierer und Entpacker neben der Strecke werden angefahren.",
 	"rack": "Palettenregal mit 8 Plätzen für beliebige Paletten. Stapler erreichen es von einer angrenzenden Strecke.",
+	"vertikalband": "Bringt Stückgut ins Stockwerk darüber (oder, umgestellt, herunter). Band hinein auf der einen Seite, Band hinaus auf der anderen. Braucht ein Stockwerk darüber.",
+	"lastenaufzug": "Fährt Paletten ins Stockwerk darüber (oder herunter). Paletten kommen per Band oder Stapler, oben holt sie ein Band oder ein Stapler ab.",
+	"steigleitung": "Pumpt Flüssigkeit aus dem Rohrnetz an diesem Ende ins Rohrnetz im Stockwerk darüber (oder herunter).",
 	"forklift": "Gabelstapler, auf eine Strecke stellen. Danach anklicken und einstellen, wo er abholt (Eingangs-Dock, Palettierer, Regale) und wohin er bringt (Regale, Ausgangs-Dock, Entpacker). Ohne Auftrag steht er.",
 }
+
+
+## Floor switcher (concept: two arrow buttons) plus adding and removing
+## the top floor, bottom right.
+func _build_floor_panel() -> void:
+	var p := _panel(_root)
+	p.anchor_left = 1.0
+	p.anchor_right = 1.0
+	p.anchor_top = 1.0
+	p.anchor_bottom = 1.0
+	p.offset_right = -12
+	p.offset_bottom = -40
+	p.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	p.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	var h := HBoxContainer.new()
+	p.add_child(h)
+	var l := Label.new()
+	l.text = "Stockwerk"
+	l.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
+	h.add_child(l)
+	_floor_down = _button("▼")
+	_floor_down.tooltip_text = "Ein Stockwerk tiefer (Bild ab)"
+	_floor_down.pressed.connect(func() -> void: floor_step_requested.emit(-1))
+	h.add_child(_floor_down)
+	_floor_lbl = Label.new()
+	_floor_lbl.custom_minimum_size.x = 64
+	_floor_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	h.add_child(_floor_lbl)
+	_floor_up = _button("▲")
+	_floor_up.tooltip_text = "Ein Stockwerk höher (Bild auf)"
+	_floor_up.pressed.connect(func() -> void: floor_step_requested.emit(1))
+	h.add_child(_floor_up)
+	h.add_child(VSeparator.new())
+	_floor_add = _button("+ Stockwerk")
+	_floor_add.pressed.connect(func() -> void: floor_add_requested.emit())
+	h.add_child(_floor_add)
+	_floor_remove = _button("−")
+	_floor_remove.tooltip_text = "Oberstes Stockwerk abreissen (nur wenn leer)"
+	_floor_remove.pressed.connect(func() -> void: floor_remove_requested.emit())
+	h.add_child(_floor_remove)
+
+
+func _refresh_floor_panel(plot: FactoryPlot) -> void:
+	var w: WorldSim = game.world
+	var n := plot.floors.size()
+	_floor_lbl.text = "%s / %d" % [FactoryPlot.floor_name(plot.current_floor), n]
+	_floor_up.disabled = plot.current_floor >= n - 1
+	_floor_down.disabled = plot.current_floor <= 0
+	var max_f := int(w.reg.bal("floors", "max", 4))
+	_floor_add.disabled = not plot.edit_mode or n >= max_f
+	_floor_add.tooltip_text = "Neues Stockwerk obendrauf: %s" % WorldSim.format_money(w.floor_cost(plot))
+	_floor_remove.disabled = not plot.edit_mode or n <= 1
 
 
 func _build_info_panel() -> void:
@@ -495,6 +560,8 @@ func refresh() -> void:
 			continue
 		b.button_pressed = (k == tool_key)
 		b.disabled = plot == null or (not plot.edit_mode and k.begins_with("build"))
+	if plot:
+		_refresh_floor_panel(plot)
 	_refresh_info()
 
 
@@ -549,6 +616,34 @@ func _refresh_info() -> void:
 		_info_spark.visible = true
 		_info_spark.set_data(m.history, soll)
 		_set_extra("machine:%d:%d" % [m.id, m.tier] if plot.edit_mode else "")
+	elif sel.get("kind", "") == "dock" and plot.sim.docks.has(sel["id"]) and (plot.sim.docks[sel["id"]] as SimDock).vertical:
+		var d: SimDock = plot.sim.docks[sel["id"]]
+		var v := plot.vertical_at(plot.current_floor, d.cell)
+		_info_title.text = reg.display_name(d.def_id)
+		_info_spark.visible = false
+		var def := reg.get_def(d.def_id)
+		var lower := int(v.get("lower", 0))
+		var up := bool(v.get("up", true))
+		var t := "Verbindet [b]%s[/b] und [b]%s[/b]\n" % [FactoryPlot.floor_name(lower), FactoryPlot.floor_name(lower + 1)]
+		t += "Richtung: [b]%s[/b] (%s → %s)\n" % ["rauf" if up else "runter", FactoryPlot.floor_name(lower if up else lower + 1), FactoryPlot.floor_name(lower + 1 if up else lower)]
+		t += "Dieses Ende %s\n" % ("gibt aus" if d.is_input else "nimmt an")
+		match String(def.get("carries", "")):
+			"pieces":
+				t += "Stückgut, max. %.0f pro min · %.1f pro min" % [float(def.get("per_minute", 0)), d.meter.per_minute(now)]
+			"pallets":
+				t += "Paletten (Band oder Stapler), max. %.0f pro min · %.1f pro min" % [float(def.get("pallets_per_minute", 0)), d.pallet_meter.per_minute(now)]
+			"liquid":
+				t += "Flüssigkeit, max. %.0f L pro min · %.0f L pro min" % [float(def.get("l_per_minute", 0)), d.meter.per_minute(now)]
+				if d.nets.is_empty():
+					t += "\n[color=#e04848]Keine Rohrleitung an diesem Ende.[/color]"
+		if not d.is_input:
+			t += "\nUnterwegs: %d" % d.outbox.size()
+		elif d.blocked:
+			t += "\n[color=#e0a030]Rückstau: hier nimmt nichts ab.[/color]"
+		elif String(def.get("carries", "")) == "pieces" and d.output_belts.is_empty():
+			t += "\n[color=#e04848]Kein Band zeigt weg.[/color]"
+		_info_text.text = t
+		_set_extra("vertical|%d|%d|%s" % [d.cell.x, d.cell.y, up] if plot.edit_mode else "")
 	elif sel.get("kind", "") == "dock" and plot.sim.docks.has(sel["id"]):
 		var d: SimDock = plot.sim.docks[sel["id"]]
 		_info_spark.visible = false
@@ -662,6 +757,8 @@ func _refresh_info() -> void:
 		_set_extra("forklift|%d|%s|%s|%d|%d" % [f.id, f.src_key, f.dst_key, wh.pickup_places().size(), wh.target_places().size()])
 	else:
 		_info_title.text = "%s · %s" % [plot.name, reg.plot_sizes[plot.size_id]["name"]]
+		if plot.floors.size() > 1:
+			_info_title.text = "%s · %s" % [plot.name, FactoryPlot.floor_name(plot.current_floor)]
 		_info_spark.visible = false
 		var counts := [0, 0, 0]
 		for m: SimMachine in plot.sim.machines.values():
@@ -706,6 +803,8 @@ func _place_name(plot: FactoryPlot, key: String) -> String:
 		return key
 	if parts[0] == "dock" and plot.sim.docks.has(int(parts[1])):
 		var d: SimDock = plot.sim.docks[int(parts[1])]
+		if d.vertical:
+			return "%s %s (%s)" % [reg.display_name(d.def_id), d.cell, "kommt an" if d.is_input else "hinschicken"]
 		if d.is_input:
 			return "Eingangs-Dock %s · %s" % [d.cell, reg.display_name(d.product)]
 		return "Ausgangs-Dock %s" % d.cell
@@ -749,7 +848,7 @@ func _warehouse_text(plot: FactoryPlot, now: float) -> String:
 	var out_rate := 0.0
 	var out_max := 0.0
 	for d: SimDock in sim.docks.values():
-		if not d.is_input and wh.access.has("dock:%d" % d.id):
+		if not d.is_input and not d.vertical and wh.access.has("dock:%d" % d.id):
 			out_rate += d.pallet_meter.per_minute(now)
 			out_max += d.pallet_rate_per_min
 	var t := "\n[b]Lager[/b]\n"
@@ -791,7 +890,17 @@ func _set_extra(key: String) -> void:
 	_extra_key = key
 	for c in _info_extra.get_children():
 		c.queue_free()
-	if key.begins_with("forklift|"):
+	if key.begins_with("vertical|"):
+		var parts := key.split("|")
+		var c := Vector2i(int(parts[1]), int(parts[2]))
+		var up := parts[3] == "true"
+		var b := _button("Richtung umdrehen: %s" % ("runter" if up else "rauf"))
+		b.tooltip_text = "Ware, die gerade unterwegs ist, geht dabei verloren."
+		b.pressed.connect(func() -> void:
+			vertical_dir_chosen.emit(c, not up)
+			_extra_key = "")
+		_info_extra.add_child(b)
+	elif key.begins_with("forklift|"):
 		var parts := key.split("|")
 		var id := int(parts[1])
 		var plot: FactoryPlot = game.current_plot

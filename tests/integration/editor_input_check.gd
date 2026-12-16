@@ -97,6 +97,30 @@ func _initialize() -> void:
 	main.set("_dragging", false)
 	_check(main.get("selection").get("kind", "") == "pipe", "Klick auf Rohr wählt das Rohrnetz")
 
+	# Floors: "+ Stockwerk" in the floor panel, build a vertical belt from
+	# EG, then click on OG 1 (the click plane rises with the floor).
+	var hud2: Node = main.get("_hud")
+	hud2.emit_signal("floor_add_requested")
+	_check(plot.floors.size() == 2 and plot.current_floor == 1, "+ Stockwerk baut OG 1 und zeigt es")
+	main.call("_on_action", "floor_down")
+	_check(plot.current_floor == 0, "Bild ab: zurück ins EG")
+	main.call("set_tool", "build", "vertikalband")
+	main.call("_on_hover", sc.call(Vector2i(16, 8)))
+	main.call("_on_primary_pressed", sc.call(Vector2i(16, 8)))
+	main.set("_dragging", false)
+	_check(plot.verticals.size() == 1, "Vertikal-Förderband gebaut")
+	main.call("_on_action", "floor_up")
+	main.call("set_tool", "build", "foerderband")
+	var og := func(c: Vector2i) -> Vector2:
+		return cam.unproject_position(Vector3((plot.origin.x + c.x + 0.5) * 2.0, PlotView.floor_height(plot.ground().reg), (plot.origin.y + c.y + 0.5) * 2.0))
+	main.call("_on_hover", og.call(Vector2i(17, 8)))
+	main.call("_on_primary_pressed", og.call(Vector2i(17, 8)))
+	main.set("_dragging", false)
+	_check(plot.floors[1].belts.has(Vector2i(17, 8)), "Klick im OG 1 baut auf dem OG 1")
+	_check(not plot.floors[0].belts.has(Vector2i(17, 8)), "und nicht im EG")
+	main.call("_on_action", "floor_down")
+	main.call("set_tool", "select", "")
+
 	main.call("_on_hover", sc.call(Vector2i(9, 11)))
 	main.call("_on_secondary_clicked", sc.call(Vector2i(9, 11)))
 	_check(plot.sim.machine_at(Vector2i(8, 10)) == null, "Rechtsklick reisst ab")

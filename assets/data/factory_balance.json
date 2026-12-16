@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "_doc": "Globale Tuning-Werte der Fabrik-Simulation. Band: 0.5 Zellen/s bei Abstand 0.5 = 60 Stück/min gerade, Kurve 60% = 36/min. Alles Platzhalter. default_tiers: Stufen I-III, upgrade_cost = Anteil des Grundpreises. pipe: Rohrnetz – Inhalt pro Zelle, Durchfluss pro Netz (L/min), ab full_flow_cells Zellen sinkt der Durchfluss pro Zelle um flow_loss_per_cell bis min_flow_factor; Maschinen puffern machine_buffer_batches Rezeptmengen Flüssigkeit. pallet: Stück pro Palette nach Produktart, Liter pro Flüssigkeits-Palette. dock_link: Kopplung Ausgangs-Dock -> Eingangs-Dock einer anderen Fabrik (Testareal): Fahrzeit in Sekunden, höchstens buffer_items Stücke/Paletten unterwegs. warehouse: Paletten, die ein Dock ohne Band für Stapler bereithält (dock_pallet_queue), wie viele Paletten ein Ausgangs-Dock gleichzeitig vorgemerkt bekommt (dock_reservations), Wartezeit bis ein Stapler eine andere Route sucht (reroute_after_s).",
+  "_doc": "Globale Tuning-Werte der Fabrik-Simulation. Band: 0.5 Zellen/s bei Abstand 0.5 = 60 Stück/min gerade, Kurve 60% = 36/min. Alles Platzhalter. default_tiers: Stufen I-III, upgrade_cost = Anteil des Grundpreises. pipe: Rohrnetz – Inhalt pro Zelle, Durchfluss pro Netz (L/min), ab full_flow_cells Zellen sinkt der Durchfluss pro Zelle um flow_loss_per_cell bis min_flow_factor; Maschinen puffern machine_buffer_batches Rezeptmengen Flüssigkeit. pallet: Stück pro Palette nach Produktart, Liter pro Flüssigkeits-Palette. dock_link: Kopplung Ausgangs-Dock -> Eingangs-Dock einer anderen Fabrik (Testareal): Fahrzeit in Sekunden, höchstens buffer_items Stücke/Paletten unterwegs. warehouse: Paletten, die ein Dock ohne Band für Stapler bereithält (dock_pallet_queue), wie viele Paletten ein Ausgangs-Dock gleichzeitig vorgemerkt bekommt (dock_reservations), Wartezeit bis ein Stapler eine andere Route sucht (reroute_after_s). floors: höchstens max Stockwerke pro Fabrik (inkl. Erdgeschoss), ein Stockwerk kostet cost_per_cell pro Rasterzelle, height_m Abstand in der Ansicht.",
   "cell_size_m": 2.0,
   "start_money": 50000,
   "refund_factor": 1.0,
@@ -62,5 +62,10 @@
     "dock_reservations": 4,
     "reroute_after_s": 2.5,
     "assign_interval_s": 0.5
+  },
+  "floors": {
+    "max": 4,
+    "cost_per_cell": 20,
+    "height_m": 6.0
   }
 }
