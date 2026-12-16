@@ -282,8 +282,13 @@ func _rack_node(r: SimRack) -> Node3D:
 	n.position = Vector3((r.origin.x + r.size.x * 0.5) * CELL, 0.0, (r.origin.y + r.size.y * 0.5) * CELL)
 	var lx := r.size.x * CELL - 0.2
 	var lz := r.size.y * CELL - 0.2
-	var model := ModelCatalog.instance(r.def_id, Vector2(r.size.x, r.size.y) * CELL)
+	# The rack model is built long along z; turn it when the rack lies along x.
+	var along_x := r.size.x > r.size.y
+	var area := Vector2(r.size.y, r.size.x) * CELL if along_x else Vector2(r.size.x, r.size.y) * CELL
+	var model := ModelCatalog.instance(r.def_id, area)
 	if model != null:
+		if along_x:
+			model.rotation.y = PI / 2.0
 		n.add_child(model)
 		return n
 	var shapes: Array = []
