@@ -1,6 +1,8 @@
 class_name SimMachine
 extends RefCounted
 ## A placed production machine: input buffers, a recipe cycle, an output buffer.
+## Solid goods come and go as pieces on belts; liquid slots hold litres and
+## are filled from / emptied into adjacent pipe networks ([member nets]).
 
 enum State { STARVED, WORKING, BLOCKED }
 
@@ -23,7 +25,10 @@ var starved_meter: RateMeter   ## seconds spent waiting for input
 var blocked_meter: RateMeter   ## seconds spent with a full output
 var history: PackedFloat32Array = PackedFloat32Array()
 var output_belts: Array[Vector2i] = []
+var nets: Array[SimPipeNet] = []
+var liquid: Dictionary = {}    ## slot/product -> true for liquid ones (amounts in litres)
 var _rr := 0
+var _liquid_batches := 4
 
 var _recipe: Dictionary
 var _buf_in: int
@@ -47,10 +52,15 @@ func _init(p_id: int, p_def_id: String, p_origin: Vector2i, p_rotation: int, reg
 	busy_meter = RateMeter.new(window, now)
 	starved_meter = RateMeter.new(window, now)
 	blocked_meter = RateMeter.new(window, now)
+	_liquid_batches = int(reg.bal("pipe", "machine_buffer_batches", 4))
 	for p: String in _recipe["inputs"]:
 		in_buf[p] = 0
+		if reg.is_liquid(p):
+			liquid[p] = true
 	for p: String in _recipe["outputs"]:
 		out_buf[p] = 0
+		if reg.is_liquid(p):
+			liquid[p] = true
 
 
 func cells() -> Array[Vector2i]:
@@ -68,7 +78,7 @@ func contains(c: Vector2i) -> bool:
 ## Offers one piece; returns true if it was taken into the input buffer.
 func try_accept(product: String) -> bool:
 	var slot := slot_for(product)
-	if slot.is_empty():
+	if slot.is_empty() or liquid.has(slot):
 		return false
 	if int(in_buf[slot]) >= _buf_in:
 		return false
@@ -92,18 +102,57 @@ func set_tier(t: int, reg: DataRegistry) -> void:
 	_speed = reg.tier_speed(def_id, tier)
 
 
+## Solid pieces waiting in the output buffer.
 func out_count() -> int:
 	var n := 0
 	for p: String in out_buf:
-		n += int(out_buf[p])
+		if not liquid.has(p):
+			n += int(out_buf[p])
 	return n
+
+
+## Litres a liquid slot holds at most.
+func liquid_cap(slot: String) -> float:
+	var amt: int = int(_recipe["inputs"].get(slot, _recipe["outputs"].get(slot, 0)))
+	return float(amt * _liquid_batches)
 
 
 func _outputs_fit() -> bool:
 	var add := 0
 	for p: String in _recipe["outputs"]:
-		add += int(_recipe["outputs"][p])
-	return out_count() + add <= _buf_out
+		if liquid.has(p):
+			if float(out_buf[p]) + float(_recipe["outputs"][p]) > liquid_cap(p):
+				return false
+		else:
+			add += int(_recipe["outputs"][p])
+	return add == 0 or out_count() + add <= _buf_out
+
+
+## Fills liquid input slots from adjacent pipe networks.
+func pull_liquids(now: float) -> void:
+	for slot: String in in_buf:
+		if not liquid.has(slot):
+			continue
+		var want := liquid_cap(slot) - float(in_buf[slot])
+		for n: SimPipeNet in nets:
+			if want <= 0.0:
+				break
+			var got := n.pull(slot, want, now)
+			in_buf[slot] = float(in_buf[slot]) + got
+			want -= got
+
+
+## Empties liquid outputs into adjacent pipe networks.
+func push_liquids(now: float) -> void:
+	for p: String in out_buf:
+		if not liquid.has(p) or float(out_buf[p]) <= 0.0:
+			continue
+		for n: SimPipeNet in nets:
+			# An unused network is claimed by the first liquid that enters it.
+			var put := n.push(p, float(out_buf[p]), now)
+			out_buf[p] = float(out_buf[p]) - put
+			if float(out_buf[p]) <= 0.0:
+				break
 
 
 ## Advances the recipe by [param dt] seconds.
@@ -117,7 +166,7 @@ func step(dt: float, now: float) -> void:
 			if _outputs_fit():
 				var made := 0
 				for p: String in _recipe["outputs"]:
-					out_buf[p] = int(out_buf[p]) + int(_recipe["outputs"][p])
+					out_buf[p] = out_buf[p] + int(_recipe["outputs"][p])
 					made += int(_recipe["outputs"][p])
 				out_meter.add(now, made)
 				crafting = false
@@ -130,14 +179,14 @@ func step(dt: float, now: float) -> void:
 	if not crafting:
 		missing = ""
 		for p: String in _recipe["inputs"]:
-			if int(in_buf[p]) < int(_recipe["inputs"][p]):
+			if float(in_buf[p]) < float(_recipe["inputs"][p]) - 0.001:
 				missing = p
 				break
 		if not missing.is_empty():
 			last_missing = missing
 		if missing.is_empty():
 			for p: String in _recipe["inputs"]:
-				in_buf[p] = int(in_buf[p]) - int(_recipe["inputs"][p])
+				in_buf[p] = in_buf[p] - _recipe["inputs"][p]
 			crafting = true
 			progress = 0.0
 			state = State.WORKING
@@ -163,7 +212,7 @@ func health(now: float, healthy: float = 0.9) -> State:
 ## Pops the next product to send out (round robin over output types), or "".
 func peek_output() -> String:
 	for p: String in out_buf:
-		if int(out_buf[p]) > 0:
+		if not liquid.has(p) and int(out_buf[p]) > 0:
 			return p
 	return ""
 

@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "_doc": "Produkte aus der kanonischen Rezeptliste (design/CONCEPT.md). kind: raw (kommt über Docks), intermediate, final. state: solid (Band) oder liquid (Rohrleitung, ab Schritt 3). color: Farbe der Stücke auf dem Band. Ergänzt: Gehäuse (PC) für die PC-Variante.",
+  "_doc": "Produkte aus der kanonischen Rezeptliste (design/CONCEPT.md). kind: raw (kommt über Docks), intermediate, final. state: solid (Band) oder liquid (Rohrleitung, Mengen in Litern). pallet_size (optional): Stück pro Palette, sonst pallet.size_by_kind aus factory_balance.json. color: Farbe der Stücke auf dem Band. Ergänzt: Gehäuse (PC) für die PC-Variante.",
   "products": [
     {
       "id": "eisenerz",
@@ -329,7 +329,7 @@
       "name": "Benzin/Diesel",
       "kind": "intermediate",
       "state": "liquid",
-      "color": "#684da5"
+      "color": "#e0b040"
     },
     {
       "id": "kunststoff_granulat",

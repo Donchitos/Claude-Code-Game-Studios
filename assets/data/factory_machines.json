@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "_doc": "Maschinen. size: [breite, tiefe] in Zellen (2x2 m). recipe: inputs/outputs pro Zyklus, craft_time in Sekunden. tiers: Stufen I-III (speed = Faktor auf craft_time). buffer: Puffer-Stücke pro Eingang bzw. Ausgang. visual: Grundformen bis echte Modelle da sind. Platzhalterwerte. stage: Stufe aus der Rezeptliste (1-4, final). sector wählt die Bauform aus factory_visuals.json, wenn kein eigenes visual da ist. Eingang \"a|b\" heisst a oder b. tiers: fehlt es, gelten default_tiers aus factory_balance.json.",
+  "_doc": "Maschinen. size: [breite, tiefe] in Zellen (2x2 m). recipe: inputs/outputs pro Zyklus, craft_time in Sekunden. tiers: Stufen I-III (speed = Faktor auf craft_time). buffer: Puffer-Stücke pro Eingang bzw. Ausgang. visual: Grundformen bis echte Modelle da sind. Platzhalterwerte. stage: Stufe aus der Rezeptliste (1-4, final). sector wählt die Bauform aus factory_visuals.json, wenn kein eigenes visual da ist. Eingang \"a|b\" heisst a oder b. tiers: fehlt es, gelten default_tiers aus factory_balance.json. Flüssige Mengen in Rezepten sind Liter (Rohrleitung). logistics.kind: belt, pipe, palletizer, unpacker, liquid_palletizer, liquid_unpacker. Docks: *_pallets_per_minute = Paletten-Rate.",
   "machines": [
     {
       "id": "hochofen",
@@ -299,10 +299,10 @@
       "cost": 2000,
       "recipe": {
         "inputs": {
-          "rohoel": 1
+          "rohoel": 50
         },
         "outputs": {
-          "benzin_diesel": 1
+          "benzin_diesel": 50
         },
         "craft_time": 3.0
       },
@@ -324,7 +324,7 @@
       "cost": 2000,
       "recipe": {
         "inputs": {
-          "rohoel": 1
+          "rohoel": 50
         },
         "outputs": {
           "kunststoff_granulat": 1
@@ -374,10 +374,10 @@
       "cost": 2000,
       "recipe": {
         "inputs": {
-          "erdgas": 1
+          "erdgas": 50
         },
         "outputs": {
-          "ammoniak": 1
+          "ammoniak": 50
         },
         "craft_time": 3.0
       },
@@ -402,7 +402,7 @@
           "schwefel": 1
         },
         "outputs": {
-          "schwefelsaeure": 1
+          "schwefelsaeure": 50
         },
         "craft_time": 3.0
       },
@@ -599,7 +599,7 @@
       "cost": 2000,
       "recipe": {
         "inputs": {
-          "milch": 1
+          "milch": 50
         },
         "outputs": {
           "kaese": 1
@@ -699,10 +699,10 @@
       "cost": 2000,
       "recipe": {
         "inputs": {
-          "rohwasser": 1
+          "rohwasser": 50
         },
         "outputs": {
-          "trinkwasser": 1
+          "trinkwasser": 50
         },
         "craft_time": 3.0
       },
@@ -933,8 +933,8 @@
       "cost": 3000,
       "recipe": {
         "inputs": {
-          "ammoniak": 1,
-          "schwefelsaeure": 1,
+          "ammoniak": 50,
+          "schwefelsaeure": 50,
           "kalisalz": 1
         },
         "outputs": {
@@ -961,8 +961,8 @@
       "recipe": {
         "inputs": {
           "pflanzenextrakt": 1,
-          "ammoniak": 1,
-          "schwefelsaeure": 1
+          "ammoniak": 50,
+          "schwefelsaeure": 50
         },
         "outputs": {
           "pharmazeutische_wirkstoffe": 1
@@ -987,7 +987,7 @@
       "cost": 3000,
       "recipe": {
         "inputs": {
-          "schwefelsaeure": 1
+          "schwefelsaeure": 50
         },
         "outputs": {
           "schutzlack": 1
@@ -2283,7 +2283,7 @@
           "glas": 1,
           "stoff": 1,
           "kunststoffteile": 1,
-          "benzin_diesel": 1
+          "benzin_diesel": 100
         },
         "outputs": {
           "flugzeug": 1
@@ -2310,7 +2310,7 @@
         "inputs": {
           "stahl": 1,
           "schutzlack": 1,
-          "benzin_diesel": 1,
+          "benzin_diesel": 200,
           "platine": 1,
           "kupferkabel": 1,
           "glas": 1
@@ -2365,7 +2365,7 @@
       "cost": 15000,
       "recipe": {
         "inputs": {
-          "erdgas": 1,
+          "erdgas": 300,
           "stahl": 1
         },
         "outputs": {
@@ -2410,11 +2410,71 @@
       "id": "foerderband",
       "name": "Förderband",
       "category": "Logistik",
+      "kind": "belt",
       "size": [
         1,
         1
       ],
       "cost": 20
+    },
+    {
+      "id": "rohrleitung",
+      "name": "Rohrleitung",
+      "category": "Logistik",
+      "kind": "pipe",
+      "size": [
+        1,
+        1
+      ],
+      "cost": 30
+    },
+    {
+      "id": "palettierer",
+      "name": "Palettierer",
+      "category": "Logistik",
+      "kind": "palletizer",
+      "size": [
+        1,
+        1
+      ],
+      "cost": 400,
+      "pack_time_s": 2.0
+    },
+    {
+      "id": "entpacker",
+      "name": "Entpacker",
+      "category": "Logistik",
+      "kind": "unpacker",
+      "size": [
+        1,
+        1
+      ],
+      "cost": 400,
+      "unpack_per_minute": 120
+    },
+    {
+      "id": "fluessig_palettierer",
+      "name": "Flüssig-Palettierer",
+      "category": "Logistik",
+      "kind": "liquid_palletizer",
+      "size": [
+        1,
+        1
+      ],
+      "cost": 600,
+      "fill_l_per_minute": 1200
+    },
+    {
+      "id": "fluessig_entpacker",
+      "name": "Flüssig-Entpacker",
+      "category": "Logistik",
+      "kind": "liquid_unpacker",
+      "size": [
+        1,
+        1
+      ],
+      "cost": 600,
+      "drain_l_per_minute": 1200
     }
   ],
   "docks": [
@@ -2429,7 +2489,8 @@
       ],
       "cost": 800,
       "unload_per_minute": 60,
-      "edge_only": true
+      "edge_only": true,
+      "unload_pallets_per_minute": 4
     },
     {
       "id": "dock_ausgang",
@@ -2442,7 +2503,8 @@
       ],
       "cost": 800,
       "load_per_minute": 90,
-      "edge_only": true
+      "edge_only": true,
+      "load_pallets_per_minute": 6
     }
   ]
 }
