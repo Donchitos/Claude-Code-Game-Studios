@@ -3,6 +3,8 @@ extends RefCounted
 ## Entry dock (delivers a product at a fixed rate, as pieces or as pallets),
 ## exit dock (takes pieces and pallets away at limited loading rates), or a
 ## debug spawnbox (entry dock anywhere; a liquid spawnbox feeds adjacent pipes).
+## A coupled exit dock sends what it loads to the entry dock of another plot
+## (see WorldSim.link_docks); that entry dock then delivers those goods.
 
 var id: int
 var def_id: String
@@ -20,6 +22,10 @@ var product_meters: Dictionary = {}  ## exit: product -> RateMeter (pieces/litre
 var blocked := false                 ## entry: last item could not leave
 var output_belts: Array[Vector2i] = []
 var nets: Array[SimPipeNet] = []     ## liquid spawnbox: adjacent pipe networks
+var linked := false                  ## coupled to a dock in another plot
+var outbox: Array[Dictionary] = []   ## coupled exit: items loaded, not yet on the way
+var inbox: Array[Dictionary] = []    ## coupled entry: {"item": Dictionary, "wait": seconds}
+var link_cap := 30                   ## coupled exit: refuse loading when outbox is this full
 var _acc := 0.0
 var _pal_acc := 0.0
 var _rr := 0
@@ -54,6 +60,8 @@ func consume_one() -> void:
 ## Exit side: accepts a piece or a pallet if the loading rate allows it.
 func try_accept(item: Dictionary, now: float) -> bool:
 	var pal := bool(item.get("pal", false))
+	if linked and outbox.size() >= link_cap:
+		return false
 	if pal:
 		if _pal_acc < 1.0:
 			return false
@@ -70,6 +78,8 @@ func try_accept(item: Dictionary, now: float) -> bool:
 	if not product_meters.has(p):
 		product_meters[p] = RateMeter.new(_window, _created)
 	(product_meters[p] as RateMeter).add(now, n)
+	if linked:
+		outbox.append(item.duplicate())
 	return true
 
 
@@ -77,6 +87,37 @@ func try_accept(item: Dictionary, now: float) -> bool:
 func refill(dt: float) -> void:
 	_acc = minf(_acc + rate_per_min / 60.0 * dt, 2.0)
 	_pal_acc = minf(_pal_acc + pallet_rate_per_min / 60.0 * dt, 1.0)
+
+
+## Coupled entry side: lets the travel time pass and refills the unloading
+## budgets (pieces and pallets separately).
+func linked_tick(dt: float) -> void:
+	for e: Dictionary in inbox:
+		e["wait"] = float(e["wait"]) - dt
+	_acc = minf(_acc + rate_per_min / 60.0 * dt, 4.0)
+	_pal_acc = minf(_pal_acc + pallet_rate_per_min / 60.0 * dt, 1.0)
+
+
+## Coupled entry side: the next arrived item if the unloading rate allows it,
+## or an empty dictionary.
+func linked_peek() -> Dictionary:
+	if inbox.is_empty() or float(inbox[0]["wait"]) > 0.0:
+		return {}
+	var item: Dictionary = inbox[0]["item"]
+	if bool(item.get("pal", false)):
+		return item if _pal_acc >= 1.0 else {}
+	return item if _acc >= 1.0 else {}
+
+
+## Coupled entry side: the peeked item left onto a belt.
+func linked_pop(now: float) -> void:
+	var item: Dictionary = inbox.pop_front()["item"]
+	if bool(item.get("pal", false)):
+		_pal_acc -= 1.0
+		pallet_meter.add(now, 1.0)
+	else:
+		_acc -= 1.0
+	meter.add(now, 1.0)
 
 
 func next_belt_index() -> int:

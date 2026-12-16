@@ -1,10 +1,12 @@
 class_name WorldSim
 extends RefCounted
 ## The Phase-0 test area: several factory plots, money, game speed and debug
-## flags. Steps every plot with a fixed time step.
+## flags. Steps every plot with a fixed time step. Exit docks can be coupled
+## to entry docks of other plots; goods then travel across directly.
 
 signal plots_changed
 signal money_changed(value: float)
+signal links_changed
 
 var reg: DataRegistry
 var plots: Array[FactoryPlot] = []
@@ -22,6 +24,10 @@ var _hist_interval: float
 var _hist_max: int
 var _hist_acc := 0.0
 var _next_plot_id := 1
+var blueprints := BlueprintStore.new("")  ## main replaces it with the file-backed store
+var links: Array[Dictionary] = []   ## {"from": [plot_id, dock_id], "to": [plot_id, dock_id]}
+var _travel_s: float
+var _link_cap: int
 
 
 func _init(registry: DataRegistry) -> void:
@@ -30,6 +36,8 @@ func _init(registry: DataRegistry) -> void:
 	_step = float(reg.bal("sim_step_s", "", 0.05))
 	_hist_interval = float(reg.bal("history_interval_s", "", 2.0))
 	_hist_max = int(reg.bal("history_samples", "", 60))
+	_travel_s = float(reg.bal("dock_link", "travel_s", 8.0))
+	_link_cap = int(reg.bal("dock_link", "buffer_items", 30))
 
 
 ## Adds a plot of [param size_id] to the right of the existing ones.
@@ -44,6 +52,13 @@ func add_plot(size_id: String) -> FactoryPlot:
 	plots.append(plot)
 	plots_changed.emit()
 	return plot
+
+
+func plot_by_id(id: int) -> FactoryPlot:
+	for p in plots:
+		if p.id == id:
+			return p
+	return null
 
 
 func plot_at(world_cell: Vector2i) -> FactoryPlot:
@@ -103,12 +118,110 @@ func invested(m: SimMachine) -> float:
 func demolish(plot: FactoryPlot, local: Vector2i) -> String:
 	var m := plot.sim.machine_at(local)
 	var refund := invested(m) if m != null else 0.0
+	var dk := plot.sim.dock_at(local)
+	if dk != null and not plot.sim.pipes.has(local):
+		unlink_dock(plot, dk.id)
 	var removed := plot.sim.remove_at(local)
 	if m == null and not removed.is_empty():
 		refund = cost_of(removed)
 	if not removed.is_empty() and removed != FactorySim.SPAWNBOX_ID and not _free():
 		_set_money(money + refund * float(reg.bal("refund_factor", "", 1.0)))
 	return removed
+
+
+## Couples the exit dock [param exit_id] of [param a] to the entry dock
+## [param entry_id] of another plot [param b]. Returns "" or an error text.
+func link_docks(a: FactoryPlot, exit_id: int, b: FactoryPlot, entry_id: int) -> String:
+	if a == b:
+		return "Nur Docks verschiedener Fabriken lassen sich koppeln"
+	var out: SimDock = a.sim.docks.get(exit_id)
+	var inn: SimDock = b.sim.docks.get(entry_id)
+	if out == null or out.is_input:
+		return "Kein Ausgangs-Dock"
+	if inn == null or not inn.is_input or inn.is_spawnbox:
+		return "Kein Eingangs-Dock"
+	unlink_dock(a, exit_id)
+	unlink_dock(b, entry_id)
+	out.linked = true
+	out.link_cap = _link_cap
+	inn.linked = true
+	links.append({"from": [a.id, exit_id], "to": [b.id, entry_id]})
+	links_changed.emit()
+	a.sim.layout_changed.emit()
+	b.sim.layout_changed.emit()
+	return ""
+
+
+## Removes the coupling of a dock (either end). Goods on the way are lost.
+func unlink_dock(plot: FactoryPlot, dock_id: int) -> void:
+	for l: Dictionary in links.duplicate():
+		if (l["from"] == [plot.id, dock_id]) or (l["to"] == [plot.id, dock_id]):
+			_drop_link(l)
+
+
+## The coupling a dock takes part in, or an empty dictionary.
+func link_of(plot: FactoryPlot, dock_id: int) -> Dictionary:
+	for l: Dictionary in links:
+		if l["from"] == [plot.id, dock_id] or l["to"] == [plot.id, dock_id]:
+			return l
+	return {}
+
+
+## Dock at one end of a link: [param side] is "from" or "to".
+func link_dock(l: Dictionary, side: String) -> SimDock:
+	var p := plot_by_id(int(l[side][0]))
+	return p.sim.docks.get(int(l[side][1])) if p != null else null
+
+
+func _drop_link(l: Dictionary) -> void:
+	links.erase(l)
+	for side: String in ["from", "to"]:
+		var d := link_dock(l, side)
+		if d != null:
+			d.linked = false
+			d.outbox.clear()
+			d.inbox.clear()
+			plot_by_id(int(l[side][0])).sim.layout_changed.emit()
+	links_changed.emit()
+
+
+## Moves loaded goods from coupled exit docks to their entry docks.
+func _transfer() -> void:
+	for l: Dictionary in links.duplicate():
+		var out := link_dock(l, "from")
+		var inn := link_dock(l, "to")
+		if out == null or inn == null:
+			_drop_link(l)
+			continue
+		while not out.outbox.is_empty() and inn.inbox.size() < _link_cap:
+			inn.inbox.append({"item": out.outbox.pop_front(), "wait": _travel_s})
+
+
+## Saves [param plot] as a blueprint layout.
+func capture_blueprint(plot: FactoryPlot, name: String) -> Dictionary:
+	return Blueprint.capture(plot, name)
+
+
+## Places a blueprint as a new plot next to the others. Checks and takes the
+## total price. Returns the new plot, or null with [param err] filled.
+func place_blueprint(layout: Dictionary, err: Array[String]) -> FactoryPlot:
+	var size_id := String(layout.get("size_id", ""))
+	if not reg.plot_sizes.has(size_id):
+		err.append("Unbekannte Grundstücksgrösse im Blueprint")
+		return null
+	var total := Blueprint.cost(reg, layout)
+	if not _free() and money < total:
+		err.append("Nicht genug Geld (%s benötigt)" % format_money(total))
+		return null
+	var plot := add_plot(size_id)
+	plot.name = "%s (%s)" % [plot.name, layout.get("name", "Blueprint")]
+	var e := Blueprint.build_into(plot.sim, layout)
+	if not e.is_empty():
+		err.append(e)
+	if not _free():
+		_set_money(money - total)
+	plots_changed.emit()
+	return plot
 
 
 func _free() -> bool:
@@ -141,6 +254,8 @@ func advance(dt: float) -> void:
 	for p in plots:
 		if not p.edit_mode:
 			p.sim.step(dt)
+	if not links.is_empty():
+		_transfer()
 	_hist_acc += dt
 	if _hist_acc >= _hist_interval:
 		_hist_acc = 0.0

@@ -14,7 +14,11 @@ const HELP := {
 	"/debugstats": "Live-Zahlen über jeder Maschine (an/aus)",
 	"/showbottlenecks": "Blockierte und wartende Maschinen markieren (an/aus)",
 	"/god": "/money infinite + /freebuild + /unlockall",
-	"/demo [stahl|pc|oel|musterhalle]": "Beispiel bauen: Stahlkette, PC-Endmontage mit Zulieferungen, Raffinerie mit Rohrleitungen und Paletten, oder je Sektor eine Maschine in Stufe I–III (Gross)",
+	"/demo [stahl|pc|oel|kette|musterhalle]": "Beispiel bauen: Stahlkette, PC-Endmontage mit Zulieferungen, Raffinerie mit Rohrleitungen und Paletten, zwei gekoppelte Fabriken (Stahl → Rohrwerk), oder je Sektor eine Maschine in Stufe I–III (Gross)",
+	"/blueprint save <name>": "Aktuelle Fabrik als Blueprint speichern",
+	"/blueprint place <name>": "Blueprint als neue Fabrik ins Testareal setzen",
+	"/blueprint list, /blueprint delete <name>": "Blueprints anzeigen oder löschen",
+	"/unlink": "Kopplung des Docks unter dem Cursor lösen",
 	"/flush": "Rohrnetz unter dem Cursor leeren (Flüssigkeit wieder frei wählbar)",
 	"/addplot <klein|mittel|gross>": "Weiteres Fabrik-Grundstück ins Testareal setzen",
 	"/help": "Diese Liste",
@@ -102,11 +106,21 @@ func run(line: String, plot: FactoryPlot, cursor: Vector2i) -> String:
 					err = DemoLayouts.pc_assembly(world, plot)
 				"oel", "öl":
 					err = DemoLayouts.oil_refinery(world, plot)
+				"kette":
+					err = DemoLayouts.coupled_chain(world, plot)
 				"musterhalle":
 					err = DemoLayouts.showroom(world, plot)
 				_:
-					return "Unbekanntes Beispiel. Möglich: stahl, pc, oel, musterhalle"
+					return "Unbekanntes Beispiel. Möglich: stahl, pc, oel, kette, musterhalle"
 			return err if not err.is_empty() else "Beispiel gebaut. Mit Tab in den Live-Modus wechseln."
+		"/blueprint":
+			return _blueprint(args, plot)
+		"/unlink":
+			var d := plot.sim.dock_at(cursor) if plot != null else null
+			if d == null or not d.linked:
+				return "Maus über ein gekoppeltes Dock halten."
+			world.unlink_dock(plot, d.id)
+			return "Kopplung gelöst."
 		"/flush":
 			if plot == null or not plot.sim.flush_net_at(cursor):
 				return "Maus über eine Rohrleitung halten."
@@ -147,3 +161,28 @@ func _spawnbox(args: Array, plot: FactoryPlot, cursor: Vector2i) -> String:
 	if liquid:
 		return "Spawnbox %s mit %s L/min bei %s (speist angrenzende Rohrleitungen)." % [world.reg.display_name(prod), rate, cursor]
 	return "Spawnbox %s mit %s/min bei %s." % [world.reg.display_name(prod), rate, cursor]
+
+
+func _blueprint(args: Array, plot: FactoryPlot) -> String:
+	var sub: String = args[0].to_lower() if not args.is_empty() else "list"
+	var name := " ".join(args.slice(1)).strip_edges()
+	match sub:
+		"list":
+			var names := world.blueprints.names()
+			return "Keine Blueprints gespeichert." if names.is_empty() else "Blueprints: " + ", ".join(names)
+		"save":
+			if plot == null or name.is_empty():
+				return "Benutzung: /blueprint save <name>"
+			world.blueprints.put(world.capture_blueprint(plot, name))
+			return "Blueprint \"%s\" gespeichert (%s)." % [name, WorldSim.format_money(Blueprint.cost(world.reg, world.blueprints.get_layout(name)))]
+		"place":
+			if not world.blueprints.has(name):
+				return "Blueprint unbekannt: %s" % name
+			var err: Array[String] = []
+			var p := world.place_blueprint(world.blueprints.get_layout(name), err)
+			if p == null:
+				return err[0]
+			return "%s gebaut.%s" % [p.name, (" Hinweis: " + err[0]) if not err.is_empty() else ""]
+		"delete":
+			return "Blueprint gelöscht." if world.blueprints.remove(name) else "Blueprint unbekannt: %s" % name
+	return "Benutzung: /blueprint save|place|list|delete <name>"
