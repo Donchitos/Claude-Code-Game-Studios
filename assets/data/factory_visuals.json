@@ -13,14 +13,14 @@
       "light": "#a39886"
     },
     "chemie": {
-      "base": "#c9ced3",
+      "base": "#a3abb3",
       "dark": "#6f7a84",
-      "light": "#e8ecef"
+      "light": "#c2c8ce"
     },
     "elektronik": {
-      "base": "#dfe3e8",
+      "base": "#aeb5bd",
       "dark": "#3c4652",
-      "light": "#f4f6f8"
+      "light": "#cdd2d7"
     },
     "fahrzeug": {
       "base": "#3f4955",
@@ -28,9 +28,9 @@
       "light": "#e0a030"
     },
     "lebensmittel": {
-      "base": "#b9c1c8",
+      "base": "#9aa3ab",
       "dark": "#7d868f",
-      "light": "#e9eef2"
+      "light": "#bfc6cc"
     },
     "holz_textil": {
       "base": "#7b5f45",
@@ -40,7 +40,7 @@
     "schwerbau": {
       "base": "#56616b",
       "dark": "#353c43",
-      "light": "#d0d6dc"
+      "light": "#b0b7bd"
     }
   },
   "templates": {
@@ -888,5 +888,24 @@
         "min_tier": 2
       }
     ]
+  },
+  "scene": {
+    "_doc": "Licht und Boden (ruhiger, heller Industrie-Look laut Konzept). Farben als #hex.",
+    "sky_top": "#7f93a6",
+    "sky_horizon": "#c9d2da",
+    "ground_horizon": "#8a9096",
+    "ground_bottom": "#4a4f55",
+    "ambient_energy": 0.35,
+    "sun_color": "#fff3e2",
+    "sun_energy": 0.8,
+    "sun_pitch": -52,
+    "sun_yaw": -35,
+    "shadow_blur": 1.5,
+    "ground": "#2f3337",
+    "floor": "#5a5e63",
+    "floor_edit": "#53606b",
+    "floor_line": "#474b50",
+    "floor_edge": "#7d7250",
+    "exposure": 0.9
   }
 }

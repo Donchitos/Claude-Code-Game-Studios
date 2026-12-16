@@ -90,6 +90,9 @@ func setup(g: Node) -> void:
 	_hint = Label.new()
 	_hint.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
 	_hint.add_theme_font_size_override("font_size", 13)
+	# Readable on the light hall floor too.
+	_hint.add_theme_color_override("font_outline_color", Color(0.08, 0.1, 0.12, 0.9))
+	_hint.add_theme_constant_override("outline_size", 5)
 	_hint.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	_hint.position = Vector2(16, -30)
 	_hint.text = "Linksklick bauen/auswählen · Ziehen = Band/Rohr/Strecke legen · B Band · P Rohr · T Stapler-Strecke · R drehen · Rechtsklick abreissen · Rechts-Ziehen schwenken · Mitte/Shift+Rechts drehen · Rad zoomen · Tab Live/Edit · Bild auf/ab Stockwerk · F1 oder ^ Konsole"

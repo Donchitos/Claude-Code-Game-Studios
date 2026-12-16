@@ -98,6 +98,9 @@ func _build_floor() -> void:
 	_floor_mat = ShaderMaterial.new()
 	_floor_mat.shader = load("res://src/view/grid_floor.gdshader")
 	_floor_mat.set_shader_parameter("cells", Vector2(sz.x, sz.y))
+	var sc: Dictionary = world.reg.visuals.get("scene", {})
+	_floor_mat.set_shader_parameter("line_color", Color(String(sc.get("floor_line", "#7e8389"))))
+	_floor_mat.set_shader_parameter("edge_color", Color(String(sc.get("floor_edge", "#b8a46a"))))
 	mi.material_override = _floor_mat
 	add_child(mi)
 	var name_label := Label3D.new()
@@ -118,7 +121,8 @@ static func floor_height(reg: DataRegistry) -> float:
 
 
 func set_edit_tint(edit: bool) -> void:
-	_floor_mat.set_shader_parameter("base_color", Color(0.15, 0.18, 0.22) if edit else Color(0.14, 0.15, 0.17))
+	var sc: Dictionary = world.reg.visuals.get("scene", {})
+	_floor_mat.set_shader_parameter("base_color", Color(String(sc.get("floor_edit" if edit else "floor", "#9a9ea3"))))
 
 
 ## Recreates all entity nodes after a layout change.
@@ -278,6 +282,10 @@ func _rack_node(r: SimRack) -> Node3D:
 	n.position = Vector3((r.origin.x + r.size.x * 0.5) * CELL, 0.0, (r.origin.y + r.size.y * 0.5) * CELL)
 	var lx := r.size.x * CELL - 0.2
 	var lz := r.size.y * CELL - 0.2
+	var model := ModelCatalog.instance(r.def_id, Vector2(r.size.x, r.size.y) * CELL)
+	if model != null:
+		n.add_child(model)
+		return n
 	var shapes: Array = []
 	for sx: float in [-1.0, 1.0]:
 		for sz: float in [-1.0, 1.0]:
@@ -298,6 +306,10 @@ func _rack_node(r: SimRack) -> Node3D:
 
 func _forklift_node() -> Node3D:
 	var n := Node3D.new()
+	var model := ModelCatalog.instance("stapler", Vector2(1.2, 2.2))
+	if model != null:
+		n.add_child(model)
+		return n
 	var shapes: Array = [
 		{"shape": "box", "size": [0.9, 0.7, 1.1], "pos": [0, 0.45, -0.25], "color": "#e0902f"},
 		{"shape": "box", "size": [0.8, 0.5, 0.5], "pos": [0, 1.0, -0.4], "color": "#2c3138"},
@@ -347,6 +359,7 @@ func _converter_node(cv: SimConverter) -> Node3D:
 	n.position = cell_center(cv.cell)
 	var colors := {"palletizer": Color("#d9a441"), "unpacker": Color("#4f86c6"), "liquid_palletizer": Color("#c9774f"), "liquid_unpacker": Color("#4fa89a")}
 	var col: Color = colors.get(cv.kind, Color.GRAY)
+	var model := ModelCatalog.instance(cv.def_id, Vector2(CELL, CELL))
 	var shapes: Array = [
 		{"shape": "box", "size": [1.8, 0.3, 1.8], "pos": [0, 0.15, 0], "color": "#2c3138"},
 		{"shape": "box", "size": [0.18, 1.7, 0.18], "pos": [-0.78, 0.85, -0.78], "color": col.to_html()},
@@ -360,7 +373,7 @@ func _converter_node(cv: SimConverter) -> Node3D:
 		shapes.append({"shape": "cylinder", "size": [1.1, 0.9, 1.1], "pos": [0, 0.9, 0], "color": "#b8c0c8"})
 	else:
 		shapes.append({"shape": "box", "size": [1.0, 0.7, 1.0], "pos": [0, 0.8, 0], "color": "#c8b48a"})
-	n.add_child(VisualFactory.build_shapes(shapes))
+	n.add_child(model if model != null else VisualFactory.build_shapes(shapes))
 	var label := Label3D.new()
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.font_size = 40
