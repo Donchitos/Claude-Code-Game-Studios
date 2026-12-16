@@ -221,7 +221,11 @@ Echte Modelle (.glb/.gltf) kommen nach `assets/models/` und werden in
 Maschinen eines Sektors, `machine:<id>` für eine einzelne, dazu
 `stapler`, `palettenregal`, Palettierer usw. Das Spiel skaliert ein Modell
 auf die Grundfläche und stellt es auf den Boden; fehlt die Datei, bleiben
-die Platzhalter-Formen. Licht, Himmel und Hallenboden stehen unter
+die Platzhalter-Formen. Die mitgelieferten Modelle (Stapler, Regal, je ein
+Grundmodell pro Sektor) baut `tools/blender/build_factory_models.py`:
+`blender --background --factory-startup --python tools/blender/build_factory_models.py`
+(Blender 4.x mit numpy). Die Blender-Skills aus arjun988/blender-skills
+liegen unter `.claude/skills/`. Licht, Himmel und Hallenboden stehen unter
 `scene` in `assets/data/factory_visuals.json`.
 
 ## Daten
