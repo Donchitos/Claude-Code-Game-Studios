@@ -125,6 +125,22 @@ func _initialize() -> void:
 	main.call("_on_secondary_clicked", sc.call(Vector2i(9, 11)))
 	_check(plot.sim.machine_at(Vector2i(8, 10)) == null, "Rechtsklick reisst ab")
 
+	# Save button, change something, load button: the change is undone.
+	var path := "user://_editor_input_check_save.json"
+	main.set("save_path", path)
+	var tracks_before := plot.ground().tracks.size()
+	hud2.emit_signal("save_requested")
+	_check(FileAccess.file_exists(path), "Speichern-Knopf schreibt den Spielstand")
+	main.get("world").demolish(plot, Vector2i(10, 2))
+	_check(plot.ground().tracks.size() == tracks_before - 1, "Strecke abgerissen")
+	hud2.emit_signal("load_requested")
+	var loaded: FactoryPlot = main.get("current_plot")
+	_check(loaded != plot and loaded.floors.size() == 2, "Laden-Knopf baut die Fabrik mit beiden Stockwerken neu")
+	_check(tracks_before > 0 and loaded.ground().tracks.size() == tracks_before, "Abgerissene Strecke ist nach dem Laden wieder da")
+	var views: Dictionary = main.get("_views")
+	_check(views.size() == 1 and (views[loaded.id] as Array).size() == 2, "Ansicht neu: 1 Fabrik, 2 Stockwerke")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
 	for f in _fails:
 		print("FAIL " + f)
 	print("editor_input_check: %s" % ("OK" if _fails.is_empty() else "%d Fehler" % _fails.size()))

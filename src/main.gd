@@ -40,6 +40,8 @@ var _dragging := false
 var _last_drag_cell := Vector2i(-9999, -9999)
 var _drag_mode := ""
 var _forced_hover := false
+var _autosave_t := 0.0
+var save_path := SaveGame.DEFAULT_PATH   ## tests point this elsewhere
 
 
 func _ready() -> void:
@@ -159,6 +161,8 @@ func _connect_hud() -> void:
 				if not err.is_empty():
 					_hud.toast(err)
 		_hud.refresh())
+	_hud.save_requested.connect(func() -> void: _hud.toast(save_game()))
+	_hud.load_requested.connect(func() -> void: _hud.toast(load_game()))
 	_hud.floor_step_requested.connect(func(d: int) -> void: set_floor(current_plot.current_floor + d))
 	_hud.floor_add_requested.connect(func() -> void:
 		var err := world.add_floor(current_plot)
@@ -302,6 +306,12 @@ func _on_action(a: String) -> void:
 
 
 func _run_command(line: String) -> void:
+	var cmd := line.strip_edges().split(" ")[0].to_lower()
+	if cmd == "/save" or cmd == "/load":
+		var msg := save_game() if cmd == "/save" else load_game()
+		_hud.log_line(msg)
+		_hud.toast(msg)
+		return
 	var local := current_plot.to_local(_hover_world) if _hover_valid else Vector2i(-1, -1)
 	var out := _console.run(line, current_plot, local)
 	_hud.log_line(out)
@@ -479,6 +489,38 @@ func _select(local: Vector2i) -> void:
 
 func _process(delta: float) -> void:
 	world.tick(delta)
+	_autosave_t += delta
+	if _autosave_t >= float(_reg.bal("save", "autosave_s", 300.0)):
+		_autosave_t = 0.0
+		var err := SaveGame.save_to(world, save_path)
+		_hud.toast("Automatisch gespeichert" if err.is_empty() else err)
+
+
+## Saves the test area. Returns the text for the toast.
+func save_game() -> String:
+	_autosave_t = 0.0
+	var err := SaveGame.save_to(world, save_path)
+	return "Spiel gespeichert" if err.is_empty() else err
+
+
+## Loads the saved test area and rebuilds the views. Returns the toast text.
+func load_game() -> String:
+	if not SaveGame.exists(save_path):
+		return "Noch kein Spielstand gespeichert"
+	for list: Array in _views.values():
+		for v: Node in list:
+			v.queue_free()
+	_views.clear()
+	selection = {}
+	set_tool("select", "")
+	var err := SaveGame.load_from(world, save_path)
+	if world.plots.is_empty():
+		current_plot = world.add_plot(_reg.start_plot)
+	current_plot = world.plots[0]
+	_on_plots_changed()
+	_focus_plot(current_plot)
+	_hud.refresh()
+	return "Spielstand geladen" if err.is_empty() else "Geladen, aber: " + err
 
 
 func _apply_cmdline() -> void:
@@ -508,8 +550,7 @@ func _apply_cmdline() -> void:
 			var xy := a.split("=")[1].split(",")
 			_select(Vector2i(int(xy[0]), int(xy[1])))
 		elif a.begins_with("--cmd="):
-			_hud.log_line(_console.run(a.substr(6), current_plot, Vector2i(-1, -1)))
-			_on_plots_changed()
+			_run_command(a.substr(6))
 		elif a.begins_with("--focus="):
 			var f := a.split("=")[1].split(",")
 			var fc := current_plot.origin + Vector2i(int(f[0]), int(f[1]))

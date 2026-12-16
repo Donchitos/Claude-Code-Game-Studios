@@ -54,6 +54,33 @@ func add_plot(size_id: String) -> FactoryPlot:
 	return plot
 
 
+## Removes every plot and coupling (before loading a save).
+func reset() -> void:
+	plots.clear()
+	links.clear()
+	_next_plot_id = 1
+	_acc = 0.0
+	links_changed.emit()
+
+
+## Adds a plot with a given id, name and place (loading a save).
+func restore_plot(id: int, p_name: String, size_id: String, origin: Vector2i) -> FactoryPlot:
+	var ps: Dictionary = reg.plot_sizes[size_id]
+	var sz := Vector2i(int(ps["size"][0]), int(ps["size"][1]))
+	var plot := FactoryPlot.new(id, p_name, size_id, origin, FactorySim.new(reg, sz))
+	plots.append(plot)
+	_next_plot_id = maxi(_next_plot_id, id + 1)
+	return plot
+
+
+func next_plot_id() -> int:
+	return _next_plot_id
+
+
+func set_next_plot_id(n: int) -> void:
+	_next_plot_id = maxi(_next_plot_id, n)
+
+
 func plot_by_id(id: int) -> FactoryPlot:
 	for p in plots:
 		if p.id == id:

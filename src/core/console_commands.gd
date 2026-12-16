@@ -4,6 +4,8 @@ extends RefCounted
 ## [method run] parses one line and returns the text to print.
 
 const HELP := {
+	"/save": "Spielstand speichern (wie der Knopf unten rechts)",
+	"/load": "Gespeicherten Spielstand laden",
 	"/spawnbox <ressource> <rate|infinite>": "Testquelle am Cursor, liefert die Ressource mit fixer Rate pro Minute (Flüssigkeiten: Liter pro Minute in angrenzende Rohre)",
 	"/money <betrag|infinite>": "Kontostand setzen oder Geld-Beschränkung aus",
 	"/freebuild": "Baukosten ignorieren (an/aus)",
