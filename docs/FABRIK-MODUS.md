@@ -215,6 +215,15 @@ Beispiele bauen, dann Tab drücken (Live-Modus):
 - Blueprints liegen in `user://blueprints.json` und bleiben über Neustarts
   erhalten.
 
+## 3D-Modelle
+Echte Modelle (.glb/.gltf) kommen nach `assets/models/` und werden in
+`assets/models/catalog.json` eingetragen: `sector:<sektor>` gilt für alle
+Maschinen eines Sektors, `machine:<id>` für eine einzelne, dazu
+`stapler`, `palettenregal`, Palettierer usw. Das Spiel skaliert ein Modell
+auf die Grundfläche und stellt es auf den Boden; fehlt die Datei, bleiben
+die Platzhalter-Formen. Licht, Himmel und Hallenboden stehen unter
+`scene` in `assets/data/factory_visuals.json`.
+
 ## Daten
 Produkte, Rezepte, Maschinen, Docks und alle Zahlen stehen in
 `assets/data/factory_*.json`. Eine neue Maschine braucht nur einen neuen

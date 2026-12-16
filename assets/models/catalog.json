@@ -1,0 +1,47 @@
+{
+  "_doc": "Echte 3D-Modelle (.glb). Schlüssel: machine:<id> für eine Maschine, sector:<sektor> für alle Maschinen eines Sektors ohne eigenes Modell, sonst die Bauteil-id (stapler, palettenregal, palettierer, ...). file: Pfad unter res://assets/models/. yaw: Drehung in Grad, damit die Vorderseite (Ausgang) nach +x zeigt; beim Stapler zeigt die Gabel nach +z. fit: footprint (gleichmässig skalieren bis die Grundfläche gefüllt ist, Standard), stretch (Breite und Tiefe genau füllen) oder none (scale behalten). fill: Anteil der Grundfläche (0.92). height: optionale Höhe in Metern. tiers: [Datei Stufe I, II, III] statt file. Fehlt die Datei, zeigt das Spiel die Platzhalter-Formen; ein Modell kann also jederzeit ohne Code-Änderung dazukommen.",
+  "models": {
+    "sector:metall": {
+      "file": "res://assets/models/maschinen/sektor_metall.glb",
+      "yaw": 0
+    },
+    "sector:mineral": {
+      "file": "res://assets/models/maschinen/sektor_mineral.glb",
+      "yaw": 0
+    },
+    "sector:chemie": {
+      "file": "res://assets/models/maschinen/sektor_chemie.glb",
+      "yaw": 0
+    },
+    "sector:elektronik": {
+      "file": "res://assets/models/maschinen/sektor_elektronik.glb",
+      "yaw": 0
+    },
+    "sector:fahrzeug": {
+      "file": "res://assets/models/maschinen/sektor_fahrzeug.glb",
+      "yaw": 0
+    },
+    "sector:lebensmittel": {
+      "file": "res://assets/models/maschinen/sektor_lebensmittel.glb",
+      "yaw": 0
+    },
+    "sector:holz_textil": {
+      "file": "res://assets/models/maschinen/sektor_holz_textil.glb",
+      "yaw": 0
+    },
+    "sector:schwerbau": {
+      "file": "res://assets/models/maschinen/sektor_schwerbau.glb",
+      "yaw": 0
+    },
+    "stapler": {
+      "file": "res://assets/models/lager/gabelstapler.glb",
+      "yaw": 0,
+      "fit": "footprint"
+    },
+    "palettenregal": {
+      "file": "res://assets/models/lager/palettenregal.glb",
+      "yaw": 0,
+      "fit": "stretch"
+    }
+  }
+}

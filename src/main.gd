@@ -85,21 +85,33 @@ func _ready() -> void:
 
 
 func _build_environment() -> void:
+	var sc: Dictionary = _reg.visuals.get("scene", {})
+	var col := func(k: String, d: String) -> Color: return Color(String(sc.get(k, d)))
 	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color("#1a1f26")
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("#8fa3b8")
-	env.ambient_light_energy = 0.55
+	var sky_mat := ProceduralSkyMaterial.new()
+	sky_mat.sky_top_color = col.call("sky_top", "#7f93a6")
+	sky_mat.sky_horizon_color = col.call("sky_horizon", "#c9d2da")
+	sky_mat.ground_horizon_color = col.call("ground_horizon", "#8a9096")
+	sky_mat.ground_bottom_color = col.call("ground_bottom", "#4a4f55")
+	sky_mat.sun_angle_max = 0.0
+	var sky := Sky.new()
+	sky.sky_material = sky_mat
+	env.background_mode = Environment.BG_SKY
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_energy = float(sc.get("ambient_energy", 0.75))
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_exposure = float(sc.get("exposure", 0.8))
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
 	var sun := DirectionalLight3D.new()
 	_sun = sun
-	sun.rotation_degrees = Vector3(-55, -35, 0)
-	sun.light_energy = 1.1
+	sun.rotation_degrees = Vector3(float(sc.get("sun_pitch", -52.0)), float(sc.get("sun_yaw", -35.0)), 0)
+	sun.light_color = col.call("sun_color", "#fff3e2")
+	sun.light_energy = float(sc.get("sun_energy", 1.25))
 	sun.shadow_enabled = true
+	sun.shadow_blur = float(sc.get("shadow_blur", 1.5))
 	sun.directional_shadow_max_distance = 180.0
 	add_child(sun)
 	var ground := MeshInstance3D.new()
@@ -107,7 +119,7 @@ func _build_environment() -> void:
 	pm.size = Vector2(2000, 2000)
 	ground.mesh = pm
 	ground.position.y = -0.4
-	ground.material_override = VisualFactory.material(Color("#12161b"))
+	ground.material_override = VisualFactory.material(col.call("ground", "#5b6066"))
 	add_child(ground)
 
 

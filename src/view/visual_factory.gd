@@ -1,7 +1,8 @@
 class_name VisualFactory
 extends RefCounted
 ## Builds placeholder 3D shapes from the "visual" lists in the data files, and
-## the shared materials. Real .glb models replace these later per machine.
+## the shared materials. A model listed in assets/models/catalog.json (ModelCatalog)
+## replaces them wherever one exists.
 
 const CELL := 2.0
 
@@ -53,11 +54,18 @@ static func build_shapes(visual: Array) -> Node3D:
 	return root
 
 
-## Machine model: its own "visual" list if the data has one, otherwise the
+## Machine model: a catalog model ("machine:<id>", then "sector:<sector>"),
+## else its own "visual" list if the data has one, otherwise the
 ## sector template from factory_visuals.json scaled to the footprint. Parts
 ## with "min_tier" appear from that tier on. Built for rotation 0.
 static func build_machine(reg: DataRegistry, def_id: String, tier: int) -> Node3D:
 	var def: Dictionary = reg.machines[def_id]
+	var fp0 := reg.footprint(def_id, 0)
+	var area := Vector2(fp0.x * CELL, fp0.y * CELL)
+	for key: String in ["machine:" + def_id, "sector:" + String(def.get("sector", ""))]:
+		var model := ModelCatalog.instance(key, area, tier)
+		if model != null:
+			return model
 	if def.has("visual"):
 		return build_shapes(def["visual"])
 	var sector: String = def.get("sector", "metall")
