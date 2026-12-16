@@ -1,0 +1,102 @@
+# Game Brief: Globaler Wirtschafts-Gott-Simulator – Phase 0: Fabrik-Modus
+
+## In your words
+Das vollständige Konzept, Wort für Wort und unverändert: `design/CONCEPT.md`
+(von Silvan, Dezember 2026, ca. 2'360 Zeilen). Dieser Brief fasst nur den
+Teil "🎯 PHASE 0 – BAUAUFTRAG" zusammen; bei Widerspruch gilt das Konzept.
+
+**Pitch:** Ein Fabrik-Editor, in dem du von Rohstoff-Docks bis zur Endmontage komplette Industrieketten planst – bis hin zu Smartphone, Elektroauto und Flugzeug – und an den Zahlen siehst, wo dein Layout bremst.
+
+**Genre:** Fabrik-Automatisierung / Aufbau-Simulation (Phase 0 eines späteren Wirtschafts-Gott-Simulators)
+
+**Controls:** Maus und Tastatur (PC). Linksklick platziert, Ziehen zeichnet Bänder, Rohre und Stapler-Strecken; R dreht; Rechtsklick/Entf reisst ab; freie Dreh-/Neige-Kamera (Scrollen = Zoom, Mitteltaste = Drehen); Tab wechselt Live-/Edit-Modus; Pfeil-Buttons wechseln Stockwerk; Taste für die Debug-Konsole. *(inferred (strong))* bei den genauen Tasten.
+
+**Question:** Bleibt der Editor auch bei den sieben tiefen Referenzketten gut bedienbar, und macht das Finden und Lösen von Engpässen Spass?
+
+**Hooks:** Layout-Qualität bestimmt den echten Durchsatz (Weglänge, Kreuzungen, Puffer); jeder Engpass ist diagnostizierbar (Stats, `/showbottlenecks`); Blueprints machen eine gute Fabrik beliebig oft platzierbar; alles datengetrieben, neue Produkte ohne Code.
+
+**Intent:** no goal to reach (you said: Sandbox-Testareal, Meilensteine erst später) · soft or no failure (you said: verzeihend, Abriss gibt vollen Preis zurück)
+
+## Look and references
+- Look: Sauberes, realistischeres Low-Poly in 3D; Maschinen sehen sektor-spezifisch aus (keine umgefärbten Boxen). GUI dunkel, Glassmorphism-Karten mit runden Ecken; Anthrazit-Hintergrund, Petrolblau als Akzent, Türkis als zweite Diagrammfarbe, Ampel Grün/Gelb/Rot für Zustände, Violett für Besonderes, Grau für inaktiv. Tooltips mit Mini-Grafik.
+- References: Factorio (Logistik-Puzzle, Layout bestimmt Durchsatz); Anno (Produktionsketten); Google Earth 3D (freie Dreh-/Neige-Kamera).
+- View: 3D · Camera: frei dreh- und neigbare Kamera über dem Raster (2×2 m pro Zelle), wie Google-Earth-3D.
+
+## First minute
+Das Testareal ist leer. Der Spieler platziert ein Fabrik-Grundstück (Klein 10×10), wechselt in den Edit-Modus (Zeit pausiert), setzt ein Eingangs-Dock für Eisenerz und Kohle, einen Hochofen und ein Ausgangs-Dock und verbindet sie mit Förderbändern. Zurück im Live-Modus laufen Stücke über die Bänder, das Stats-Panel zeigt Ist- gegen Soll-Durchsatz. Ein zu langes Band oder eine Kreuzung drückt die Zahl sichtbar – der Hook greift.
+
+## Challenge
+Ab der ersten zweistufigen Kette (z. B. Stahl → Bleche) reichen Puffer und Bandwege nicht mehr: Maschinen stehen still, `/showbottlenecks` färbt sie rot. Später verlangen die Referenzprodukte mehrere gekoppelte Grundstücke, Lagerhäuser mit Regalen und Staplern und Rohrleitungen für Flüssigkeiten. Scheitern kostet nichts ausser Zeit: Abriss gibt den vollen Preis zurück.
+
+## Core loop
+- Kette planen und im Edit-Modus bauen (Maschinen, Bänder, Rohre, Docks, Lager)
+- Im Live-Modus laufen lassen und Stats/Engpässe lesen
+- Layout umbauen, bis der Durchsatz stimmt; gute Fabrik als Blueprint sichern
+- Nächstes, tieferes Produkt angehen, ggf. über mehrere gekoppelte Fabriken
+
+## Goal & fail state
+- Ziel: jedes der sieben Referenz-Endprodukte (Elektroauto, Auto, Smartphone, PC, Windkraftanlage, Flugzeug, Frachtschiff) von den Rohstoff-Docks bis zur Endmontage bauen; Stats zeigen nachvollziehbar die Engpässe, Layout-Änderungen haben messbaren Effekt.
+- Kein Scheitern: Sandbox. Eine Sitzung fühlt sich fertig an, wenn eine Kette mit Soll-Durchsatz läuft.
+
+## Features
+- [x] Testareal mit Raster und Fabrik-Grundstücken (10×10 / 20×20 / 30×30), Live-/Edit-Modus
+- [ ] Datengetriebene Produkte, Rezepte und Maschinen (Stufen I–III) aus JSON; alle Rezepte der kanonischen Liste *(Schritt 1: Datenschicht steht, erst die Stahlkette eingetragen)*
+- [ ] Förderbänder, Rohrleitungen, Palettierer/Entpacker (fest und flüssig); Layout beeinflusst Durchsatz *(Schritt 1: Bänder mit Kurven-Malus fertig)*
+- [ ] Docks (Lkw/Zug) mit fixer Rohstoffrate; Dock-zu-Dock-Kopplung benachbarter Fabriken *(Schritt 1: Lkw-Docks fertig)*
+- [ ] Lagerhaus mit Regalen, Stapler-Strecken und kollisionsfreien Staplern; Maschinenpuffer *(Schritt 1: Maschinenpuffer fertig)*
+- [x] Stats-Panel pro Maschine und Fabrik, Tooltips, Debug-Konsole mit allen Befehlen
+- [ ] Blueprints speichern und platzieren; mehrstöckige Fabriken; Speichern/Laden; Soundeffekte
+
+## Your systems
+- Testareal & Fabrik-Grundstücke · in the slice
+- Datengetriebenes Rezept-/Maschinen-System · in the slice
+- Förderbänder & Layout-Durchsatz · in the slice
+- Stats-Panel & Engpass-Anzeige · in the slice
+- Debug-Konsole · in the slice
+- Docks mit fixer Rate · thin stand-in
+- Rohrleitungen & Flüssigkeiten · later
+- Palettierer/Entpacker · later
+- Lagerhaus, Regale & Stapler · later
+- Dock-Kopplung mehrerer Fabriken · later
+- Blueprint-System · later
+- Mehrstöckige Fabriken · later
+- Maschinen-Stufen I–III · later
+- Baukosten (rudimentär) · later
+- Speichern & Laden · later
+- Soundeffekte · later
+- GUI im Glassmorphism-Stil · thin stand-in *(guessed)*
+- Sektor-spezifische 3D-Modelle · thin stand-in *(guessed)* (Platzhalter bis Asset-Anfragen erfüllt sind)
+
+## Keep
+-
+
+## Avoid
+- Hart codierte Produkte, Rezepte oder Maschinen
+- Godot-3-API; nur Godot 4 (typisiertes GDScript)
+- Simulation mit Darstellung vermischt (Multiplayer kommt später)
+- Komplexe 3D-Modelle selbst per KI generieren; stattdessen Asset-Anfrage an Silvan
+- Engpässe ohne Diagnosemöglichkeit
+- Generische, nur umgefärbte Boxen als "fertige" Maschinen
+
+## Out of scope
+- Weltkarte, Zoom/LOD-System, Landkauf, Städte
+- Echte Wirtschaft (Preise, Einnahmen, laufende Kosten), Kapitalmarkt
+- Echtes Makro-Transportsystem und automatischer Routenplaner
+- Multiplayer (nur die Architektur bleibt vorbereitet)
+- Tutorial, Meilensteine/Freischaltungen, Skilltree
+- Mobile/Touch
+
+## Build order
+1. Vertikaler Schnitt: Testareal + ein Grundstück, Edit-/Live-Modus, JSON-Datenschicht, Bänder, Dock mit fixer Rate, eine Kette Eisenerz + Kohle → Eisen → Stahl, Stats-Panel und `/showbottlenecks`, Debug-Konsole (`/spawnbox`, `/god`, `/help`). Beweist: Layout ändert den Durchsatz messbar.
+2. Alle festen Rezepte und Maschinen (Stufen I–III) aus den Daten, unterschiedliche Rastergrössen; erstes Referenzprodukt (PC) baubar.
+3. Rohrleitungen, Flüssigkeiten, Palettierer/Entpacker.
+4. Mehrere Grundstücke mit Dock-Kopplung; Blueprints.
+5. Lagerhaus mit Regalen, Stapler-Strecken und Staplern.
+6. Mehrstöckige Fabriken, Speichern/Laden, Baukosten, Sound, GUI-Feinschliff; alle sieben Referenzprodukte durchspielen.
+
+---
+**Kill condition:** Wenn das Verbinden einer dreistufigen Kette nach zwei Bedien-Runden noch umständlich wirkt, Editor-Steuerung überdenken, bevor weitere Systeme dazukommen.
+
+**Who it's for / what they feel:** Aufbau- und Optimierungsfans; das Gefühl, aus Chaos eine saubere, laufende Produktionskette zu machen.
+
+**Games you love / don't:** Anno (Produktionsketten), Factorio (Logistik-Puzzle).

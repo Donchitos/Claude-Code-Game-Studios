@@ -1,0 +1,124 @@
+class_name ConsoleCommands
+extends RefCounted
+## In-game debug console commands (see concept: "Debug- & Testing-Commands").
+## [method run] parses one line and returns the text to print.
+
+const HELP := {
+	"/spawnbox <ressource> <rate|infinite>": "Testquelle am Cursor, liefert die Ressource mit fixer Rate pro Minute",
+	"/money <betrag|infinite>": "Kontostand setzen oder Geld-Beschränkung aus",
+	"/freebuild": "Baukosten ignorieren (an/aus)",
+	"/clearfactory": "Aktuelle Fabrik komplett leeren",
+	"/unlockall": "Alles freischalten (Phase 0: alles ist schon frei)",
+	"/speed <1|2|4>": "Spielgeschwindigkeit setzen",
+	"/pause, /resume": "Zeit anhalten oder weiterlaufen lassen",
+	"/debugstats": "Live-Zahlen über jeder Maschine (an/aus)",
+	"/showbottlenecks": "Blockierte und wartende Maschinen markieren (an/aus)",
+	"/god": "/money infinite + /freebuild + /unlockall",
+	"/demo": "Beispielkette Erz → Eisen → Stahl → Bleche in die aktuelle Fabrik bauen",
+	"/addplot <klein|mittel|gross>": "Weiteres Fabrik-Grundstück ins Testareal setzen",
+	"/help": "Diese Liste",
+}
+
+var world: WorldSim
+
+
+func _init(w: WorldSim) -> void:
+	world = w
+
+
+## Runs [param line]. [param plot] is the current plot, [param cursor] the
+## plot-local cell under the mouse (or Vector2i(-1, -1)).
+func run(line: String, plot: FactoryPlot, cursor: Vector2i) -> String:
+	var parts := line.strip_edges().split(" ", false)
+	if parts.is_empty():
+		return ""
+	var cmd := parts[0].to_lower()
+	if not cmd.begins_with("/"):
+		cmd = "/" + cmd
+	var args := parts.slice(1)
+	match cmd:
+		"/help":
+			var lines: Array[String] = []
+			for k: String in HELP:
+				lines.append("%s  –  %s" % [k, HELP[k]])
+			return "\n".join(lines)
+		"/spawnbox":
+			return _spawnbox(args, plot, cursor)
+		"/money":
+			if args.is_empty():
+				return "Kontostand: %s" % WorldSim.format_money(world.money)
+			if args[0] == "infinite":
+				world.infinite_money = true
+				return "Geld unbegrenzt."
+			if not args[0].is_valid_float():
+				return "Betrag ist keine Zahl: %s" % args[0]
+			world.infinite_money = false
+			world.set_money(float(args[0]))
+			return "Kontostand gesetzt: %s" % WorldSim.format_money(world.money)
+		"/freebuild":
+			world.freebuild = not world.freebuild
+			return "Freebuild %s." % ("an" if world.freebuild else "aus")
+		"/clearfactory":
+			if plot == null:
+				return "Keine Fabrik ausgewählt."
+			plot.sim.clear()
+			return "%s geleert." % plot.name
+		"/unlockall":
+			world.unlock_all = true
+			return "Alles freigeschaltet."
+		"/speed":
+			if args.is_empty() or not args[0].is_valid_int() or not [1, 2, 4].has(int(args[0])):
+				return "Benutzung: /speed <1|2|4>"
+			world.speed = int(args[0])
+			world.paused = false
+			return "Geschwindigkeit %dx." % world.speed
+		"/pause":
+			world.paused = true
+			return "Pausiert."
+		"/resume":
+			world.paused = false
+			return "Läuft weiter."
+		"/debugstats":
+			world.show_debugstats = not world.show_debugstats
+			return "Debug-Stats %s." % ("an" if world.show_debugstats else "aus")
+		"/showbottlenecks":
+			world.show_bottlenecks = not world.show_bottlenecks
+			return "Engpass-Markierung %s." % ("an" if world.show_bottlenecks else "aus")
+		"/god":
+			world.infinite_money = true
+			world.freebuild = true
+			world.unlock_all = true
+			return "God-Modus: Geld unbegrenzt, Freebuild, alles frei."
+		"/demo":
+			if plot == null:
+				return "Keine Fabrik ausgewählt."
+			var err := DemoLayouts.steel_chain(world, plot)
+			return err if not err.is_empty() else "Beispielkette gebaut. Mit Tab in den Live-Modus wechseln."
+		"/addplot":
+			var sid := args[0].to_lower() if not args.is_empty() else "mittel"
+			if not world.reg.plot_sizes.has(sid):
+				return "Grösse unbekannt. Möglich: %s" % ", ".join(world.reg.plot_order)
+			var p := world.add_plot(sid)
+			return "%s (%s) hinzugefügt." % [p.name, world.reg.plot_sizes[sid]["name"]]
+	return "Unbekannter Befehl: %s  (/help zeigt alle)" % cmd
+
+
+func _spawnbox(args: Array, plot: FactoryPlot, cursor: Vector2i) -> String:
+	if args.size() < 1:
+		return "Benutzung: /spawnbox <ressource> <rate|infinite>"
+	var prod := world.reg.find_product(args[0])
+	if prod.is_empty():
+		return "Unbekannte Ressource: %s" % args[0]
+	var rate := 60.0
+	if args.size() >= 2:
+		if args[1] == "infinite":
+			rate = float(world.reg.bal("spawnbox_infinite_per_minute", "", 600.0))
+		elif args[1].is_valid_float():
+			rate = float(args[1])
+		else:
+			return "Rate ist keine Zahl: %s" % args[1]
+	if plot == null or not plot.sim.in_bounds(cursor):
+		return "Maus über eine freie Zelle einer Fabrik halten."
+	if plot.sim.add_spawnbox(cursor, prod, rate) < 0:
+		return "Zelle %s ist belegt." % cursor
+	return "Spawnbox %s mit %s/min bei %s." % [world.reg.display_name(prod), rate, cursor]
