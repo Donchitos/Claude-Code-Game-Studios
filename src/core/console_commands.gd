@@ -14,7 +14,7 @@ const HELP := {
 	"/debugstats": "Live-Zahlen über jeder Maschine (an/aus)",
 	"/showbottlenecks": "Blockierte und wartende Maschinen markieren (an/aus)",
 	"/god": "/money infinite + /freebuild + /unlockall",
-	"/demo [stahl|pc|oel|kette|musterhalle]": "Beispiel bauen: Stahlkette, PC-Endmontage mit Zulieferungen, Raffinerie mit Rohrleitungen und Paletten, zwei gekoppelte Fabriken (Stahl → Rohrwerk), oder je Sektor eine Maschine in Stufe I–III (Gross)",
+	"/demo [stahl|pc|oel|kette|lager|musterhalle]": "Beispiel bauen: Stahlkette, PC-Endmontage mit Zulieferungen, Raffinerie mit Rohrleitungen und Paletten, zwei gekoppelte Fabriken (Stahl → Rohrwerk), Lagerhaus mit Regalen und Staplern, oder je Sektor eine Maschine in Stufe I–III (Gross)",
 	"/blueprint save <name>": "Aktuelle Fabrik als Blueprint speichern",
 	"/blueprint place <name>": "Blueprint als neue Fabrik ins Testareal setzen",
 	"/blueprint list, /blueprint delete <name>": "Blueprints anzeigen oder löschen",
@@ -108,10 +108,12 @@ func run(line: String, plot: FactoryPlot, cursor: Vector2i) -> String:
 					err = DemoLayouts.oil_refinery(world, plot)
 				"kette":
 					err = DemoLayouts.coupled_chain(world, plot)
+				"lager":
+					err = DemoLayouts.warehouse(world, plot)
 				"musterhalle":
 					err = DemoLayouts.showroom(world, plot)
 				_:
-					return "Unbekanntes Beispiel. Möglich: stahl, pc, oel, kette, musterhalle"
+					return "Unbekanntes Beispiel. Möglich: stahl, pc, oel, kette, lager, musterhalle"
 			return err if not err.is_empty() else "Beispiel gebaut. Mit Tab in den Live-Modus wechseln."
 		"/blueprint":
 			return _blueprint(args, plot)

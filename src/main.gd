@@ -150,6 +150,14 @@ func _connect_hud() -> void:
 	_hud.unlink_requested.connect(func(id: int) -> void:
 		world.unlink_dock(current_plot, id)
 		_hud.toast("Kopplung gelöst"))
+	_hud.forklift_job_chosen.connect(func(id: int, src: String, dst: String) -> void:
+		var wh := current_plot.sim.warehouse
+		for f: SimForklift in wh.forklifts:
+			if f.id == id:
+				var err := wh.set_job(f, src, dst)
+				if not err.is_empty():
+					_hud.toast(err)
+		_hud.refresh())
 	_hud.blueprint_save_requested.connect(func(n: String) -> void:
 		world.blueprints.put(world.capture_blueprint(current_plot, n))
 		_hud.toast("Blueprint \"%s\" gespeichert. Platzieren über + Fabrik." % n))
@@ -221,6 +229,8 @@ func _on_action(a: String) -> void:
 			set_tool("build", "foerderband")
 		"tool_pipe":
 			set_tool("build", "rohrleitung")
+		"tool_track":
+			set_tool("build", "staplerweg")
 		"tool_select":
 			set_tool("select", "")
 			selection = {}
@@ -287,7 +297,7 @@ func _update_ghost() -> void:
 	_ghost.visible = true
 	_ghost.position = Vector3((_hover_world.x + fp.x * 0.5) * CELL, 0.0, (_hover_world.y + fp.y * 0.5) * CELL)
 	var bm := _ghost_box.mesh as BoxMesh
-	var h := 0.3 if _reg.logistics_kind(tool_def) in ["belt", "pipe"] else 1.6
+	var h := 0.3 if _reg.logistics_kind(tool_def) in ["belt", "pipe", "track", "forklift"] else 1.6
 	bm.size = Vector3(fp.x * CELL - 0.1, h, fp.y * CELL - 0.1)
 	_ghost_box.position.y = h * 0.5
 	_ghost_box.material_override = VisualFactory.material(Color(0.25, 0.85, 0.45, 0.45) if err.is_empty() else Color(0.9, 0.25, 0.25, 0.45), true, true)
@@ -312,7 +322,7 @@ func _on_primary_pressed(screen: Vector2) -> void:
 	match tool_kind:
 		"build":
 			var kind := _reg.logistics_kind(tool_def)
-			_drag_mode = kind if kind in ["belt", "pipe"] else ""
+			_drag_mode = kind if kind in ["belt", "pipe", "track"] else ""
 			_try_build(local, rotation_idx)
 		"demolish":
 			_drag_mode = "demolish"
@@ -332,8 +342,8 @@ func _on_primary_dragged(screen: Vector2) -> void:
 		_demolish(local)
 		_last_drag_cell = local
 		return
-	if _drag_mode == "pipe":
-		# Pipe drag: walk cell by cell, pipes have no direction.
+	if _drag_mode == "pipe" or _drag_mode == "track":
+		# Pipe/track drag: walk cell by cell, no direction.
 		while _last_drag_cell != local:
 			var diff := local - _last_drag_cell
 			_last_drag_cell += Vector2i(signi(diff.x), 0) if absi(diff.x) >= absi(diff.y) else Vector2i(0, signi(diff.y))
@@ -365,8 +375,10 @@ func _try_build(local: Vector2i, rot: int) -> void:
 		return
 	if current_plot.sim.pipes.has(local) and _reg.logistics_kind(tool_def) == "pipe":
 		return
+	if current_plot.sim.tracks.has(local) and _reg.logistics_kind(tool_def) == "track":
+		return
 	var err := world.build(current_plot, tool_def, local, rot)
-	var quiet := (_drag_mode == "belt" or _drag_mode == "pipe") and not err.begins_with("Nicht genug") and not err.contains("mischen")
+	var quiet := (_drag_mode in ["belt", "pipe", "track"]) and not err.begins_with("Nicht genug") and not err.contains("mischen")
 	if not err.is_empty() and not quiet:
 		_hud.toast(err)
 
@@ -390,8 +402,13 @@ func _on_secondary_clicked(screen: Vector2) -> void:
 
 func _select(local: Vector2i) -> void:
 	var occ: Dictionary = current_plot.sim.occupancy.get(local, {})
+	var fl := current_plot.sim.warehouse.forklift_at(local)
+	if fl != null:
+		selection = {"kind": "forklift", "id": fl.id}
+		_hud.refresh()
+		return
 	match occ.get("kind", ""):
-		"machine", "dock", "converter":
+		"machine", "dock", "converter", "rack":
 			selection = {"kind": occ["kind"], "id": occ["id"]}
 		_:
 			if current_plot.sim.pipes.has(local):

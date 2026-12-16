@@ -43,7 +43,7 @@ Ab der ersten zweistufigen Kette (z. B. Stahl → Bleche) reichen Puffer und Ban
 - [ ] Datengetriebene Produkte, Rezepte und Maschinen (Stufen I–III) aus JSON; alle Rezepte der kanonischen Liste *(Schritt 2: alle 84 Maschinen und 121 Produkte als Daten, Stufen I–III ausbaubar; Schritt 3: auch die 12 Maschinen mit Flüssigkeiten laufen über Rohrleitungen)*
 - [ ] Förderbänder, Rohrleitungen, Palettierer/Entpacker (fest und flüssig); Layout beeinflusst Durchsatz *(Schritt 1: Bänder mit Kurven-Malus; Schritt 3: Rohrnetze mit Durchfluss-Grenze und Längenverlust, alle vier Paletten-Umwandler, Docks verladen Paletten mit eigener Rate)*
 - [ ] Docks (Lkw/Zug) mit fixer Rohstoffrate; Dock-zu-Dock-Kopplung benachbarter Fabriken *(Lkw-Docks fertig; Eingangs-Docks liefern jedes Produkt, auch Zwischenprodukte; Schritt 4: Kopplung Ausgang → Eingang zwischen Fabriken; Zug-Docks fehlen noch)*
-- [ ] Lagerhaus mit Regalen, Stapler-Strecken und kollisionsfreien Staplern; Maschinenpuffer *(Schritt 1: Maschinenpuffer fertig)*
+- [x] Lagerhaus mit Regalen, Stapler-Strecken und kollisionsfreien Staplern; Maschinenpuffer *(Schritt 1: Maschinenpuffer; Schritt 5: Regale, Strecken, Stapler, Lager-Infofeld mit Engpass)*
 - [x] Stats-Panel pro Maschine und Fabrik, Tooltips, Debug-Konsole mit allen Befehlen
 - [ ] Blueprints speichern und platzieren; mehrstöckige Fabriken; Speichern/Laden; Soundeffekte *(Schritt 4: Blueprints ganzer Fabriken fertig)*
 
@@ -56,7 +56,7 @@ Ab der ersten zweistufigen Kette (z. B. Stahl → Bleche) reichen Puffer und Ban
 - Docks mit fixer Rate · thin stand-in
 - Rohrleitungen & Flüssigkeiten · in the slice
 - Palettierer/Entpacker · in the slice
-- Lagerhaus, Regale & Stapler · later
+- Lagerhaus, Regale & Stapler · in the slice
 - Dock-Kopplung mehrerer Fabriken · in the slice
 - Blueprint-System · in the slice
 - Mehrstöckige Fabriken · later
@@ -91,7 +91,7 @@ Ab der ersten zweistufigen Kette (z. B. Stahl → Bleche) reichen Puffer und Ban
 2. Alle festen Rezepte und Maschinen (Stufen I–III) aus den Daten, unterschiedliche Rastergrössen; erstes Referenzprodukt (PC) baubar. *(gebaut; Kunststoff-Granulat kommt bis Schritt 3 per Dock, weil es aus Rohöl entsteht. Ergänzt: Gehäusefertigung (PC) aus Aluminium- und Stahlblechen für das PC-Gehäuse.)*
 3. Rohrleitungen, Flüssigkeiten, Palettierer/Entpacker. *(gebaut; Flüssigkeiten in Litern, ein Netz = eine Flüssigkeit, 1200 L/min pro Netz, ab 16 Rohrstücken Verlust. Rohre dürfen über Bänder laufen. Docks: 6 Paletten/min zusätzlich zu 90 Stück/min. Platzhalter: 50 L pro Raffinerie-Zyklus, 1000 L pro Tank-Palette.)*
 4. Mehrere Grundstücke mit Dock-Kopplung; Blueprints. *(gebaut; Kopplung: 8 s Fahrzeit, höchstens 30 Ladungen unterwegs, Stau beim Sender wenn der Empfänger steht. Blueprint = ganze Fabrik nach Konzept, als neues Grundstück platziert, voller Baupreis, ohne Kopplungen; gespeichert in user://blueprints.json.)*
-5. Lagerhaus mit Regalen, Stapler-Strecken und Staplern.
+5. Lagerhaus mit Regalen, Stapler-Strecken und Staplern. *(gebaut; das Lager ist kein eigenes Gebäude, sondern wird im Fabrik-Raster gebaut. Jeder Stapler wird im Infofeld von Hand eingestellt (wie im Konzept): Abholen bei (Eingangs-Dock ohne Band, Palettierer oder Regale) und Bringen zu (Regale, Ausgangs-Dock oder Entpacker). Ohne Einstellung steht er. Verkehr: Gegenverkehr erlaubt, gleiche Richtung reiht sich ein, an Kreuzungen warten, nach 2.5 s Umweg suchen. Platzhalter: Stapler 1.5 Zellen/s, 1.5 s Auf-/Abladen, 2'500 $; Regal 8 Plätze, 300 $. Händler-Notausgang bei vollem Lager fehlt noch, weil es noch keine Wirtschaft gibt.)*
 6. Mehrstöckige Fabriken, Speichern/Laden, Baukosten, Sound, GUI-Feinschliff; alle sieben Referenzprodukte durchspielen.
 
 ---

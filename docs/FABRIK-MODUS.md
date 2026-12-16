@@ -1,4 +1,4 @@
-# Fabrik-Modus (Phase 0) – Stand Schritt 4
+# Fabrik-Modus (Phase 0) – Stand Schritt 5
 
 ## Starten
 1. Godot 4.7.2 installieren (godotengine.org, Standard-Version, nicht .NET).
@@ -13,6 +13,9 @@ Beispiele bauen, dann Tab drücken (Live-Modus):
   Flüssig-Palettierer als Paletten hinaus
 - `/demo kette`: Stahlkette, deren Ausgangs-Dock mit einer kleinen
   Rohrwerk-Fabrik daneben gekoppelt ist
+- `/demo lager`: Lagerhaus mit 18 Regalen, Stapler-Strecken und 9 Staplern;
+  je zwei Stapler holen an drei Eingangs-Docks ab und bringen ins Regal,
+  drei bringen aus dem Regal zum Ausgangs-Dock – das Lager füllt sich
 - `/demo musterhalle`: je Sektor eine Maschine in Stufe I, II und III
   (braucht ein grosses Grundstück: `/addplot gross`)
 
@@ -22,6 +25,7 @@ Beispiele bauen, dann Tab drücken (Live-Modus):
 | Bauen / Auswählen | Linksklick |
 | Band legen | Förderband wählen (B), mit gedrückter Maustaste ziehen |
 | Rohr legen | Rohrleitung wählen (P), mit gedrückter Maustaste ziehen |
+| Stapler-Strecke legen | Stapler-Strecke wählen (T), mit gedrückter Maustaste ziehen |
 | Drehen | R |
 | Abreissen | Rechtsklick (oder X und Klicken/Ziehen) |
 | Kamera schwenken | Rechte Maustaste ziehen, WASD |
@@ -81,6 +85,34 @@ Beispiele bauen, dann Tab drücken (Live-Modus):
   Modus) oder nimmt sie zu wenig ab, staut es sich beim Sender.
 - "Kopplung lösen" im Infofeld (oder `/unlink`) trennt; Abreissen eines der
   beiden Docks auch. Was unterwegs war, geht dabei verloren.
+
+### Lagerhaus: Regale, Strecken, Stapler
+- Das Lager wird im selben Raster gebaut wie die Fabrik, aus drei Teilen:
+  Stapler-Strecken (T), Palettenregale (1×3 Zellen, 8 Plätze, beliebig
+  gemischt) und Gabelstapler (auf eine Strecke stellen).
+- Stapler fahren nur auf Strecken, in beide Richtungen, und suchen sich den
+  kürzesten Weg. Gegenverkehr passiert, gleiche Richtung reiht sich ein, an
+  Kreuzungen wird gewartet. Wer zu lange wartet, sucht einen anderen Weg.
+- Jeder Stapler wird von Hand eingestellt: Stapler anklicken, im Infofeld
+  "Abholen bei" und "Bringen zu" wählen. Ohne Einstellung steht er.
+  - Abholen bei: ein Eingangs-Dock, das Paletten liefert und kein Band hat
+    (bis zu 4 Paletten warten dort), ein Palettierer, oder "Regale".
+  - Bringen zu: "Regale", ein Ausgangs-Dock oder ein (Flüssig-)Entpacker.
+  - Zur Auswahl stehen nur Orte, die an eine Strecke grenzen. Regale
+    brauchen Gänge zwischen den Reihen.
+- "Regale" heisst: der nächste Platz, beim Abholen die nächste Palette,
+  die das Ziel annimmt. Von Regal zu Regal geht nicht.
+- Wird der Auftrag umgestellt, während der Stapler eine Palette trägt,
+  bringt er sie zuerst zum neuen Ziel.
+- Das Infofeld des Staplers sagt, worauf er wartet (kein Auftrag, keine
+  Palette am Abholort, Ziel voll). Das Infofeld der Fabrik warnt bei
+  Abholorten mit Paletten, an denen kein Stapler eingestellt ist.
+- Sind die Regale voll, stauen sich die Paletten an den Docks und
+  Palettierern, und davor steht die Produktion.
+- Das Infofeld der Fabrik zeigt unter "Lager": Zulauf, Verladen,
+  belegte Regalplätze und Stapler-Auslastung, und darunter den Engpass
+  (Regale voll, zu wenige Stapler oder Verlade-Docks am Limit).
+  Regal und Stapler lassen sich anklicken.
 
 ### Blueprints
 - Ohne Auswahl zeigt das Infofeld die Fabrik; dort Namen eingeben und

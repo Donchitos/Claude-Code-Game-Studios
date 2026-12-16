@@ -174,6 +174,68 @@ static func oil_refinery(world: WorldSim, plot: FactoryPlot) -> String:
 	return ""
 
 
+## Warehouse: three entry docks deliver pallets (no belts). Six forklifts
+## are set to bring them from the docks into the racks, two to bring stored
+## pallets to the exit dock. The exit
+## dock loads fewer pallets than arrive, so the racks fill up over time.
+## Needs a plot of at least 20x20.
+static func warehouse(world: WorldSim, plot: FactoryPlot) -> String:
+	if plot.sim.size.x < 20 or plot.sim.size.y < 20:
+		return "Braucht ein Grundstück ab 20×20 (Mittel oder Gross)."
+	plot.sim.clear()
+	var tracks: Array[Vector2i] = []
+	for y in range(2, 18):
+		tracks.append(Vector2i(1, y))
+		tracks.append(Vector2i(18, y))
+	for x in range(2, 18):
+		tracks.append(Vector2i(x, 2))
+		tracks.append(Vector2i(x, 17))
+	for x: int in [5, 9, 13]:
+		for y in range(3, 17):
+			tracks.append(Vector2i(x, y))
+	for c in tracks:
+		var err := world.build(plot, "staplerweg", c, 0)
+		if not err.is_empty():
+			return "Strecke %s: %s" % [c, err]
+	for x: int in [4, 6, 8, 10, 12, 14]:
+		for y: int in [4, 8, 12]:
+			var err := world.build(plot, "palettenregal", Vector2i(x, y), 0)
+			if not err.is_empty():
+				return "Regal %s: %s" % [Vector2i(x, y), err]
+	var goods := {5: "eisenerz", 10: "kohle", 15: "kupfererz"}
+	for y: int in goods:
+		var err := world.build(plot, "dock_eingang", Vector2i(0, y), 0)
+		if not err.is_empty():
+			return "Dock: " + err
+		var d := plot.sim.dock_at(Vector2i(0, y))
+		plot.sim.set_dock_product(d.id, goods[y])
+		plot.sim.set_dock_pallets(d.id, true)
+	var e2 := world.build(plot, "dock_ausgang", Vector2i(19, 9), 0)
+	if not e2.is_empty():
+		return "Ausgangs-Dock: " + e2
+	# Every forklift gets its trip: two per entry dock into the racks, three
+	# from the racks to the exit dock.
+	var wh := plot.sim.warehouse
+	var exit_key := wh.key_at(Vector2i(19, 9))
+	var plan: Array = [
+		[Vector2i(1, 3), Vector2i(0, 5), ""], [Vector2i(1, 8), Vector2i(0, 5), ""],
+		[Vector2i(1, 13), Vector2i(0, 10), ""], [Vector2i(5, 3), Vector2i(0, 10), ""],
+		[Vector2i(9, 3), Vector2i(0, 15), ""], [Vector2i(13, 3), Vector2i(0, 15), ""],
+		[Vector2i(18, 3), null, exit_key], [Vector2i(18, 12), null, exit_key],
+		[Vector2i(18, 16), null, exit_key],
+	]
+	for p: Array in plan:
+		var err := world.build(plot, "stapler", p[0], 0)
+		if not err.is_empty():
+			return "Stapler %s: %s" % [p[0], err]
+		var src := ForkliftSystem.RACKS if p[1] == null else wh.key_at(p[1])
+		var dst := ForkliftSystem.RACKS if String(p[2]).is_empty() else String(p[2])
+		err = wh.set_job(wh.forklift_at(p[0]), src, dst)
+		if not err.is_empty():
+			return "Stapler-Auftrag %s: %s" % [p[0], err]
+	return ""
+
+
 ## Showroom: one machine per sector in stages I, II and III, so the build
 ## shapes can be compared. Needs a 30x30 plot.
 static func showroom(world: WorldSim, plot: FactoryPlot) -> String:
