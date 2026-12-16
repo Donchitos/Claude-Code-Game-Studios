@@ -1,4 +1,4 @@
-# Fabrik-Modus (Phase 0) – Stand Schritt 6b (Speichern und Laden)
+# Fabrik-Modus (Phase 0) – Stand Schritt 6c (Meldungen, Sound, Einstellungen)
 
 ## Starten
 1. Godot 4.7.2 installieren (godotengine.org, Standard-Version, nicht .NET).
@@ -136,6 +136,20 @@ Beispiele bauen, dann Tab drücken (Live-Modus):
 - Richtung: zuerst rauf. Verbindung anklicken → "Richtung umdrehen"
   (Ware, die gerade unterwegs ist, geht dabei verloren).
 - Blueprints nehmen alle Stockwerke und Verbindungen mit.
+
+### Meldungen, Sound, Einstellungen
+- "Meldungen" unten rechts listet Probleme in laufenden Fabriken, das
+  wichtigste zuerst: Produktionsstopp (Maschine steht mehr als die halbe
+  Minute mit vollem Ausgang), Lager voll, Engpass (Maschine wartet mehr als
+  die halbe Minute auf eine Zutat), Warnungen (Stapler ohne Auftrag,
+  Abholort ohne Stapler). Klick springt hin und wählt die Stelle aus. Die
+  Liste nennt nur das Problem, nie die Lösung.
+- Töne: Bauen, Abreissen, Alarm bei neuen Problemen, erste Lieferung eines
+  Produkts; dazu ruhige Hintergrundmusik. Alles Platzhalter, im Spiel aus
+  `assets/data/factory_sounds.json` erzeugt.
+- "Einstellungen": Lautstärke Effekte und Musik, Vollbild, Schatten,
+  Alarm-Ton pro Meldungsart an/aus. Gespeichert in `user://settings.json`.
+- Das Baumenü zeigt oben "Zuletzt verwendet" (die letzten 6 Bauteile).
 
 ### Speichern und Laden
 - Unten rechts "Speichern" und "Laden" (oder `/save`, `/load` in der

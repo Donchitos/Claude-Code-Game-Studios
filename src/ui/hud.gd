@@ -20,6 +20,8 @@ signal blueprint_save_requested(name: String)
 signal blueprint_place_requested(name: String)
 signal forklift_job_chosen(forklift_id: int, src_key: String, dst_key: String)
 signal save_requested
+signal problem_clicked(problem: Dictionary)
+signal settings_changed
 signal load_requested
 signal floor_step_requested(delta: int)
 signal floor_add_requested
@@ -58,6 +60,12 @@ var _toast_t := 0.0
 var _refresh_t := 0.0
 var _extra_key := ""
 var _floor_lbl: Label
+var _recent: Array[String] = []   ## last placed def ids, newest first
+var _problems_btn: Button
+var _problems_panel: PanelContainer
+var _problems_box: VBoxContainer
+var _problems_sig := ""
+var _settings_panel: PanelContainer
 var _floor_up: Button
 var _floor_down: Button
 var _floor_add: Button
@@ -75,6 +83,8 @@ func setup(g: Node) -> void:
 	_build_build_menu()
 	_build_info_panel()
 	_build_floor_panel()
+	_build_problems_panel()
+	_build_settings_panel()
 	_build_tooltip()
 	_build_console()
 	_hint = Label.new()
@@ -253,6 +263,10 @@ func _fill_build_list() -> void:
 	var reg: DataRegistry = game.world.reg
 	var q := _search.text.strip_edges().to_lower()
 	var cat: String = _categories[_category.selected]
+	if q.is_empty() and not _recent.is_empty():
+		_section(_list, "Zuletzt verwendet")
+		for id: String in _recent:
+			_add_tool_button(_list, "build", id, reg.display_name(id))
 	if q.is_empty() and cat == "__logistik":
 		var keys := {"belt": " (B)", "pipe": " (P)", "track": " (T)"}
 		var last_cat := ""
@@ -280,6 +294,17 @@ func _fill_build_list() -> void:
 			_section(_list, stage_names.get(st, st))
 			last_stage = st
 		_add_tool_button(_list, "build", id, reg.display_name(id))
+
+
+## Remembers a placed building for the "Zuletzt verwendet" row (6 entries).
+func note_built(def_id: String) -> void:
+	if not _recent.is_empty() and _recent[0] == def_id:
+		return
+	_recent.erase(def_id)
+	_recent.push_front(def_id)
+	if _recent.size() > 6:
+		_recent.resize(6)
+	_fill_build_list()
 
 
 ## Search hit on the machine name or any product it uses or makes.
@@ -360,6 +385,14 @@ func _build_floor_panel() -> void:
 	p.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	var h := HBoxContainer.new()
 	p.add_child(h)
+	_problems_btn = _button("Meldungen", true)
+	_problems_btn.tooltip_text = "Alle Probleme in laufenden Fabriken, das wichtigste zuerst. Klick auf eine Meldung springt hin."
+	_problems_btn.toggled.connect(func(on: bool) -> void: _problems_panel.visible = on)
+	h.add_child(_problems_btn)
+	var st := _button("Einstellungen", true)
+	st.toggled.connect(func(on: bool) -> void: _settings_panel.visible = on)
+	h.add_child(st)
+	h.add_child(VSeparator.new())
 	var sv := _button("Speichern")
 	sv.tooltip_text = "Spielstand speichern (läuft auch automatisch alle 5 Minuten)"
 	sv.pressed.connect(func() -> void: save_requested.emit())
@@ -369,15 +402,13 @@ func _build_floor_panel() -> void:
 	ld.pressed.connect(func() -> void: load_requested.emit())
 	h.add_child(ld)
 	h.add_child(VSeparator.new())
-	var l := Label.new()
-	l.text = "Stockwerk"
-	l.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
-	h.add_child(l)
 	_floor_down = _button("▼")
 	_floor_down.tooltip_text = "Ein Stockwerk tiefer (Bild ab)"
 	_floor_down.pressed.connect(func() -> void: floor_step_requested.emit(-1))
 	h.add_child(_floor_down)
 	_floor_lbl = Label.new()
+	_floor_lbl.tooltip_text = "Stockwerk"
+	_floor_lbl.mouse_filter = Control.MOUSE_FILTER_STOP
 	_floor_lbl.custom_minimum_size.x = 64
 	_floor_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	h.add_child(_floor_lbl)
@@ -393,6 +424,135 @@ func _build_floor_panel() -> void:
 	_floor_remove.tooltip_text = "Oberstes Stockwerk abreissen (nur wenn leer)"
 	_floor_remove.pressed.connect(func() -> void: floor_remove_requested.emit())
 	h.add_child(_floor_remove)
+
+
+## The notification list, above the bottom-right bar.
+func _build_problems_panel() -> void:
+	_problems_panel = _panel(_root)
+	_problems_panel.anchor_left = 1.0
+	_problems_panel.anchor_right = 1.0
+	_problems_panel.anchor_top = 1.0
+	_problems_panel.anchor_bottom = 1.0
+	_problems_panel.offset_left = -560
+	_problems_panel.offset_right = -12
+	_problems_panel.offset_bottom = -96
+	_problems_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_problems_panel.visible = false
+	var sc := ScrollContainer.new()
+	sc.custom_minimum_size = Vector2(530, 0)
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_problems_panel.add_child(sc)
+	_problems_box = VBoxContainer.new()
+	_problems_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.add_child(_problems_box)
+
+
+func open_problems() -> void:
+	_problems_btn.button_pressed = true
+
+
+## Shows [param items] (from Problems) in the list and on the button.
+func set_problems(items: Array[Dictionary]) -> void:
+	var worst := 0
+	for e: Dictionary in items:
+		worst = maxi(worst, int(e["sev"]))
+	_problems_btn.text = "Meldungen (%d)" % items.size() if not items.is_empty() else "Meldungen"
+	var col := UiTheme.BAD if worst >= 3 else (UiTheme.WAIT if worst == 2 else UiTheme.TEXT)
+	_problems_btn.add_theme_color_override("font_color", col)
+	var sig := ""
+	for e: Dictionary in items:
+		sig += String(e["key"]) + ";"
+	if sig == _problems_sig:
+		return
+	_problems_sig = sig
+	for c in _problems_box.get_children():
+		c.queue_free()
+	if items.is_empty():
+		var l := Label.new()
+		l.text = "Keine Probleme in laufenden Fabriken."
+		l.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
+		_problems_box.add_child(l)
+	var sc := _problems_box.get_parent() as ScrollContainer
+	sc.custom_minimum_size.y = clampf(items.size() * 44.0, 30.0, 320.0)
+	for e: Dictionary in items.slice(0, 40):
+		var sev := int(e["sev"])
+		var b := _button("●  %s: %s" % [Problems.KINDS[e["kind"]], e["text"]])
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.add_theme_color_override("font_color", UiTheme.BAD if sev >= 3 else (UiTheme.WAIT if sev == 2 else UiTheme.TEXT_DIM))
+		b.tooltip_text = String(e["text"])
+		var prob := e
+		b.pressed.connect(func() -> void: problem_clicked.emit(prob))
+		_problems_box.add_child(b)
+
+
+## The simple settings menu (volume, window, shadows, alarm kinds).
+func _build_settings_panel() -> void:
+	_settings_panel = _panel(_root)
+	_settings_panel.anchor_left = 1.0
+	_settings_panel.anchor_right = 1.0
+	_settings_panel.anchor_top = 1.0
+	_settings_panel.anchor_bottom = 1.0
+	_settings_panel.offset_left = -332
+	_settings_panel.offset_right = -12
+	_settings_panel.offset_bottom = -96
+	_settings_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_settings_panel.visible = false
+	var s: GameSettings = game.settings
+	var v := VBoxContainer.new()
+	_settings_panel.add_child(v)
+	var title := Label.new()
+	title.text = "Einstellungen"
+	title.add_theme_font_size_override("font_size", 18)
+	v.add_child(title)
+	for row: Array in [["Effekte", "effects"], ["Musik", "music"]]:
+		var h := HBoxContainer.new()
+		var l := Label.new()
+		l.text = row[0]
+		l.custom_minimum_size.x = 80
+		h.add_child(l)
+		var sl := HSlider.new()
+		sl.min_value = 0.0
+		sl.max_value = 1.0
+		sl.step = 0.05
+		sl.value = float(s.get(row[1]))
+		sl.focus_mode = Control.FOCUS_NONE
+		sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sl.custom_minimum_size.x = 180
+		var prop: String = row[1]
+		sl.value_changed.connect(func(val: float) -> void:
+			s.set(prop, val)
+			settings_changed.emit())
+		h.add_child(sl)
+		v.add_child(h)
+	for row: Array in [["Vollbild", "fullscreen"], ["Schatten", "shadows"]]:
+		var cb := CheckButton.new()
+		cb.text = row[0]
+		cb.focus_mode = Control.FOCUS_NONE
+		cb.button_pressed = bool(s.get(row[1]))
+		var prop: String = row[1]
+		cb.toggled.connect(func(on: bool) -> void:
+			s.set(prop, on)
+			settings_changed.emit())
+		v.add_child(cb)
+	var al := Label.new()
+	al.text = "Alarm-Ton bei"
+	al.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
+	v.add_child(al)
+	for kind: String in Problems.KINDS:
+		var cb := CheckBox.new()
+		cb.text = Problems.KINDS[kind]
+		cb.focus_mode = Control.FOCUS_NONE
+		cb.button_pressed = s.alarm_on(kind)
+		var k := kind
+		cb.toggled.connect(func(on: bool) -> void:
+			if on:
+				s.muted_alarms.erase(k)
+			else:
+				s.muted_alarms[k] = true
+			settings_changed.emit())
+		v.add_child(cb)
 
 
 func _refresh_floor_panel(plot: FactoryPlot) -> void:
