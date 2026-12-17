@@ -52,3 +52,11 @@ func test_furnished_hall_demo_builds_and_still_produces() -> void:
 	for i in 2400:
 		w.advance(0.05)
 	check(float(p.sim.delivered_per_minute().get("stahlbleche", 0.0)) > 0.0, "Stahlkette liefert trotz Deko")
+
+
+func test_decor_kit_demo_places_every_kit_piece() -> void:
+	var w := WorldSim.new(real_registry())
+	w.infinite_money = true
+	var p := w.add_plot("mittel")
+	check(DemoLayouts.decor_kit(w, p).is_empty(), "Beispiel Baukasten baut ohne Fehler")
+	check(p.sim.decor.size() >= 21, "alle Baukasten-Deko-Teile stehen (%d)" % p.sim.decor.size())

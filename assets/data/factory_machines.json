@@ -2650,6 +2650,174 @@
       "kind": "decor",
       "size": [1, 1],
       "cost": 10
+    },
+    {
+      "id": "deko_poller",
+      "name": "Poller",
+      "category": "Deko",
+      "kind": "decor",
+      "size": [1, 1],
+      "cost": 80
+    },
+    {
+      "id": "deko_anfahrschutz",
+      "name": "Anfahrschutz",
+      "category": "Deko",
+      "kind": "decor",
+      "size": [1, 1],
+      "cost": 150
+    },
+    {
+      "id": "deko_container_blau",
+      "name": "Container blau",
+      "category": "Deko",
+      "kind": "decor",
+      "size": [4, 2],
+      "cost": 900
+    },
+    {
+      "id": "deko_container_rot",
+      "name": "Container rot",
+      "category": "Deko",
+      "kind": "decor",
+      "size": [4, 2],
+      "cost": 900
+    },
+    {
+      "id": "deko_silos",
+      "name": "Doppelsilo",
+      "category": "Deko",
+      "kind": "decor",
+      "size": [4, 2],
+      "cost": 2200
+    },
+    {
+      "id": "deko_tankbatterie",
+      "name": "Tankbatterie",
+      "category": "Deko",
+      "kind": "decor",
+      "size": [4, 2],
+      "cost": 2400
+    },
+    {
+      "id": "deko_kamine",
+      "name": "Kamine",
+      "category": "Deko",
+      "kind": "decor",
+      "size": [4, 2],
+      "cost": 1800
+    },
+    {
+      "id": "deko_tanne",
+      "name": "Tanne",
+      "category": "Deko",
+      "kind": "decor",
+      "size": [2, 2],
+      "cost": 120
+    },
+    {
+      "id": "deko_lichtmast",
+      "name": "Lichtmast",
+      "category": "Deko",
+      "kind": "decor",
+      "size": [1, 1],
+      "cost": 250
+    },
+    {
+      "id": "deko_verteilerkasten",
+      "name": "Verteilerkasten",
+      "category": "Deko",
+      "kind": "decor",
+      "size": [1, 1],
+      "cost": 300
+    },
+    {
+      "id": "deko_hausanschluss",
+      "name": "Hausanschluss",
+      "category": "Deko",
+      "kind": "decor",
+      "size": [1, 1],
+      "cost": 500
+    },
+    {
+      "id": "deko_pfoertnerhaus",
+      "name": "Pförtnerhaus",
+      "category": "Deko",
+      "kind": "decor",
+      "size": [2, 2],
+      "cost": 1500
+    },
+    {
+      "id": "deko_schranke",
+      "name": "Schranke",
+      "category": "Deko",
+      "kind": "decor",
+      "size": [3, 1],
+      "cost": 400
+    },
+    {
+      "id": "deko_palette_kartons",
+      "name": "Palette mit Kartons",
+      "category": "Deko",
+      "kind": "decor",
+      "size": [1, 1],
+      "cost": 60
+    },
+    {
+      "id": "deko_palette_saecke",
+      "name": "Palette mit Säcken",
+      "category": "Deko",
+      "kind": "decor",
+      "size": [1, 1],
+      "cost": 60
+    },
+    {
+      "id": "deko_palette_folie",
+      "name": "Palette in Folie",
+      "category": "Deko",
+      "kind": "decor",
+      "size": [1, 1],
+      "cost": 60
+    },
+    {
+      "id": "deko_agv_ladestation",
+      "name": "AGV-Ladestation",
+      "category": "Deko",
+      "kind": "decor",
+      "size": [1, 1],
+      "cost": 600
+    },
+    {
+      "id": "deko_boden_gefahr",
+      "name": "Boden Gefahrenzone",
+      "category": "Deko",
+      "kind": "decor",
+      "size": [1, 1],
+      "cost": 20
+    },
+    {
+      "id": "deko_boden_pufferplatz",
+      "name": "Boden Pufferplatz",
+      "category": "Deko",
+      "kind": "decor",
+      "size": [1, 1],
+      "cost": 20
+    },
+    {
+      "id": "deko_boden_fussweg",
+      "name": "Boden Fussweg",
+      "category": "Deko",
+      "kind": "decor",
+      "size": [1, 1],
+      "cost": 20
+    },
+    {
+      "id": "deko_parkplatz",
+      "name": "Parkplatz",
+      "category": "Deko",
+      "kind": "decor",
+      "size": [4, 4],
+      "cost": 200
     }
   ],
   "docks": [

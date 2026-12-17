@@ -23,6 +23,7 @@ Beispiele bauen, dann Tab drücken (Live-Modus):
   (braucht ein grosses Grundstück: `/addplot gross`)
 - `/demo halle`: Stahlkette in einer eingerichteten Halle (Büro-Ecke,
   Container, Wasserturm, Silos, Schornstein, Klimageräte)
+- `/demo baukasten`: alle Deko-Teile aus dem Gebäude-Baukasten nebeneinander
 - `/demo bahn`: Erz kommt per Zug-Dock über vier Bänder, eine Kohle-Linie
   kreuzt sie über Band-Kreuzungen
 - `/demo referenz <produkt>`: baut die ganze Kette eines der sieben
@@ -53,6 +54,7 @@ Beispiele bauen, dann Tab drücken (Live-Modus):
   einer Maschine, das von ihr weg zeigt, nimmt den Ausstoss mit.
 - Docks gehen nur an den Rand des Grundstücks.
 - Ein gerades Band trägt 60 Stück pro Minute, ein Band in einer Kurve nur 36.
+  Kurven zeigt das Spiel mit einem eigenen Kurvenstück (`logistik/foerderband_kurve`).
 - Die Ampel bewertet die letzte Minute: grün ab 90 % Auslastung, gelb wartet
   meist auf Nachschub, rot ist meist blockiert.
 - Maschinen lassen sich im Edit-Modus im Infofeld rechts auf Stufe II
@@ -234,12 +236,17 @@ Gabelstapler, die drei Stockwerk-Verbindungen und die vier Docks. Dazu:
   Schüttgutwagen für Rohstoffe, sonst Containerwagen). Lieferwagen und
   Werks-Kipper sind schon gebaut, für später (Werks-Lkw, Makro-Transport).
 - **Halle:** um jedes Stockwerk steht eine Fabrikhalle aus Wandfeldern
-  (über Docks ein Tor, ab und zu ein Fensterfeld), Stützen, Dachbindern und
-  Hängelampen. Die Wände auf der Kameraseite blenden aus, damit man
-  hineinsieht. Einstellbar unter `hall` in `factory_visuals.json`.
+  (über Docks ein Banddurchlass, ab und zu ein Fensterfeld), Stützen,
+  Dachbindern und Hallenleuchten. Die Wände auf der Kameraseite blenden aus,
+  damit man hineinsieht. Einstellbar unter `hall` in `factory_visuals.json`,
+  dort auch die Fassade (`facade`: grau, `klinker` oder `paneel`).
 - **Deko:** in der Bauliste unter „Deko“: Büro-Kabine, Pausenraum,
   Spinde, Wartebereich, Pflanze, Container-Stapel, Wasserturm, Silo,
-  Schornstein, Klimagerät, Absperrung, Bodenmarkierung. Rein kosmetisch,
+  Schornstein, Klimagerät, Absperrung, Bodenmarkierung, dazu aus dem
+  Gebäude-Baukasten Poller, Anfahrschutz, Container, Doppelsilo,
+  Tankbatterie, Kamine, Tanne, Lichtmast, Verteilerkasten, Hausanschluss,
+  Pförtnerhaus, Schranke, beladene Paletten, AGV-Ladestation,
+  Bodenmarkierungen und Parkplatz. Rein kosmetisch,
   kostet Geld, R dreht, kommt im Blueprint und im Spielstand mit.
   Beispiel: `/demo halle`.
 

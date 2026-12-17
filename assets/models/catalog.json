@@ -1,5 +1,5 @@
 {
-  "_doc": "Echte 3D-Modelle (.glb). Schlüssel: machine:<id> für eine Maschine, sector:<sektor> für alle Maschinen eines Sektors ohne eigenes Modell, sonst die Bauteil-id (foerderband, palettierer, stapler, dock_eingang, ...). file: Pfad unter res://assets/models/. yaw: Drehung in Grad, damit die Vorderseite (Ausgang) nach +x zeigt; beim Stapler zeigt die Gabel nach +z. fit: footprint (gleichmässig skalieren bis die Grundfläche gefüllt ist, Standard), stretch (Breite und Tiefe genau füllen) oder none (Massstab behalten). fill: Anteil der Grundfläche (0.92). height: optionale Höhe in Metern. anchor: bounds (Begrenzungsbox mittig, Standard) oder origin (Modell ist schon mittig gebaut). tiers: [Datei Stufe I, II, III] statt file. Fehlt die Datei, zeigt das Spiel die Platzhalter-Formen. Die Modelle hier baut tools/blender/build_factory_models.py; eigene Modelle ersetzen sie einfach unter demselben Pfad. Rohrleitungen zeichnet das Spiel selbst (Farbe je Flüssigkeit), logistik/rohrleitung.glb ist nur das Galerie-Stück. Weitere Schlüssel: produkt:<id> (Ware auf Band und Palette, je Produkt), palette (Europalette unter jeder Ladung), fahrzeug:<name> (Lkw an den Docks), zug:<wagentyp> (Lok mit Wagen am Zug-Dock, im Rahmen des Docks gebaut), halle:<teil> (Wand, Tor, Stütze, Dachbinder, Lampe der Fabrikhalle), deko_<name> (Deko zum Platzieren: Büro und Hof).",
+  "_doc": "Echte 3D-Modelle (.glb). Schlüssel: machine:<id> für eine Maschine, sector:<sektor> für alle Maschinen eines Sektors ohne eigenes Modell, sonst die Bauteil-id (foerderband, palettierer, stapler, dock_eingang, ...). file: Pfad unter res://assets/models/. yaw: Drehung in Grad, damit die Vorderseite (Ausgang) nach +x zeigt; beim Stapler zeigt die Gabel nach +z. fit: footprint (gleichmässig skalieren bis die Grundfläche gefüllt ist, Standard), stretch (Breite und Tiefe genau füllen) oder none (Massstab behalten). fill: Anteil der Grundfläche (0.92). height: optionale Höhe in Metern. anchor: bounds (Begrenzungsbox mittig, Standard) oder origin (Modell ist schon mittig gebaut). tiers: [Datei Stufe I, II, III] statt file. Fehlt die Datei, zeigt das Spiel die Platzhalter-Formen. Die Modelle hier baut tools/blender/build_factory_models.py; eigene Modelle ersetzen sie einfach unter demselben Pfad. Rohrleitungen zeichnet das Spiel selbst (Farbe je Flüssigkeit), logistik/rohrleitung.glb ist nur das Galerie-Stück. Weitere Schlüssel: produkt:<id> (Ware auf Band und Palette, je Produkt), palette (Europalette unter jeder Ladung), fahrzeug:<name> (Lkw an den Docks), zug:<wagentyp> (Lok mit Wagen am Zug-Dock, im Rahmen des Docks gebaut), halle:<teil> (Wand, Tor, Stütze, Dachbinder, Lampe der Fabrikhalle), deko_<name> (Deko zum Platzieren: Büro und Hof). offset: [x, y, z] in Metern nach yaw, wenn der Ursprung des Modells woanders liegt (z. B. Wand ab linkem Ende). halle:wand, halle:wand_fenster, halle:wand_tor gibt es je Fassade mit Endung _klinker oder _paneel (Wahl in factory_visuals.json hall.facade). Gebäude-Baukasten unter baukasten/ (aus fremden Modellen übernommen, Lücken mit tools/blender/fix_glb.py geschlossen).",
   "models": {
     "machine:hochofen": {
       "file": "res://assets/models/maschinen/hochofen.glb",
@@ -421,6 +421,7 @@
       "fit": "none",
       "anchor": "origin"
     },
+    "foerderband_kurve": {"file": "res://assets/models/logistik/foerderband_kurve.glb", "fit": "none", "anchor": "origin"},
     "foerderband": {
       "file": "res://assets/models/logistik/foerderband.glb",
       "fit": "none",
@@ -1142,36 +1143,16 @@
       "fit": "none",
       "anchor": "origin"
     },
-    "halle:wand": {
-      "file": "res://assets/models/gebaeude/wand.glb",
-      "fit": "none",
-      "anchor": "origin"
-    },
-    "halle:wand_fenster": {
-      "file": "res://assets/models/gebaeude/wand_fenster.glb",
-      "fit": "none",
-      "anchor": "origin"
-    },
-    "halle:wand_tor": {
-      "file": "res://assets/models/gebaeude/wand_tor.glb",
-      "fit": "none",
-      "anchor": "origin"
-    },
-    "halle:stuetze": {
-      "file": "res://assets/models/gebaeude/stuetze.glb",
-      "fit": "none",
-      "anchor": "origin"
-    },
+    "halle:wand": {"file": "res://assets/models/baukasten/waende/wand_voll_6m.glb", "fit": "none", "anchor": "origin", "offset": [-1, 0, 0]},
+    "halle:wand_fenster": {"file": "res://assets/models/baukasten/waende/wand_fenster_6m.glb", "fit": "none", "anchor": "origin", "offset": [-1, 0, 0]},
+    "halle:wand_tor": {"file": "res://assets/models/baukasten/waende/wand_banddurchlass_6m.glb", "fit": "none", "anchor": "origin", "offset": [-1, 0, 0]},
+    "halle:stuetze": {"file": "res://assets/models/baukasten/tragwerk_stockwerke/stuetze_6m.glb", "fit": "none", "anchor": "origin"},
     "halle:dachbinder": {
       "file": "res://assets/models/gebaeude/dachbinder.glb",
       "fit": "none",
       "anchor": "origin"
     },
-    "halle:haengelampe": {
-      "file": "res://assets/models/gebaeude/haengelampe.glb",
-      "fit": "none",
-      "anchor": "origin"
-    },
+    "halle:haengelampe": {"file": "res://assets/models/baukasten/sicherheit_ausstattung/hallenleuchte.glb", "fit": "none", "anchor": "origin", "offset": [0, 4.58, 0]},
     "deko_buero_kabine": {
       "file": "res://assets/models/deko/buero_kabine.glb",
       "fit": "none",
@@ -1231,6 +1212,33 @@
       "file": "res://assets/models/deko/bodenpfeil.glb",
       "fit": "none",
       "anchor": "origin"
-    }
+    },
+    "halle:wand_klinker": {"file": "res://assets/models/baukasten/waende/wand_voll_6m_klinker.glb", "fit": "none", "anchor": "origin", "offset": [-1, 0, 0]},
+    "halle:wand_fenster_klinker": {"file": "res://assets/models/baukasten/waende/wand_fenster_6m_klinker.glb", "fit": "none", "anchor": "origin", "offset": [-1, 0, 0]},
+    "halle:wand_tor_klinker": {"file": "res://assets/models/baukasten/waende/wand_banddurchlass_6m_klinker.glb", "fit": "none", "anchor": "origin", "offset": [-1, 0, 0]},
+    "halle:wand_paneel": {"file": "res://assets/models/baukasten/waende/wand_voll_6m_paneel.glb", "fit": "none", "anchor": "origin", "offset": [-1, 0, 0]},
+    "halle:wand_fenster_paneel": {"file": "res://assets/models/baukasten/waende/wand_fenster_6m_paneel.glb", "fit": "none", "anchor": "origin", "offset": [-1, 0, 0]},
+    "halle:wand_tor_paneel": {"file": "res://assets/models/baukasten/waende/wand_banddurchlass_6m_paneel.glb", "fit": "none", "anchor": "origin", "offset": [-1, 0, 0]},
+    "deko_poller": {"file": "res://assets/models/baukasten/sicherheit_ausstattung/poller.glb", "fit": "none"},
+    "deko_anfahrschutz": {"file": "res://assets/models/baukasten/sicherheit_ausstattung/anfahrschutz.glb", "fit": "none"},
+    "deko_container_blau": {"file": "res://assets/models/baukasten/deko_aussen/container_blau.glb", "fit": "none"},
+    "deko_container_rot": {"file": "res://assets/models/baukasten/deko_aussen/container_rot.glb", "fit": "none"},
+    "deko_silos": {"file": "res://assets/models/baukasten/deko_aussen/silos.glb", "fit": "none"},
+    "deko_tankbatterie": {"file": "res://assets/models/baukasten/deko_aussen/tankbatterie.glb", "fit": "none"},
+    "deko_kamine": {"file": "res://assets/models/baukasten/deko_aussen/kamine.glb", "fit": "none"},
+    "deko_tanne": {"file": "res://assets/models/baukasten/natur/tanne.glb", "fit": "none"},
+    "deko_lichtmast": {"file": "res://assets/models/baukasten/aussenanlagen/lichtmast.glb", "fit": "none"},
+    "deko_verteilerkasten": {"file": "res://assets/models/baukasten/strom/verteilerkasten.glb", "fit": "none"},
+    "deko_hausanschluss": {"file": "res://assets/models/baukasten/strom/hausanschluss.glb", "fit": "none"},
+    "deko_pfoertnerhaus": {"file": "res://assets/models/baukasten/aussenanlagen/pfoertnerhaus.glb", "fit": "none"},
+    "deko_schranke": {"file": "res://assets/models/baukasten/aussenanlagen/schranke.glb", "fit": "none"},
+    "deko_palette_kartons": {"file": "res://assets/models/baukasten/lagerhaus/europalette_kartons.glb", "fit": "none"},
+    "deko_palette_saecke": {"file": "res://assets/models/baukasten/lagerhaus/europalette_saecke.glb", "fit": "none"},
+    "deko_palette_folie": {"file": "res://assets/models/baukasten/lagerhaus/europalette_folie.glb", "fit": "none"},
+    "deko_agv_ladestation": {"file": "res://assets/models/baukasten/transport/agv_ladestation.glb", "fit": "none"},
+    "deko_boden_gefahr": {"file": "res://assets/models/baukasten/boden_markierungen/boden_gefahr.glb", "fit": "none"},
+    "deko_boden_pufferplatz": {"file": "res://assets/models/baukasten/boden_markierungen/boden_pufferplatz.glb", "fit": "none"},
+    "deko_boden_fussweg": {"file": "res://assets/models/baukasten/boden_markierungen/boden_fussweg.glb", "fit": "none"},
+    "deko_parkplatz": {"file": "res://assets/models/baukasten/aussenanlagen/parkplatz.glb", "fit": "none"}
   }
 }
