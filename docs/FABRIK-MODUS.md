@@ -21,6 +21,8 @@ Beispiele bauen, dann Tab drücken (Live-Modus):
   zum Ausgangs-Dock (Bild auf/ab wechselt das Stockwerk)
 - `/demo musterhalle`: je Sektor eine Maschine in Stufe I, II und III
   (braucht ein grosses Grundstück: `/addplot gross`)
+- `/demo halle`: Stahlkette in einer eingerichteten Halle (Büro-Ecke,
+  Container, Wasserturm, Silos, Schornstein, Klimageräte)
 - `/demo bahn`: Erz kommt per Zug-Dock über vier Bänder, eine Kohle-Linie
   kreuzt sie über Band-Kreuzungen
 - `/demo referenz <produkt>`: baut die ganze Kette eines der sieben
@@ -216,17 +218,53 @@ Beispiele bauen, dann Tab drücken (Live-Modus):
   erhalten.
 
 ## 3D-Modelle
-Echte Modelle (.glb/.gltf) kommen nach `assets/models/` und werden in
-`assets/models/catalog.json` eingetragen: `sector:<sektor>` gilt für alle
-Maschinen eines Sektors, `machine:<id>` für eine einzelne, dazu
-`stapler`, `palettenregal`, Palettierer usw. Das Spiel skaliert ein Modell
-auf die Grundfläche und stellt es auf den Boden; fehlt die Datei, bleiben
-die Platzhalter-Formen. Die mitgelieferten Modelle (Stapler, Regal, je ein
-Grundmodell pro Sektor) baut `tools/blender/build_factory_models.py`:
-`blender --background --factory-startup --python tools/blender/build_factory_models.py`
-(Blender 4.x mit numpy). Die Blender-Skills aus arjun988/blender-skills
-liegen unter `.claude/skills/`. Licht, Himmel und Hallenboden stehen unter
-`scene` in `assets/data/factory_visuals.json`.
+Jede der 84 Maschinen hat ihr eigenes Modell, dazu Förderband,
+Band-Kreuzung, die vier Umwandler, Stapler-Strecke, Palettenregal,
+Gabelstapler, die drei Stockwerk-Verbindungen und die vier Docks. Dazu:
+
+- **Produkte:** jedes der 121 Produkte hat ein kleines Modell (Erz in der
+  Kiste, Getreide in Säcken, Rinder, Stahlträger, Chips im Tray, Auto als
+  Modell auf Sockel ...). Es fährt auf dem Band mit und steht, grösser, auf
+  jeder Palette. Das kleine farbige Schild an jedem Modell trägt die
+  Produktfarbe aus den Daten, damit man Ware weiter an der Farbe erkennt.
+- **Fahrzeuge:** vor jedem Lkw-Dock parkt ein Sattelzug, auf jedem Zug-Dock
+  steht eine Lok mit zwei Wagen (Kesselwagen für Flüssigkeiten, offene
+  Schüttgutwagen für Rohstoffe, sonst Containerwagen). Lieferwagen und
+  Werks-Kipper sind schon gebaut, für später (Werks-Lkw, Makro-Transport).
+- **Halle:** um jedes Stockwerk steht eine Fabrikhalle aus Wandfeldern
+  (über Docks ein Tor, ab und zu ein Fensterfeld), Stützen, Dachbindern und
+  Hängelampen. Die Wände auf der Kameraseite blenden aus, damit man
+  hineinsieht. Einstellbar unter `hall` in `factory_visuals.json`.
+- **Deko:** in der Bauliste unter „Deko“: Büro-Kabine, Pausenraum,
+  Spinde, Wartebereich, Pflanze, Container-Stapel, Wasserturm, Silo,
+  Schornstein, Klimagerät, Absperrung, Bodenmarkierung. Rein kosmetisch,
+  kostet Geld, R dreht, kommt im Blueprint und im Spielstand mit.
+  Beispiel: `/demo halle`.
+
+Die Modelle liegen als .glb unter `assets/models/` (maschinen, logistik,
+lager, stockwerke, docks, produkte, fahrzeuge, gebaeude, deko) und stehen in
+`assets/models/catalog.json`: `machine:<id>` für eine Maschine,
+`produkt:<id>`, `fahrzeug:<name>`, `zug:<wagentyp>`, `halle:<teil>`, sonst
+die Bauteil-id. Fehlt eine Datei, zeigt das Spiel Platzhalter (Kisten in
+Produktfarbe). Rohrleitungen zeichnet das Spiel selbst, weil sie ihre Farbe
+je Flüssigkeit wechseln.
+
+Gebaut werden alle Modelle von `tools/blender/build_factory_models.py`
+(Blender 4.x mit numpy) aus dem Baukasten `tools/blender/kit.py`
+(Tanks, Gehäuse, Rohre, Ventile, Geländer, Leitern, Roboter, Bänder ...);
+`machines.py` setzt jede Maschine in ihrer echten Grösse zusammen (1 Feld =
+2 m, Ausgang auf +x), `logistics.py` Logistik und Docks, `products.py` die
+Produkte (klein, wenige Dreiecke, weil viele gleichzeitig fahren),
+`vehicles.py` die Fahrzeuge und `buildings.py` Halle und Deko.
+
+- Alles bauen: `blender --background --factory-startup --python tools/blender/build_factory_models.py`
+- Nur einzelne: `... -- hochofen stahlwerk lager/gabelstapler produkte/kohle`
+- Mit Vorschaubildern: `xvfb-run -a blender ... -- --render /tmp/vorschau`
+- Liste: `... -- --list`
+
+Die Blender-Skills aus arjun988/blender-skills liegen unter
+`.claude/skills/`. Licht, Himmel und Hallenboden stehen unter `scene` in
+`assets/data/factory_visuals.json`.
 
 ## Daten
 Produkte, Rezepte, Maschinen, Docks und alle Zahlen stehen in

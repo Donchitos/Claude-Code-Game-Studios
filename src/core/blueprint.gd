@@ -7,7 +7,7 @@ extends RefCounted
 ## Layout format:
 ## {"name", "size_id", "machines": [{"def","x","y","rot","tier"}],
 ##  "converters": [{"def","x","y"}], "docks": [{"def","x","y","product","pallets"}],
-##  "belts": [{"x","y","dir"}], "crossings": [[x, y]], "pipes": [[x, y]], "racks": [{"def","x","y","rot"}],
+##  "belts": [{"x","y","dir"}], "crossings": [[x, y]], "pipes": [[x, y]], "racks": [{"def","x","y","rot"}], "decor": [{"def","x","y","rot"}],
 ##  "tracks": [[x, y]], "forklifts": [{"x","y","src","dst"}],
 ##  "upper_floors": [ {same keys as above, for OG 1, OG 2, ...} ],
 ##  "verticals": [{"def","x","y","lower","up"}]}
@@ -50,6 +50,9 @@ static func _capture_floor(sim: FactorySim) -> Dictionary:
 		out["racks"].append({"def": r.def_id, "x": r.origin.x, "y": r.origin.y, "rot": r.rotation})
 	for c: Vector2i in sim.tracks:
 		out["tracks"].append([c.x, c.y])
+	out["decor"] = []
+	for e: Dictionary in sim.decor.values():
+		out["decor"].append({"def": e["def"], "x": e["origin"].x, "y": e["origin"].y, "rot": e["rotation"]})
 	for f: SimForklift in sim.warehouse.forklifts:
 		out["forklifts"].append({"x": f.cell.x, "y": f.cell.y, "src": _setting_out(sim, f.src_key), "dst": _setting_out(sim, f.dst_key)})
 	return out
@@ -72,7 +75,7 @@ static func cost(reg: DataRegistry, layout: Dictionary) -> float:
 
 static func _floor_cost(reg: DataRegistry, layout: Dictionary) -> float:
 	var total := 0.0
-	for key: String in ["machines", "converters", "docks", "racks"]:
+	for key: String in ["machines", "converters", "docks", "racks", "decor"]:
 		for e: Dictionary in layout.get(key, []):
 			total += float(reg.get_def(String(e["def"])).get("cost", 0.0))
 	for m: Dictionary in layout.get("machines", []):
@@ -109,7 +112,7 @@ static func build_into(plot: FactoryPlot, layout: Dictionary) -> String:
 
 static func _build_floor(sim: FactorySim, layout: Dictionary) -> String:
 	var reg := sim.reg
-	for key: String in ["machines", "converters", "docks", "racks"]:
+	for key: String in ["machines", "converters", "docks", "racks", "decor"]:
 		for e: Dictionary in layout.get(key, []):
 			var def_id := String(e["def"])
 			if reg.get_def(def_id).is_empty():

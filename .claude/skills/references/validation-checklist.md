@@ -19,6 +19,14 @@ Run before marking any asset complete. Query scene via Blender MCP when availabl
 - [ ] Correct normals (no inverted faces)
 - [ ] Hard edges use weighted normals or sharp edges as appropriate
 
+## Parts and Attachments
+
+- [ ] Nothing floats: every part touches the rest of the model or the floor
+- [ ] Add-ons stand free: consoles, motors, hand wheels, ladders and cages are not sunk into neighbouring parts
+- [ ] Drives point the right way: a motor's shaft faces the coupling or gearbox it drives
+- [ ] Ladder cages open away from the wall they are fixed to
+- [ ] Look at the model from at least four angles (front, back, side, top) before signing off
+
 ## UVs
 
 - [ ] Efficient UV layout; minimal wasted space

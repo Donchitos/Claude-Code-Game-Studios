@@ -25,6 +25,7 @@ func _setup() -> void:
 		"sector:metall": {"file": DIR + "/box.glb"},
 		"stapler": {"file": DIR + "/box.glb", "fit": "none", "scale": 1.0},
 		"sector:chemie": {"file": DIR + "/fehlt.glb"},
+		"fest": {"file": DIR + "/box.glb", "fit": "none", "anchor": "origin"},
 	}}
 	var f := FileAccess.open(DIR + "/catalog.json", FileAccess.WRITE)
 	f.store_string(JSON.stringify(cat))
@@ -69,3 +70,71 @@ func test_shipped_catalog_is_valid_json() -> void:
 	ModelCatalog.catalog_path = ModelCatalog.DEFAULT_PATH
 	ModelCatalog.load_catalog()
 	check(not ModelCatalog.entry("stapler").is_empty(), "Katalog im Projekt hat einen Stapler-Eintrag")
+
+
+func test_anchor_origin_keeps_the_model_where_it_was_built() -> void:
+	_setup()
+	var node := ModelCatalog.instance("fest", Vector2(2.0, 2.0))
+	var box := ModelCatalog._aabb(node, Transform3D.IDENTITY)
+	check_near(box.get_center().x, 5.0, 0.01, "x bleibt (%.2f)" % box.get_center().x)
+	check_near(box.get_center().z, -3.0, 0.01, "z bleibt (%.2f)" % box.get_center().z)
+	node.free()
+	_teardown()
+
+
+func test_every_machine_and_part_has_a_shipped_model() -> void:
+	ModelCatalog.catalog_path = ModelCatalog.DEFAULT_PATH
+	ModelCatalog.load_catalog()
+	var reg := real_registry()
+	var missing: Array[String] = []
+	for id: String in reg.machines:
+		if not ModelCatalog.has_model("machine:" + id):
+			missing.append(id)
+	for id: String in ["foerderband", "bandkreuzung", "palettierer", "entpacker", "fluessig_palettierer",
+			"fluessig_entpacker", "staplerweg", "palettenregal", "stapler", "vertikalband", "lastenaufzug",
+			"steigleitung", "dock_eingang", "dock_ausgang", "dock_zug_eingang", "dock_zug_ausgang"]:
+		if not ModelCatalog.has_model(id):
+			missing.append(id)
+	check(missing.is_empty(), "Ohne Modell: %s" % ", ".join(missing))
+
+
+func test_every_product_vehicle_and_hall_part_has_a_shipped_model() -> void:
+	ModelCatalog.catalog_path = ModelCatalog.DEFAULT_PATH
+	ModelCatalog.load_catalog()
+	var reg := real_registry()
+	var missing: Array[String] = []
+	for id: String in reg.products:
+		if not ModelCatalog.has_model("produkt:" + id):
+			missing.append(id)
+	for key: String in ["palette", "fahrzeug:sattelzug", "zug:container", "zug:kessel", "zug:schuettgut",
+			"halle:wand", "halle:wand_tor", "halle:wand_fenster", "halle:stuetze", "halle:dachbinder",
+			"halle:haengelampe"]:
+		if not ModelCatalog.has_model(key):
+			missing.append(key)
+	check(missing.is_empty(), "Ohne Modell: %s" % ", ".join(missing))
+
+
+func test_mesh_gives_one_mesh_at_the_models_origin() -> void:
+	_setup()   # earlier tests switch to the shipped catalog
+	var m := ModelCatalog.mesh("fest")
+	check(m.size() == 2 and m[0] is Mesh, "fest hat ein Mesh")
+	var xf: Transform3D = m[1]
+	check(xf.origin.distance_to(Vector3(5.0, 1.5, -3.0)) < 0.01, "Mesh bleibt, wo es gebaut wurde: %s" % xf.origin)
+	check(ModelCatalog.mesh("sector:chemie").is_empty(), "fehlende Datei: kein Mesh")
+
+
+func test_instancer_draws_models_and_falls_back_to_boxes() -> void:
+	_setup()
+	var inst := MeshInstancer.new()
+	inst._ready()
+	inst.begin()
+	inst.add("fest", Transform3D(Basis(), Vector3(1, 0, 0)))
+	inst.add("fest", Transform3D(Basis(), Vector3(2, 0, 0)))
+	inst.add("gibt_es_nicht", Transform3D(), Color.RED)
+	inst.commit()
+	check(inst.count("fest") == 2, "zwei Kopien des Modells")
+	check(inst.count() == 3, "dazu eine Ersatz-Kiste")
+	inst.begin()
+	inst.commit()
+	check(inst.count() == 0, "nach begin() wieder leer")
+	inst.free()

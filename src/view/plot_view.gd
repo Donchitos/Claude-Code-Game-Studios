@@ -12,16 +12,16 @@ const COLOR_IDLE := Color("#7a828c")
 const COLOR_ACCENT := Color("#2f6f86")
 const COLOR_TEAL := Color("#4fc3c9")
 const COLOR_MAGENTA := Color("#b04fc9")
+const BELT_TOP := 0.28           ## belt surface height (foerderband model)
 
 var world: WorldSim
 var plot: FactoryPlot
 var sim: FactorySim              ## the floor this view shows
 var floor_idx := 0
 var _entities: Node3D
-var _items: MultiMeshInstance3D
-var _pal_base: MultiMeshInstance3D
-var _pal_cargo: MultiMeshInstance3D
-var _pal_tank: MultiMeshInstance3D
+var _goods: MeshInstancer        ## products on belts and pallets, pallets themselves
+var _hall: Node3D                ## walls, columns, trusses, lamps (rebuilt with the layout)
+var _hall_sides: Dictionary = {} ## outward Vector2i -> Node3D (hidden when facing the camera)
 var _fluid_sig := ""
 var _forklift_nodes: Dictionary = {}   ## forklift id -> Node3D
 var _sig_t := 0.0
@@ -45,47 +45,12 @@ func setup(w: WorldSim, p: FactoryPlot, f: int = 0) -> void:
 	_build_floor()
 	_entities = Node3D.new()
 	add_child(_entities)
-	_items = MultiMeshInstance3D.new()
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_colors = true
-	var box := BoxMesh.new()
-	box.size = Vector3(0.55, 0.4, 0.55)
-	mm.mesh = box
-	var item_mat := StandardMaterial3D.new()
-	item_mat.vertex_color_use_as_albedo = true
-	item_mat.roughness = 0.6
-	box.material = item_mat
-	_items.multimesh = mm
-	add_child(_items)
-	var base := BoxMesh.new()
-	base.size = Vector3(1.2, 0.14, 1.2)
-	base.material = VisualFactory.material(Color("#9a7448"))
-	_pal_base = _multimesh(base, false)
-	var cargo := BoxMesh.new()
-	cargo.size = Vector3(1.05, 0.6, 1.05)
-	cargo.material = item_mat
-	_pal_cargo = _multimesh(cargo, true)
-	var tank := CylinderMesh.new()
-	tank.top_radius = 0.5
-	tank.bottom_radius = 0.5
-	tank.height = 0.75
-	tank.radial_segments = 16
-	tank.material = item_mat
-	_pal_tank = _multimesh(tank, true)
+	_goods = MeshInstancer.new()
+	add_child(_goods)
+	_hall = Node3D.new()
+	add_child(_hall)
 	sim.layout_changed.connect(rebuild)
 	rebuild()
-
-
-func _multimesh(mesh: Mesh, colored: bool) -> MultiMeshInstance3D:
-	var mi := MultiMeshInstance3D.new()
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_colors = colored
-	mm.mesh = mesh
-	mi.multimesh = mm
-	add_child(mi)
-	return mi
 
 
 func _build_floor() -> void:
@@ -148,21 +113,60 @@ func rebuild() -> void:
 		_entities.add_child(_track_node(c))
 	for r: SimRack in sim.racks.values():
 		_entities.add_child(_rack_node(r))
+	for e: Dictionary in sim.decor.values():
+		_entities.add_child(_decor_node(e))
 	_forklift_nodes.clear()
 	for f: SimForklift in sim.warehouse.forklifts:
 		var fn := _forklift_node()
 		_entities.add_child(fn)
 		_forklift_nodes[f.id] = fn
 	_fluid_sig = _fluid_signature()
+	_build_hall()
 
 
 func cell_center(c: Vector2i) -> Vector3:
 	return Vector3((c.x + 0.5) * CELL, 0.0, (c.y + 0.5) * CELL)
 
 
+## Yaw that turns a model built facing +x toward grid direction [param dir].
+static func yaw_toward(dir: Vector2i) -> float:
+	return atan2(-float(dir.y), float(dir.x))
+
+
+## Grid direction from dock [param d] to the plot edge it sits on.
+func _dock_outward(d: SimDock) -> Vector2i:
+	var xs := {}
+	var ys := {}
+	for c: Vector2i in d.cells:
+		xs[c.x] = true
+		ys[c.y] = true
+	if xs.size() == 1:
+		var x: int = xs.keys()[0]
+		if x == 0:
+			return Vector2i(-1, 0)
+		if x == sim.size.x - 1:
+			return Vector2i(1, 0)
+	if ys.size() == 1:
+		var y: int = ys.keys()[0]
+		if y == 0:
+			return Vector2i(0, -1)
+		if y == sim.size.y - 1:
+			return Vector2i(0, 1)
+	if d.cell.x == 0:
+		return Vector2i(-1, 0)
+	if d.cell.x == sim.size.x - 1:
+		return Vector2i(1, 0)
+	return Vector2i(0, -1) if d.cell.y == 0 else Vector2i(0, 1)
+
+
 func _belt_node(b: SimBelt) -> Node3D:
 	var n := Node3D.new()
 	n.position = cell_center(b.cell)
+	var model := ModelCatalog.instance("foerderband", Vector2(CELL, CELL))
+	if model != null:
+		model.rotation.y = yaw_toward(FactorySim.DIRS[b.dir])
+		n.add_child(model)
+		return n
 	var base := MeshInstance3D.new()
 	var bm := BoxMesh.new()
 	bm.size = Vector3(1.8, 0.16, 1.8)
@@ -188,6 +192,10 @@ func _belt_node(b: SimBelt) -> Node3D:
 func _crossing_node(c: Vector2i) -> Node3D:
 	var n := Node3D.new()
 	n.position = cell_center(c)
+	var model := ModelCatalog.instance("bandkreuzung", Vector2(CELL, CELL))
+	if model != null:
+		n.add_child(model)
+		return n
 	n.add_child(VisualFactory.build_shapes([
 		{"shape": "box", "size": [1.8, 0.16, 1.8], "pos": [0, 0.08, 0], "color": "#30353c"},
 		{"shape": "box", "size": [1.85, 0.02, 1.0], "pos": [0, 0.17, 0], "color": "#454c55"},
@@ -252,6 +260,18 @@ func _pipe_node(c: Vector2i) -> Node3D:
 		arm.position = Vector3(dir.x, 0.0, dir.y) * CELL * 0.25 + Vector3(0, PIPE_Y, 0)
 		arm.rotation_degrees = Vector3(90, 0, 0) if dir.y != 0 else Vector3(0, 0, 90)
 		n.add_child(arm)
+		# Flange where two pipe pieces meet at the cell edge.
+		var fl := MeshInstance3D.new()
+		var fm := CylinderMesh.new()
+		fm.top_radius = 0.36
+		fm.bottom_radius = 0.36
+		fm.height = 0.1
+		fm.radial_segments = 16
+		fl.mesh = fm
+		fl.material_override = VisualFactory.material(col.darkened(0.3))
+		fl.position = Vector3(dir.x, 0.0, dir.y) * (CELL * 0.5 - 0.05) + Vector3(0, PIPE_Y, 0)
+		fl.rotation_degrees = arm.rotation_degrees
+		n.add_child(fl)
 	if not sim.belts.has(c):
 		var post := MeshInstance3D.new()
 		var pm := BoxMesh.new()
@@ -260,13 +280,32 @@ func _pipe_node(c: Vector2i) -> Node3D:
 		post.position.y = PIPE_Y * 0.5
 		post.material_override = VisualFactory.material(Color("#4a5058"))
 		n.add_child(post)
+		var foot := MeshInstance3D.new()
+		var ftm := BoxMesh.new()
+		ftm.size = Vector3(0.4, 0.03, 0.4)
+		foot.mesh = ftm
+		foot.position.y = 0.015
+		foot.material_override = VisualFactory.material(Color("#3a4048"))
+		n.add_child(foot)
+		var saddle := MeshInstance3D.new()
+		var sdm := BoxMesh.new()
+		sdm.size = Vector3(0.62, 0.1, 0.16)
+		saddle.mesh = sdm
+		saddle.position.y = PIPE_Y - 0.32
+		saddle.material_override = VisualFactory.material(Color("#3a4048"))
+		n.add_child(saddle)
 	return n
 
 
 func _track_node(c: Vector2i) -> Node3D:
 	var n := Node3D.new()
 	n.position = cell_center(c)
-	var shapes: Array = [{"shape": "box", "size": [1.96, 0.04, 1.96], "pos": [0, 0.02, 0], "color": "#3b3a33"}]
+	var shapes: Array = []
+	var tile := ModelCatalog.instance("staplerweg", Vector2(CELL, CELL))
+	if tile != null:
+		n.add_child(tile)
+	else:
+		shapes.append({"shape": "box", "size": [1.96, 0.04, 1.96], "pos": [0, 0.02, 0], "color": "#3b3a33"})
 	for d in 4:
 		var dir := FactorySim.DIRS[d]
 		if sim.tracks.has(c + dir):
@@ -274,6 +313,28 @@ func _track_node(c: Vector2i) -> Node3D:
 			shapes.append({"shape": "box", "size": [0.5 if dir.x != 0 else 0.12, 0.02, 0.5 if dir.y != 0 else 0.12], "pos": [dir.x * 0.6, 0.05, dir.y * 0.6], "color": "#d8b23a"})
 	shapes.append({"shape": "box", "size": [0.22, 0.02, 0.22], "pos": [0, 0.05, 0], "color": "#d8b23a"})
 	n.add_child(VisualFactory.build_shapes(shapes))
+	return n
+
+
+## Cosmetic piece (office, yard): its model turned like a machine, or a
+## plain grey block without one.
+func _decor_node(e: Dictionary) -> Node3D:
+	var n := Node3D.new()
+	var o: Vector2i = e["origin"]
+	var sz: Vector2i = e["size"]
+	n.position = Vector3((o.x + sz.x * 0.5) * CELL, 0.0, (o.y + sz.y * 0.5) * CELL)
+	var model := ModelCatalog.instance(String(e["def"]), Vector2(sz.x, sz.y) * CELL)
+	if model != null:
+		model.rotation.y = VisualFactory.yaw_for_rotation(int(e["rotation"]))
+		n.add_child(model)
+		return n
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(sz.x * CELL - 0.3, 1.0, sz.y * CELL - 0.3)
+	mi.mesh = bm
+	mi.position.y = 0.5
+	mi.material_override = VisualFactory.material(COLOR_IDLE)
+	n.add_child(mi)
 	return n
 
 
@@ -432,6 +493,15 @@ func _dock_node(d: SimDock) -> Node3D:
 	var n := Node3D.new()
 	var fp := world.reg.footprint(d.def_id, d.rotation) if d.cells.size() > 1 else Vector2i.ONE
 	n.position = cell_center(d.cell) + Vector3((fp.x - 1) * CELL * 0.5, 0.0, (fp.y - 1) * CELL * 0.5)
+	var model: Node3D = null if d.is_spawnbox else ModelCatalog.instance(d.def_id, Vector2(fp.x, fp.y) * CELL)
+	if model != null:
+		var out := _dock_outward(d)
+		# Truck docks are built facing +x, train docks with the track on -z.
+		model.rotation.y = atan2(-out.x, -out.y) if d.cells.size() > 1 else yaw_toward(out)
+		n.add_child(model)
+		var vehicle := _dock_vehicle(d, out)
+		if vehicle != null:
+			n.add_child(vehicle)
 	var body := MeshInstance3D.new()
 	var bm := BoxMesh.new()
 	var col := COLOR_ACCENT if d.is_input else COLOR_TEAL
@@ -444,13 +514,17 @@ func _dock_node(d: SimDock) -> Node3D:
 		body.position.y = 0.45
 	body.mesh = bm
 	body.material_override = VisualFactory.material(col)
-	n.add_child(body)
+	if model == null:
+		n.add_child(body)
+	else:
+		body.free()
+	var top := bm.size.y if model == null else 3.6
 	if d.is_input and not d.product.is_empty() and not d.linked:
 		var stripe := MeshInstance3D.new()
 		var s := BoxMesh.new()
-		s.size = Vector3(1.0, 0.12, 1.0)
+		s.size = Vector3(1.0, 0.12, 1.0) if model == null else Vector3(0.5, 0.5, 0.5)
 		stripe.mesh = s
-		stripe.position.y = bm.size.y + 0.06
+		stripe.position.y = top + 0.06 if model == null else top
 		stripe.material_override = VisualFactory.material(_product_colors.get(d.product, Color.WHITE))
 		n.add_child(stripe)
 	var label := Label3D.new()
@@ -458,7 +532,7 @@ func _dock_node(d: SimDock) -> Node3D:
 	label.font_size = 48
 	label.pixel_size = 0.014
 	label.outline_size = 12
-	label.position.y = 2.2
+	label.position.y = 2.2 if model == null else 4.3
 	label.text = world.reg.display_name(d.product) if d.is_input else "Ausgang"
 	if d.cells.size() > 1:
 		label.text = "Zug: " + label.text
@@ -472,6 +546,29 @@ func _dock_node(d: SimDock) -> Node3D:
 	return n
 
 
+## The lorry parked outside a truck dock (rear at the plot edge), or the
+## train standing on a train dock's track; the wagons follow the goods
+## (tank wagons for liquids, open hoppers for raw bulk, containers otherwise).
+func _dock_vehicle(d: SimDock, out: Vector2i) -> Node3D:
+	if d.cells.size() > 1:
+		var kind := "container"
+		if not d.product.is_empty():
+			var info: Dictionary = world.reg.products.get(d.product, {})
+			if world.reg.is_liquid(d.product):
+				kind = "kessel"
+			elif String(info.get("kind", "")) == "raw":
+				kind = "schuettgut"
+		var train := ModelCatalog.instance("zug:" + kind, Vector2.ONE)
+		if train != null:
+			train.rotation.y = atan2(-out.x, -out.y)
+		return train
+	var truck := ModelCatalog.instance("fahrzeug:sattelzug", Vector2.ONE)
+	if truck != null:
+		truck.rotation.y = yaw_toward(out)
+		truck.position = Vector3(out.x, 0.0, out.y) * (CELL * 0.5 + 0.15)
+	return truck
+
+
 ## Floor connection end: a slim tower with an arrow pointing the way the
 ## goods go (up on the sending end of an upward link, and so on).
 func _vertical_node(d: SimDock) -> Node3D:
@@ -481,7 +578,12 @@ func _vertical_node(d: SimDock) -> Node3D:
 	n.position = cell_center(d.cell)
 	var body := MeshInstance3D.new()
 	var col := {"pieces": Color("#5aa0d8"), "pallets": Color("#d8a03a"), "liquid": Color("#4cc2a8")}.get(carries, Color.WHITE) as Color
-	if carries == "liquid":
+	var model := ModelCatalog.instance(d.def_id, Vector2(CELL, CELL))
+	if model != null:
+		n.add_child(model)
+	if model != null:
+		pass
+	elif carries == "liquid":
 		var cm := CylinderMesh.new()
 		cm.top_radius = 0.35
 		cm.bottom_radius = 0.35
@@ -493,7 +595,11 @@ func _vertical_node(d: SimDock) -> Node3D:
 		body.mesh = bm
 	body.position.y = 1.5
 	body.material_override = VisualFactory.material(Color(col, 0.75), true)
-	n.add_child(body)
+	if model == null:
+		n.add_child(body)
+	else:
+		body.free()
+	var lift := 0.0 if model == null else 0.9
 	# Goods go up when the lower end sends or the upper end receives.
 	var lower_end: bool = int(plot.vertical_at(floor_idx, d.cell).get("lower", floor_idx)) == floor_idx
 	var goes_up: bool = (lower_end and not d.is_input) or (not lower_end and d.is_input)
@@ -502,18 +608,124 @@ func _vertical_node(d: SimDock) -> Node3D:
 	label.font_size = 48
 	label.pixel_size = 0.014
 	label.outline_size = 12
-	label.position.y = 3.6
+	label.position.y = 3.6 + lift
 	label.text = "%s · %s" % [world.reg.display_name(d.def_id), "rauf" if goes_up else "runter"]
 	var arrow := MeshInstance3D.new()
 	var pm := PrismMesh.new()
 	pm.size = Vector3(1.0, 0.8, 0.3)
 	arrow.mesh = pm
-	arrow.position.y = 3.3 if goes_up else 2.9
+	arrow.position.y = (3.3 if goes_up else 2.9) + lift
 	arrow.rotation_degrees.z = 0.0 if goes_up else 180.0
 	arrow.material_override = VisualFactory.material(Color.WHITE)
 	n.add_child(arrow)
 	n.add_child(label)
 	return n
+
+
+## A section of factory_visuals.json ({} if missing).
+func _visual_cfg(section: String) -> Dictionary:
+	return world.reg.visuals.get(section, {})
+
+
+## The factory hall around this floor: one wall bay per edge cell (a gate
+## bay above docks, a window bay every few cells), columns, roof trusses and
+## hanging lamps. Walls on the sides facing the camera are hidden in
+## [method _process] so the inside stays visible.
+func _build_hall() -> void:
+	for c in _hall.get_children():
+		c.queue_free()
+	_hall_sides.clear()
+	var cfg := _visual_cfg("hall")
+	if not bool(cfg.get("enabled", true)):
+		return
+	var sz := sim.size
+	var col_every := maxi(1, int(cfg.get("column_every", 3)))
+	var win_every := maxi(0, int(cfg.get("window_every", 4)))
+	var truss_every := maxi(1, int(cfg.get("truss_every", 3)))
+	var lamp_every := maxi(1, int(cfg.get("lamp_every", 3)))
+	var sides := {
+		Vector2i(0, -1): [0.0, sz.x], Vector2i(0, 1): [PI, sz.x],
+		Vector2i(-1, 0): [PI * 0.5, sz.y], Vector2i(1, 0): [-PI * 0.5, sz.y],
+	}
+	for o: Vector2i in sides:
+		var yaw: float = sides[o][0]
+		var n: int = sides[o][1]
+		var inst := MeshInstancer.new()
+		_hall.add_child(inst)
+		_hall_sides[o] = inst
+		inst.begin()
+		var basis := Basis(Vector3.UP, yaw)
+		for i in n:
+			var cell := _edge_cell(o, i)
+			var pos := _edge_point(o, i + 0.5)
+			var part := "halle:wand"
+			var d := sim.dock_at(cell)
+			if d != null and not d.vertical:
+				part = "halle:wand_tor"
+			elif win_every > 0 and i % win_every == win_every / 2:
+				part = "halle:wand_fenster"
+			inst.add(part, Transform3D(basis, pos), Color("#b8bec4"))
+		inst.commit()
+	var inner := MeshInstancer.new()
+	_hall.add_child(inner)
+	inner.begin()
+	for o: Vector2i in [Vector2i(0, -1), Vector2i(0, 1)]:
+		for x in sz.x + 1:
+			if x % col_every == 0 or x == sz.x:
+				inner.add("halle:stuetze", Transform3D(Basis(), _edge_point(o, x)), Color("#24506f"))
+	for o: Vector2i in [Vector2i(-1, 0), Vector2i(1, 0)]:
+		for y in range(1, sz.y):
+			if y % col_every == 0:
+				inner.add("halle:stuetze", Transform3D(Basis(), _edge_point(o, y)), Color("#24506f"))
+	for row in range(truss_every, sz.y, truss_every):
+		for x in sz.x:
+			var p := Vector3((x + 0.5) * CELL, 0.0, row * CELL)
+			inner.add("halle:dachbinder", Transform3D(Basis(), p), Color("#24506f"))
+			if x % lamp_every == lamp_every / 2:
+				inner.add("halle:haengelampe", Transform3D(Basis(), p), Color("#d3d7db"))
+	inner.commit()
+
+
+## Cell number [param i] along the edge facing [param o].
+func _edge_cell(o: Vector2i, i: int) -> Vector2i:
+	match o:
+		Vector2i(0, -1):
+			return Vector2i(i, 0)
+		Vector2i(0, 1):
+			return Vector2i(i, sim.size.y - 1)
+		Vector2i(-1, 0):
+			return Vector2i(0, i)
+	return Vector2i(sim.size.x - 1, i)
+
+
+## Point on the plot edge facing [param o], [param t] cells along it.
+func _edge_point(o: Vector2i, t: float) -> Vector3:
+	match o:
+		Vector2i(0, -1):
+			return Vector3(t * CELL, 0.0, 0.0)
+		Vector2i(0, 1):
+			return Vector3(t * CELL, 0.0, sim.size.y * CELL)
+		Vector2i(-1, 0):
+			return Vector3(0.0, 0.0, t * CELL)
+	return Vector3(sim.size.x * CELL, 0.0, t * CELL)
+
+
+## Hides the wall sides between the camera and the hall.
+func _update_cutaway() -> void:
+	if _hall_sides.is_empty():
+		return
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	var cut := bool(_visual_cfg("hall").get("cutaway", true))
+	var half := Vector3(sim.size.x, 0, sim.size.y) * CELL * 0.5
+	var center := global_position + half
+	for o: Vector2i in _hall_sides:
+		var side: Node3D = _hall_sides[o]
+		if cam == null or not cut:
+			side.visible = true
+			continue
+		var ov := Vector3(o.x, 0, o.y)
+		var wall := center + ov * absf(ov.dot(half))
+		side.visible = (cam.global_position - wall).dot(ov) <= 0.0
 
 
 func _process(delta: float) -> void:
@@ -526,6 +738,7 @@ func _process(delta: float) -> void:
 	_update_items()
 	_update_forklifts()
 	_update_status()
+	_update_cutaway()
 
 
 func _update_forklifts() -> void:
@@ -539,57 +752,36 @@ func _update_forklifts() -> void:
 		node.rotation.y = atan2(float(fwd.x), float(fwd.y))  # model faces +z
 
 
+## Product models on belts (turned along the belt) and pallets with their
+## load (the product model, scaled up) wherever pallets are.
 func _update_items() -> void:
-	var resting := _resting_pallets()
-	var n := sim.items_on_belts() + resting.size()
-	for mi: MultiMeshInstance3D in [_items, _pal_base, _pal_cargo, _pal_tank]:
-		if mi.multimesh.instance_count < n:
-			mi.multimesh.instance_count = maxi(n, mi.multimesh.instance_count * 2 + 16)
-	var i := 0
-	var pb := 0
-	var pc := 0
-	var pt := 0
+	var pal_scale := float(_visual_cfg("goods").get("pallet_load_scale", 1.5))
+	_goods.begin()
 	for b: SimBelt in sim.all_lanes():
 		var center := cell_center(b.cell)
 		var d := FactorySim.DIRS[b.dir]
 		var dv := Vector3(d.x, 0.0, d.y)
+		var basis := Basis(Vector3.UP, yaw_toward(d))
 		for it: Dictionary in b.items:
 			var pos := center + dv * (float(it["pos"]) - 0.5) * CELL
-			var col: Color = _product_colors.get(it["p"], Color.WHITE)
+			var p := String(it["p"])
 			if bool(it.get("pal", false)):
-				pos.y = 0.25
-				_pal_base.multimesh.set_instance_transform(pb, Transform3D(Basis(), pos))
-				pb += 1
-				if world.reg.is_liquid(String(it["p"])):
-					_pal_tank.multimesh.set_instance_transform(pt, Transform3D(Basis(), pos + Vector3(0, 0.45, 0)))
-					_pal_tank.multimesh.set_instance_color(pt, col)
-					pt += 1
-				else:
-					_pal_cargo.multimesh.set_instance_transform(pc, Transform3D(Basis(), pos + Vector3(0, 0.37, 0)))
-					_pal_cargo.multimesh.set_instance_color(pc, col)
-					pc += 1
+				_add_pallet(Transform3D(basis, Vector3(pos.x, BELT_TOP, pos.z)), p, pal_scale)
 				continue
-			pos.y = 0.38
-			_items.multimesh.set_instance_transform(i, Transform3D(Basis(), pos))
-			_items.multimesh.set_instance_color(i, col)
-			i += 1
-	for e: Array in resting:
+			pos.y = BELT_TOP
+			_goods.add("produkt:" + p, Transform3D(basis, pos), _product_colors.get(p, Color.WHITE))
+	for e: Array in _resting_pallets():
 		var pos: Vector3 = e[0]
-		var col: Color = _product_colors.get(e[1], Color.WHITE)
-		_pal_base.multimesh.set_instance_transform(pb, Transform3D(Basis(), pos))
-		pb += 1
-		if world.reg.is_liquid(String(e[1])):
-			_pal_tank.multimesh.set_instance_transform(pt, Transform3D(Basis(), pos + Vector3(0, 0.45, 0)))
-			_pal_tank.multimesh.set_instance_color(pt, col)
-			pt += 1
-		else:
-			_pal_cargo.multimesh.set_instance_transform(pc, Transform3D(Basis(), pos + Vector3(0, 0.37, 0)))
-			_pal_cargo.multimesh.set_instance_color(pc, col)
-			pc += 1
-	_items.multimesh.visible_instance_count = i
-	_pal_base.multimesh.visible_instance_count = pb
-	_pal_cargo.multimesh.visible_instance_count = pc
-	_pal_tank.multimesh.visible_instance_count = pt
+		_add_pallet(Transform3D(Basis(), pos - Vector3(0, 0.07, 0)), String(e[1]), pal_scale)
+	_goods.commit()
+
+
+## A pallet standing at [param xf] with [param p] loaded on it.
+func _add_pallet(xf: Transform3D, p: String, load_scale: float) -> void:
+	_goods.add("palette", xf, Color("#9a7448"))
+	var top := xf.translated_local(Vector3(0, 0.145, 0))
+	top.basis = top.basis.scaled(Vector3.ONE * load_scale)
+	_goods.add("produkt:" + p, top, _product_colors.get(p, Color.WHITE))
 
 
 func _update_status() -> void:

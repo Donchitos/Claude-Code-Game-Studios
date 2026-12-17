@@ -24,8 +24,9 @@ var nets: Array[SimPipeNet] = []
 var net_of: Dictionary = {}     ## Vector2i -> SimPipeNet
 var tracks: Dictionary = {}     ## Vector2i -> true (forklift track cells)
 var racks: Dictionary = {}      ## int -> SimRack
+var decor: Dictionary = {}      ## int -> {"id", "def", "origin": Vector2i, "rotation", "size": Vector2i} (cosmetic only)
 var warehouse: ForkliftSystem
-var occupancy: Dictionary = {}  ## Vector2i -> {"kind": "machine"|"dock"|"belt"|"crossing"|"converter"|"track"|"rack", "id": int}
+var occupancy: Dictionary = {}  ## Vector2i -> {"kind": "machine"|"dock"|"belt"|"crossing"|"converter"|"track"|"rack"|"decor", "id": int}
 var _next_id := 1
 var _belt_order: Array[Vector2i] = []
 
@@ -137,6 +138,14 @@ func place(def_id: String, origin: Vector2i, rotation: int) -> int:
 		id = _next_id
 		_next_id += 1
 		warehouse.add(id, origin, time)
+	elif reg.logistics_kind(def_id) == "decor":
+		id = _next_id
+		_next_id += 1
+		var fp := reg.footprint(def_id, rotation)
+		decor[id] = {"id": id, "def": def_id, "origin": origin, "rotation": rotation, "size": fp}
+		for y in fp.y:
+			for x in fp.x:
+				occupancy[origin + Vector2i(x, y)] = {"kind": "decor", "id": id}
 	elif reg.logistics_kind(def_id) == "crossing":
 		var lanes: Array = []
 		for d in 4:
@@ -267,6 +276,13 @@ func remove_at(c: Vector2i) -> String:
 				occupancy.erase(rc)
 			racks.erase(r.id)
 			removed = r.def_id
+		"decor":
+			var e: Dictionary = decor[occ["id"]]
+			for y in (e["size"] as Vector2i).y:
+				for x in (e["size"] as Vector2i).x:
+					occupancy.erase((e["origin"] as Vector2i) + Vector2i(x, y))
+			decor.erase(e["id"])
+			removed = String(e["def"])
 		"converter":
 			var cv: SimConverter = converters[occ["id"]]
 			occupancy.erase(cv.cell)
@@ -345,6 +361,7 @@ func clear() -> void:
 	pipes.clear()
 	tracks.clear()
 	racks.clear()
+	decor.clear()
 	warehouse.forklifts.clear()
 	nets.clear()
 	net_of.clear()

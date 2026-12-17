@@ -52,6 +52,31 @@ static func steel_chain(world: WorldSim, plot: FactoryPlot) -> String:
 	return ""
 
 
+## The steel chain inside a furnished hall: office corner (glass office,
+## break room, lockers, waiting area, plants) and a yard strip with
+## containers, water tower, silo, chimney, air conditioning and barriers
+## (concept "Deko-Elemente"). Needs a plot of at least 20x20.
+static func furnished_hall(world: WorldSim, plot: FactoryPlot) -> String:
+	if plot.sim.size.x < 20 or plot.sim.size.y < 20:
+		return "Braucht mindestens ein mittleres Grundstück."
+	var err := steel_chain(world, plot)
+	if not err.is_empty():
+		return err
+	return _build_all(world, plot, [
+		["deko_buero_kabine", Vector2i(13, 13), 0], ["deko_buero_kabine", Vector2i(16, 13), 0],
+		["deko_pausenraum", Vector2i(13, 16), 0], ["deko_spinde", Vector2i(16, 17), 0],
+		["deko_spinde", Vector2i(17, 17), 0], ["deko_wartebereich", Vector2i(18, 16), 0],
+		["deko_pflanze", Vector2i(15, 13), 0], ["deko_pflanze", Vector2i(15, 17), 0],
+		["deko_container_stapel", Vector2i(2, 13), 0], ["deko_container_stapel", Vector2i(3, 13), 0],
+		["deko_container_stapel", Vector2i(2, 16), 1], ["deko_wasserturm", Vector2i(6, 14), 0],
+		["deko_silo", Vector2i(8, 14), 0], ["deko_silo", Vector2i(9, 14), 0],
+		["deko_schornstein", Vector2i(6, 17), 0], ["deko_klimageraet", Vector2i(8, 17), 0],
+		["deko_klimageraet", Vector2i(9, 17), 0], ["deko_warnbake", Vector2i(5, 11), 0],
+		["deko_warnbake", Vector2i(6, 11), 0], ["deko_bodenpfeil", Vector2i(11, 11), 0],
+		["deko_bodenpfeil", Vector2i(11, 12), 1],
+	])
+
+
 ## PC final assembly fed by five entry docks (chips, RAM, power supply, PC
 ## case, circuit board) and one exit dock. Needs a plot of at least 20x20.
 ## The routes never cross: the farthest column takes the outermost row.
@@ -155,15 +180,16 @@ static func oil_refinery(world: WorldSim, plot: FactoryPlot) -> String:
 			["rohrleitung", Vector2i(6, y), 0],
 			[ln[1], Vector2i(7, y), 0],
 		]
+		# refineries are 3x3 cells (x 7..9), so the output side starts at x 10
 		if ln[2] == "belt":
-			parts.append(["foerderband", Vector2i(9, y), 0])
 			parts.append(["foerderband", Vector2i(10, y), 0])
-			parts.append(["palettierer", Vector2i(11, y), 0])
+			parts.append(["foerderband", Vector2i(11, y), 0])
+			parts.append(["palettierer", Vector2i(12, y), 0])
 		else:
-			parts.append(["rohrleitung", Vector2i(9, y), 0])
 			parts.append(["rohrleitung", Vector2i(10, y), 0])
-			parts.append(["fluessig_palettierer", Vector2i(11, y), 0])
-		for x in range(12, last):
+			parts.append(["rohrleitung", Vector2i(11, y), 0])
+			parts.append(["fluessig_palettierer", Vector2i(12, y), 0])
+		for x in range(13, last):
 			parts.append(["foerderband", Vector2i(x, y), 0])
 		parts.append(["dock_ausgang", Vector2i(last, y), 0])
 		for p: Array in parts:
