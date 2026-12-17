@@ -5,7 +5,7 @@ extends Control
 
 var values: PackedFloat32Array = PackedFloat32Array()
 var target := 0.0
-var line_color := UiTheme.ACCENT_HOVER
+var line_color := UiTheme.TEAL
 
 
 func set_data(v: PackedFloat32Array, t: float) -> void:
@@ -16,7 +16,7 @@ func set_data(v: PackedFloat32Array, t: float) -> void:
 
 func _draw() -> void:
 	var r := Rect2(Vector2.ZERO, size)
-	draw_rect(r, Color(1, 1, 1, 0.04))
+	draw_rect(r, UiTheme.SUNKEN)
 	var top := maxf(target * 1.25, 1.0)
 	for v in values:
 		top = maxf(top, v * 1.1)
@@ -24,7 +24,7 @@ func _draw() -> void:
 		var ty := size.y - target / top * size.y
 		var x := 0.0
 		while x < size.x:
-			draw_line(Vector2(x, ty), Vector2(minf(x + 5.0, size.x), ty), UiTheme.TEAL, 1.0)
+			draw_line(Vector2(x, ty), Vector2(minf(x + 5.0, size.x), ty), UiTheme.TEXT_DIM, 1.0)
 			x += 9.0
 	if values.size() < 2:
 		return

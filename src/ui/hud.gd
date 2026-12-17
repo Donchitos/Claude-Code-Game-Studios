@@ -40,11 +40,16 @@ var _time_lbl: Label
 var _build_box: VBoxContainer
 var _tool_btns: Dictionary = {}   ## key -> Button
 var _fixed_tool_btns: Dictionary = {}
+var _part_no := 0   ## running part number (M-01, M-02, ...) in the build list
 var _search: LineEdit
 var _category: OptionButton
 var _categories: Array[String] = []
 var _list: VBoxContainer
 var _info_title: Label
+var _info_icon: TextureRect
+var _info_bars: VBoxContainer
+var _bar_busy: Array = []    ## [ProgressBar, value Label]
+var _bar_rate: Array = []
 var _info_text: RichTextLabel
 var _info_spark: Sparkline
 var _info_extra: VBoxContainer
@@ -56,6 +61,7 @@ var _console_log: RichTextLabel
 var _console_input: LineEdit
 var _hint: Label
 var _toast: Label
+var _toast_box: Control
 var _toast_t := 0.0
 var _refresh_t := 0.0
 var _extra_key := ""
@@ -70,6 +76,15 @@ var _floor_up: Button
 var _floor_down: Button
 var _floor_add: Button
 var _floor_remove: Button
+var _card: PanelContainer
+var _card_icon: TextureRect
+var _card_title: Label
+var _card_sub: Label
+var _card_text: RichTextLabel
+var _card_owner: Control
+var _live_note: PanelContainer
+var _help_panel: PanelContainer
+var _roof_btn: Button
 
 
 func setup(g: Node) -> void:
@@ -86,36 +101,50 @@ func setup(g: Node) -> void:
 	_build_problems_panel()
 	_build_settings_panel()
 	_build_tooltip()
+	_build_card()
+	_build_help_panel()
 	_build_console()
 	_hint = Label.new()
 	_hint.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
 	_hint.add_theme_font_size_override("font_size", 13)
 	# Readable on the light hall floor too.
-	_hint.add_theme_color_override("font_outline_color", Color(0.08, 0.1, 0.12, 0.9))
+	_hint.add_theme_color_override("font_outline_color", UiTheme.PANEL)
 	_hint.add_theme_constant_override("outline_size", 5)
 	_hint.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	_hint.position = Vector2(16, -30)
-	_hint.text = "Linksklick bauen/auswählen · Ziehen = Band/Rohr/Strecke legen · B Band · P Rohr · T Stapler-Strecke · R drehen · Rechtsklick abreissen · Rechts-Ziehen schwenken · Mitte/Shift+Rechts drehen · Rad zoomen · Tab Live/Edit · Bild auf/ab Stockwerk · F1 oder ^ Konsole"
+	_hint.text = "H Tastenhilfe  ·  Tab Live/Edit  ·  R drehen  ·  Rechtsklick abreissen"
 	_root.add_child(_hint)
 	_hint.anchor_top = 1.0
 	_hint.anchor_bottom = 1.0
 	_hint.offset_top = -28
+	_toast_box = CenterContainer.new()
+	_toast_box.anchor_left = 0.0
+	_toast_box.anchor_right = 1.0
+	_toast_box.offset_top = 74
+	_toast_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_toast_box.modulate.a = 0.0
+	_root.add_child(_toast_box)
+	var tp := PanelContainer.new()
+	var ts := UiTheme.card()
+	ts.border_color = Color(UiTheme.WAIT, 0.6)
+	ts.border_width_left = 4
+	ts.set_content_margin_all(8)
+	ts.content_margin_left = 16
+	ts.content_margin_right = 16
+	tp.add_theme_stylebox_override("panel", ts)
+	tp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_toast_box.add_child(tp)
 	_toast = Label.new()
-	_toast.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_toast.offset_top = 70
 	_toast.add_theme_color_override("font_color", UiTheme.WAIT)
 	_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_toast.anchor_left = 0.5
-	_toast.anchor_right = 0.5
-	_toast.offset_left = -300
-	_toast.offset_right = 300
-	_root.add_child(_toast)
+	tp.add_child(_toast)
 	rebuild_plot_list()
 
 
 func _panel(parent: Control) -> PanelContainer:
 	var p := PanelContainer.new()
 	parent.add_child(p)
+	UiTheme.decorate(p)
 	return p
 
 
@@ -177,7 +206,19 @@ func _build_top_bar() -> void:
 	h.add_child(VSeparator.new())
 	_money_lbl = Label.new()
 	_money_lbl.custom_minimum_size.x = 90
+	_money_lbl.add_theme_font_override("font", UiTheme.mono())
+	_money_lbl.add_theme_color_override("font_color", UiTheme.OK)
 	h.add_child(_money_lbl)
+	h.add_child(VSeparator.new())
+	_roof_btn = _button("Dach", true)
+	_roof_btn.button_pressed = PlotView.show_roof
+	_roof_btn.tooltip_text = "Dachbinder und Lampen ein- oder ausblenden (U)"
+	_roof_btn.toggled.connect(func(on: bool) -> void: PlotView.show_roof = on)
+	h.add_child(_roof_btn)
+	var keys := _button("?")
+	keys.tooltip_text = "Alle Tasten und Mausbefehle (H)"
+	keys.pressed.connect(toggle_help)
+	h.add_child(keys)
 	_time_lbl = Label.new()
 
 
@@ -240,6 +281,20 @@ func _build_build_menu() -> void:
 	_categories.append("__alle")
 	_category.item_selected.connect(func(_i: int) -> void: _fill_build_list())
 	v.add_child(_category)
+	_live_note = PanelContainer.new()
+	_live_note.add_theme_stylebox_override("panel", UiTheme.card(Color(UiTheme.WAIT, 0.14)))
+	var ln := VBoxContainer.new()
+	_live_note.add_child(ln)
+	var ll := Label.new()
+	ll.text = "Die Fabrik läuft (Live). Bauen geht nur im Edit-Modus, dort steht die Zeit still."
+	ll.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ll.add_theme_font_size_override("font_size", 13)
+	ln.add_child(ll)
+	var lb := _button("Zum Bauen wechseln (Tab)")
+	lb.pressed.connect(func() -> void: mode_toggled.emit())
+	ln.add_child(lb)
+	_live_note.visible = false
+	v.add_child(_live_note)
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -263,6 +318,7 @@ func _fill_build_list() -> void:
 	for c in _list.get_children():
 		c.queue_free()
 	_tool_btns = _fixed_tool_btns.duplicate()
+	_part_no = 0
 	var reg: DataRegistry = game.world.reg
 	var q := _search.text.strip_edges().to_lower()
 	var cat: String = _categories[_category.selected]
@@ -333,35 +389,259 @@ func _section(v: VBoxContainer, text: String) -> void:
 
 func _add_tool_button(v: VBoxContainer, kind: String, def_id: String, text: String) -> void:
 	var reg: DataRegistry = game.world.reg
-	var b := _button("%s  ·  %s" % [text, WorldSim.format_money(game.world.cost_of(def_id))], true)
+	var b := _button("%s\n%s" % [text, WorldSim.format_money(game.world.cost_of(def_id))], true)
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.add_theme_font_size_override("font_size", 14)
+	b.add_theme_constant_override("line_spacing", -2)
+	var tex := ModelCatalog.icon(def_id)
+	if tex:
+		b.icon = tex
+		b.expand_icon = false
+		b.add_theme_constant_override("icon_max_width", 44)
+	_part_no += 1
+	var part := "M-%02d" % _part_no
+	b.draw.connect(func() -> void: _draw_part_badge(b, part, def_id))
 	b.pressed.connect(func() -> void: tool_chosen.emit(kind, def_id))
-	if reg.machines.has(def_id):
-		var rates: Dictionary = reg.machine_target_rates(def_id)
-		var recipe: Dictionary = reg.machines[def_id]["recipe"]
-		var ins: Array[String] = []
-		for slot: String in recipe["inputs"]:
-			ins.append("%d%s %s" % [int(recipe["inputs"][slot]), reg.unit(slot), reg.slot_name(slot)])
-		var outs: Array[String] = []
-		for pid: String in rates:
-			outs.append("%.1f%s %s/min" % [float(rates[pid]), reg.unit(pid), reg.display_name(pid)])
-		var fp := reg.footprint(def_id, 0)
-		b.tooltip_text = "%s → %s\nZyklus %.1f s · Grösse %d×%d Zellen" % [" + ".join(ins), ", ".join(outs), float(recipe["craft_time"]), fp.x, fp.y]
-		if reg.needs_pipes(def_id):
-			b.tooltip_text += "\nFlüssigkeiten (L) kommen und gehen über Rohrleitungen an der Maschine."
-	elif reg.logistics.has(def_id):
-		b.tooltip_text = String(_LOGISTICS_TIPS.get(def_id, _LOGISTICS_TIPS.get(reg.logistics_kind(def_id), "")))
+	b.mouse_entered.connect(func() -> void: _show_card(def_id, b))
+	b.mouse_exited.connect(func() -> void: _hide_card(b))
 	v.add_child(b)
 	_tool_btns[kind + ":" + def_id] = b
 
 
+## Part number and status lamp in the top right of a build button:
+## green when the building is affordable, red when money is short.
+func _draw_part_badge(b: Button, part: String, def_id: String) -> void:
+	var font := UiTheme.mono()
+	var w := font.get_string_size(part, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
+	b.draw_string(font, Vector2(b.size.x - w - 22, 14), part, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, UiTheme.TEXT_DIM)
+	UiTheme.lamp(b, Vector2(b.size.x - 11, 10), UiTheme.OK if _affordable(def_id) else UiTheme.BAD)
+
+
+func _affordable(def_id: String) -> bool:
+	var w: WorldSim = game.world
+	return w.infinite_money or w.freebuild or w.money >= w.cost_of(def_id)
+
+
+## The info card beside the build menu: picture, cost, what the building
+## needs and makes, size and power.
+func _build_card() -> void:
+	_card = _panel(_root)
+	_card.visible = false
+	_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_card.custom_minimum_size = Vector2(340, 0)
+	var v := VBoxContainer.new()
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_card.add_child(v)
+	var h := HBoxContainer.new()
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(h)
+	_card_icon = TextureRect.new()
+	_card_icon.custom_minimum_size = Vector2(112, 112)
+	_card_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_card_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	h.add_child(_card_icon)
+	var tv := VBoxContainer.new()
+	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tv.custom_minimum_size.x = 200                 # autowrap labels need a width
+	tv.alignment = BoxContainer.ALIGNMENT_CENTER
+	h.add_child(tv)
+	_card_title = Label.new()
+	_card_title.add_theme_font_size_override("font_size", 18)
+	_card_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_card_title.custom_minimum_size.x = 196
+	tv.add_child(_card_title)
+	_card_sub = Label.new()
+	_card_sub.add_theme_font_size_override("font_size", 13)
+	_card_sub.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
+	_card_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_card_sub.custom_minimum_size.x = 196
+	tv.add_child(_card_sub)
+	_card_text = RichTextLabel.new()
+	_card_text.bbcode_enabled = true
+	_card_text.fit_content = false
+	_card_text.scroll_active = false
+	_card_text.custom_minimum_size = Vector2(316, 0)
+	_card_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(_card_text)
+
+
+## An input slot ("a|b") with icons: "[img] Eisen oder [img] Stahl".
+func _slot_bb(slot: String, size: int = 18) -> String:
+	var parts: Array[String] = []
+	for pid: String in slot.split("|"):
+		parts.append(_product_bb(pid, size))
+	return " oder ".join(parts)
+
+
+## "[img]…[/img] Eisenerz": a product with its small icon.
+func _product_bb(pid: String, size: int = 26) -> String:
+	var reg: DataRegistry = game.world.reg
+	var p := ModelCatalog.icon_path(pid)
+	var name := reg.display_name(pid)
+	return ("[img=%d]%s[/img] %s" % [size, p, name]) if not p.is_empty() else name
+
+
+## Card text of a buildable: recipe for machines, the help text for logistics.
+func card_text(def_id: String) -> String:
+	var reg: DataRegistry = game.world.reg
+	var dim := UiTheme.TEXT_DIM.to_html(false)
+	var t := ""
+	if reg.machines.has(def_id):
+		var recipe: Dictionary = reg.machines[def_id]["recipe"]
+		var cycle := float(recipe["craft_time"])
+		t += "[color=#%s]Braucht pro Zyklus[/color]\n" % dim
+		for slot: String in recipe["inputs"]:
+			var alts: Array[String] = []
+			for pid: String in slot.split("|"):
+				alts.append(_product_bb(pid))
+			t += "  %d%s × %s\n" % [int(recipe["inputs"][slot]), reg.unit(slot.split("|")[0]), " oder ".join(alts)]
+		var rates: Dictionary = reg.machine_target_rates(def_id)
+		t += "[color=#%s]Macht[/color]\n" % dim
+		for pid: String in rates:
+			t += "  %s  [b]%.1f%s[/b] pro min\n" % [_product_bb(pid), float(rates[pid]), reg.unit(pid)]
+		var fp := reg.footprint(def_id, 0)
+		t += "[color=#%s]Grösse %d×%d Felder · Zyklus %.1f s · Strom %d kW[/color]" % [dim, fp.x, fp.y, cycle, int(reg.machine_power_kw(def_id, 0))]
+		if reg.needs_pipes(def_id):
+			t += "\n[color=#%s]Flüssigkeiten (L) kommen und gehen über Rohrleitungen.[/color]" % UiTheme.TEAL.to_html(false)
+	else:
+		var tip := String(_LOGISTICS_TIPS.get(def_id, _LOGISTICS_TIPS.get(reg.logistics_kind(def_id), "")))
+		if reg.docks.has(def_id):
+			tip = String(_DOCK_TIPS.get(def_id, ""))
+		t += tip
+		match reg.logistics_kind(def_id):
+			"crossing":
+				t += " Ware fährt dort mit %d %% Bandtempo." % roundi(100.0 * float(reg.bal("belt", "crossing_speed_factor", 0.7)))
+			"pipe":
+				t += " Ab %d Rohrstücken sinkt der Durchfluss." % int(reg.bal("pipe", "full_flow_cells", 16))
+		var fp := reg.footprint(def_id, 0)
+		if fp.x > 0:
+			t += "\n[color=#%s]Grösse %d×%d Felder[/color]" % [dim, fp.x, fp.y]
+	var plot: FactoryPlot = game.current_plot
+	if plot and not plot.edit_mode:
+		t += "\n[color=#%s]Zum Bauen mit Tab in den Edit-Modus wechseln.[/color]" % UiTheme.WAIT.to_html(false)
+	return t
+
+
+func _show_card(def_id: String, owner: Control) -> void:
+	var reg: DataRegistry = game.world.reg
+	_card_owner = owner
+	_card_icon.texture = ModelCatalog.icon(def_id)
+	_card_icon.visible = _card_icon.texture != null
+	_card_title.text = reg.display_name(def_id)
+	var sub: Array[String] = [WorldSim.format_money(game.world.cost_of(def_id))]
+	if reg.machines.has(def_id):
+		var d: Dictionary = reg.machines[def_id]
+		sub.push_front("%s · Stufe %s" % [d.get("category", ""), d.get("stage", "")] if String(d.get("stage", "")) != "final" else "%s · Endmontage" % d.get("category", ""))
+	_card_sub.text = "  ·  ".join(sub)
+	_card_text.text = UiTheme.bb(card_text(def_id))
+	_card.size = Vector2.ZERO
+	_card.visible = true
+	_place_card.call_deferred(owner)
+
+
+## Puts the card beside the hovered entry once its height is known.
+func _place_card(owner: Control) -> void:
+	if _card_owner != owner or not is_instance_valid(owner):
+		return
+	_card_text.custom_minimum_size.y = _card_text.get_content_height()
+	_card.size = Vector2.ZERO
+	var r := owner.get_global_rect()
+	var vh := _root.get_viewport_rect().size.y
+	_card.position = Vector2(_build_box.get_parent().get_global_rect().end.x + 8, clampf(r.position.y - 10, 70, maxf(70, vh - _card.size.y - 44)))
+
+
+## Shows the card of a build-menu entry as if hovered (for screenshots).
+func show_card_for(def_id: String) -> void:
+	get_tree().create_timer(0.4).timeout.connect(func() -> void:
+		var b: Variant = _tool_btns.get("build:" + def_id)
+		if b is Control:
+			_show_card(def_id, b as Control))
+
+
+func _hide_card(owner: Control) -> void:
+	if _card_owner == owner:
+		_card.visible = false
+		_card_owner = null
+
+
+## Key list, opened with H or the "Tasten" button.
+func _build_help_panel() -> void:
+	_help_panel = _panel(_root)
+	_help_panel.visible = false
+	_help_panel.set_anchors_preset(Control.PRESET_CENTER)
+	_help_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_help_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	var v := VBoxContainer.new()
+	_help_panel.add_child(v)
+	var head := HBoxContainer.new()
+	v.add_child(head)
+	var title := Label.new()
+	title.text = "Tasten und Maus"
+	title.add_theme_font_size_override("font_size", 18)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(title)
+	var close := _button("Schliessen (H)")
+	close.pressed.connect(toggle_help)
+	head.add_child(close)
+	var cols := HBoxContainer.new()
+	cols.add_theme_constant_override("separation", 28)
+	v.add_child(cols)
+	for group: Array in _HELP:
+		var g := GridContainer.new()
+		g.columns = 2
+		g.add_theme_constant_override("h_separation", 14)
+		g.add_theme_constant_override("v_separation", 5)
+		cols.add_child(g)
+		for row: Array in group:
+			var k := Label.new()
+			k.text = row[0]
+			k.add_theme_color_override("font_color", UiTheme.TEAL if row[1] != "" else UiTheme.TEXT)
+			k.add_theme_font_size_override("font_size", 14 if row[1] != "" else 13)
+			g.add_child(k)
+			var d := Label.new()
+			d.text = row[1]
+			d.add_theme_font_size_override("font_size", 14)
+			g.add_child(d)
+
+
+const _HELP := [
+	[["BAUEN", ""], ["Linksklick", "bauen oder auswählen"], ["Ziehen", "Band, Rohr oder Strecke legen"], ["B / P / T", "Band / Rohr / Stapler-Strecke"],
+	 ["R", "drehen"], ["Rechtsklick, X", "abreissen"], ["Esc", "zurück zum Auswählen"], ["Tab", "Live- und Edit-Modus"]],
+	[["KAMERA", ""], ["Rechts ziehen", "schwenken"], ["Mitte, Shift+Rechts", "drehen"], ["Mausrad", "zoomen"], ["W A S D", "verschieben"],
+	 ["Q / E", "drehen"], ["Bild auf / ab", "Stockwerk wechseln"], ["U", "Dach ein / aus"]],
+	[["SPIEL", ""], ["Leertaste", "Pause"], ["1 / 2 / 3", "Tempo 1x / 2x / 4x"], ["H", "diese Hilfe"], ["F1 oder ^", "Konsole"]],
+]
+
+
+func toggle_help() -> void:
+	_help_panel.visible = not _help_panel.visible
+	_help_panel.reset_size()
+	_help_panel.position = (_root.get_viewport_rect().size - _help_panel.size) / 2.0
+
+
+## Roof trusses and lamps on or off (key U and the "Dach" button).
+func toggle_roof() -> void:
+	PlotView.show_roof = not PlotView.show_roof
+	_roof_btn.set_pressed_no_signal(PlotView.show_roof)
+
+
+func help_open() -> bool:
+	return _help_panel.visible
+
+
+const _DOCK_TIPS := {
+	"dock_eingang": "Lastwagen liefern hier Rohstoffe oder Vorprodukte. Nach dem Bauen anklicken und das Produkt wählen. Steht am Rand der Fabrik.",
+	"dock_ausgang": "Lastwagen holen hier fertige Ware ab. Ware per Band oder Stapler anliefern. Steht am Rand der Fabrik.",
+	"dock_zug_eingang": "Bahnsteig: ein Zug bringt viel Ware auf einmal. Braucht 4 Randfelder.",
+	"dock_zug_ausgang": "Bahnsteig: ein Zug holt viel Ware auf einmal ab. Braucht 4 Randfelder.",
+}
+
 const _LOGISTICS_TIPS := {
 	"belt": "Trägt Stücke und Paletten in Pfeilrichtung. Ziehen legt eine Strecke.",
-	"crossing": "Zwei Bänder kreuzen sich: die Ware fährt geradeaus weiter, in jeder Richtung. Etwas langsamer als ein Band.",
-	"pipe": "Rohrleitung für Flüssigkeiten. Berührende Rohre bilden ein Netz mit einer Flüssigkeit. Läuft auch über Bänder. Lange Netze verlieren Durchfluss.",
+	"crossing": "Zwei Bänder kreuzen sich: die Ware fährt geradeaus weiter, in jeder Richtung.",
+	"pipe": "Rohrleitung für Flüssigkeiten. Berührende Rohre bilden ein Netz mit einer Flüssigkeit. Läuft auch über Bänder.",
 	"palletizer": "Packt Stücke vom Band zu einer Palette. Docks verladen Paletten in eigener Rate.",
 	"unpacker": "Löst Paletten vom Band in Einzelstücke auf.",
 	"liquid_palletizer": "Füllt Flüssigkeit aus dem angrenzenden Rohr in eine Tank-Palette.",
@@ -582,9 +862,26 @@ func _build_info_panel() -> void:
 	p.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	var v := VBoxContainer.new()
 	p.add_child(v)
+	var head := HBoxContainer.new()
+	v.add_child(head)
+	_info_icon = TextureRect.new()
+	_info_icon.custom_minimum_size = Vector2(52, 52)
+	_info_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_info_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_info_icon.visible = false
+	head.add_child(_info_icon)
 	_info_title = Label.new()
 	_info_title.add_theme_font_size_override("font_size", 18)
-	v.add_child(_info_title)
+	_info_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_info_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_info_title.custom_minimum_size.x = 230
+	_info_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	head.add_child(_info_title)
+	_info_bars = VBoxContainer.new()
+	_info_bars.visible = false
+	v.add_child(_info_bars)
+	_bar_rate = _bar_row(_info_bars, "Leistung")
+	_bar_busy = _bar_row(_info_bars, "Auslastung")
 	_info_text = RichTextLabel.new()
 	_info_text.bbcode_enabled = true
 	_info_text.fit_content = true
@@ -597,6 +894,48 @@ func _build_info_panel() -> void:
 	v.add_child(_info_spark)
 	_info_extra = VBoxContainer.new()
 	v.add_child(_info_extra)
+
+
+## One "name [bar] value" row; returns [ProgressBar, value Label].
+func _bar_row(parent: VBoxContainer, name: String) -> Array:
+	var h := HBoxContainer.new()
+	parent.add_child(h)
+	var l := Label.new()
+	l.text = name
+	l.custom_minimum_size.x = 86
+	l.add_theme_font_size_override("font_size", 13)
+	l.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
+	h.add_child(l)
+	var bar := ProgressBar.new()
+	bar.show_percentage = false
+	bar.max_value = 1.0
+	bar.step = 0.001
+	bar.custom_minimum_size = Vector2(0, 10)
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = UiTheme.SUNKEN
+	bg.set_corner_radius_all(2)
+	bar.add_theme_stylebox_override("background", bg)
+	var fill := StyleBoxFlat.new()
+	fill.set_corner_radius_all(2)
+	bar.add_theme_stylebox_override("fill", fill)
+	UiTheme.segment(bar)
+	h.add_child(bar)
+	var val := Label.new()
+	val.custom_minimum_size.x = 92
+	val.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	val.add_theme_font_size_override("font_size", 13)
+	val.add_theme_font_override("font", UiTheme.mono())
+	h.add_child(val)
+	return [bar, val]
+
+
+func _set_bar(row: Array, frac: float, color: Color, text: String) -> void:
+	var bar: ProgressBar = row[0]
+	bar.value = clampf(frac, 0.0, 1.0)
+	(bar.get_theme_stylebox("fill") as StyleBoxFlat).bg_color = color
+	(row[1] as Label).text = text
 
 
 func _build_tooltip() -> void:
@@ -636,14 +975,17 @@ func _build_console() -> void:
 	_console_log = RichTextLabel.new()
 	_console_log.bbcode_enabled = true
 	_console_log.scroll_following = true
+	_console_log.add_theme_font_override("normal_font", UiTheme.mono())
+	_console_log.add_theme_font_size_override("normal_font_size", 13)
 	_console_log.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(_console_log)
 	_console_input = LineEdit.new()
 	_console_input.placeholder_text = "/help"
+	_console_input.add_theme_font_override("font", UiTheme.mono())
 	_console_input.text_submitted.connect(_on_console_submit)
 	_console_input.gui_input.connect(_on_console_key)
 	v.add_child(_console_input)
-	log_line("[color=#9aa6b2]Debug-Konsole. /help zeigt alle Befehle.[/color]")
+	log_line("[color={DIM}]Debug-Konsole. /help zeigt alle Befehle.[/color]")
 
 
 func _on_console_key(e: InputEvent) -> void:
@@ -658,12 +1000,12 @@ func _on_console_submit(line: String) -> void:
 	_console_input.clear()
 	if line.strip_edges().is_empty():
 		return
-	log_line("[color=#4fc3c9]> %s[/color]" % line)
+	log_line("[color={ACCENT}]> %s[/color]" % line)
 	command_entered.emit(line)
 
 
 func log_line(text: String) -> void:
-	_console_log.append_text(text + "\n")
+	_console_log.append_text(UiTheme.bb(text) + "\n")
 
 
 func console_open() -> bool:
@@ -700,7 +1042,7 @@ func is_over_ui(pos: Vector2) -> bool:
 				if (tc as Control).get_global_rect().has_point(pos):
 					return true
 			continue
-		if c is Control and (c as Control).visible and c != _hint and c != _toast and c != _tooltip:
+		if c is Control and (c as Control).visible and c != _hint and c != _toast_box and c != _tooltip and c != _card:
 			if (c as Control).get_global_rect().has_point(pos):
 				return true
 	return false
@@ -709,7 +1051,7 @@ func is_over_ui(pos: Vector2) -> bool:
 func _process(delta: float) -> void:
 	if _toast_t > 0.0:
 		_toast_t -= delta
-		_toast.modulate.a = clampf(_toast_t, 0.0, 1.0)
+		_toast_box.modulate.a = clampf(_toast_t, 0.0, 1.0)
 	_refresh_t -= delta
 	if _refresh_t <= 0.0:
 		_refresh_t = 0.25
@@ -735,7 +1077,10 @@ func refresh() -> void:
 		if not is_instance_valid(b):
 			continue
 		b.button_pressed = (k == tool_key)
+		b.queue_redraw()
 		b.disabled = plot == null or (not plot.edit_mode and k.begins_with("build"))
+	_live_note.visible = plot != null and not plot.edit_mode
+	_roof_btn.set_pressed_no_signal(PlotView.show_roof)
 	if plot:
 		_refresh_floor_panel(plot)
 	_refresh_info()
@@ -753,24 +1098,29 @@ func _refresh_info() -> void:
 	var sel: Dictionary = game.selection
 	var reg: DataRegistry = game.world.reg
 	var now := plot.sim.time
+	_info_bars.visible = false
+	_info_icon.visible = false
 	if sel.get("kind", "") == "machine" and plot.sim.machines.has(sel["id"]):
 		var m: SimMachine = plot.sim.machines[sel["id"]]
 		var target: Dictionary = reg.machine_target_rates(m.def_id, m.tier)
 		var main_out: String = target.keys()[0]
 		var tiers: Array = reg.tiers_of(m.def_id)
 		_info_title.text = "%s  (Stufe %s)" % [reg.display_name(m.def_id), tiers[m.tier]["name"]]
+		_info_icon.texture = ModelCatalog.icon(m.def_id)
+		_info_icon.visible = _info_icon.texture != null
 		var col := UiTheme.ampel(m.health(now), plot.edit_mode)
 		var st := _state_text(m, plot.edit_mode)
 		var ist := m.out_meter.per_minute(now)
 		var soll := float(target[main_out])
+		var busy := m.busy_meter.fraction(now)
+		_info_bars.visible = true
+		_set_bar(_bar_rate, ist / maxf(soll, 0.001), col, "%.1f / %.1f%s" % [ist, soll, reg.unit(main_out)])
+		_set_bar(_bar_busy, busy, UiTheme.TEAL, "%d %%" % int(round(busy * 100.0)))
 		var t := "%s %s\n" % [UiTheme.dot(col), st]
-		t += "Ist [b]%.1f[/b] / Soll %.1f%s %s pro min\n" % [ist, soll, reg.unit(main_out), reg.display_name(main_out)]
-		t += "Auslastung [b]%d %%[/b] · Strom %.0f kW beim Arbeiten\n" % [int(round(m.busy_meter.fraction(now) * 100.0)), reg.machine_power_kw(m.def_id, m.tier)]
-		t += "[color=#9aa6b2]Eingang:[/color] "
-		var ins: Array[String] = []
+		t += "[color={DIM}]Macht[/color] %s · Strom %.0f kW beim Arbeiten\n" % [_product_bb(main_out, 18), reg.machine_power_kw(m.def_id, m.tier)]
+		t += "[color={DIM}]Eingang (Puffer)[/color]"
 		for p: String in m.in_buf:
-			ins.append("%s %d%s" % [reg.slot_name(p), int(m.in_buf[p]), reg.unit(p)])
-		t += ", ".join(ins)
+			t += "\n  %s  [b]%d%s[/b]" % [_slot_bb(p), int(m.in_buf[p]), reg.unit(p.split("|")[0])]
 		var solid_out := false
 		var liquid_out: Array[String] = []
 		for p: String in m.out_buf:
@@ -779,21 +1129,23 @@ func _refresh_info() -> void:
 			else:
 				solid_out = true
 		if solid_out:
-			t += "\n[color=#9aa6b2]Ausgang:[/color] %d im Puffer, %d Band/Bänder angeschlossen" % [m.out_count(), m.output_belts.size()]
+			t += "\n[color={DIM}]Ausgang:[/color] %d im Puffer, %d Band/Bänder angeschlossen" % [m.out_count(), m.output_belts.size()]
 		if not liquid_out.is_empty():
-			t += "\n[color=#9aa6b2]Ausgang (Rohr):[/color] " + ", ".join(liquid_out)
+			t += "\n[color={DIM}]Ausgang (Rohr):[/color] " + ", ".join(liquid_out)
 		if not m.liquid.is_empty():
-			t += "\n[color=#9aa6b2]Rohrnetze:[/color] %d angeschlossen" % m.nets.size()
+			t += "\n[color={DIM}]Rohrnetze:[/color] %d angeschlossen" % m.nets.size()
 			if m.nets.is_empty():
-				t += "\n[color=#e04848]Keine Rohrleitung an der Maschine: Flüssigkeiten kommen nur über Rohre.[/color]"
+				t += "\n[color={BAD}]Keine Rohrleitung an der Maschine: Flüssigkeiten kommen nur über Rohre.[/color]"
 		if solid_out and m.output_belts.is_empty():
-			t += "\n[color=#e04848]Kein Ausgangsband: ein Band muss von der Maschine weg zeigen.[/color]"
-		_info_text.text = t
+			t += "\n[color={BAD}]Kein Ausgangsband: ein Band muss von der Maschine weg zeigen.[/color]"
+		_info_text.text = UiTheme.bb(t)
 		_info_spark.visible = true
 		_info_spark.set_data(m.history, soll)
 		_set_extra("machine:%d:%d" % [m.id, m.tier] if plot.edit_mode else "")
 	elif sel.get("kind", "") == "dock" and plot.sim.docks.has(sel["id"]) and (plot.sim.docks[sel["id"]] as SimDock).vertical:
 		var d: SimDock = plot.sim.docks[sel["id"]]
+		_info_icon.texture = ModelCatalog.icon(d.def_id)
+		_info_icon.visible = _info_icon.texture != null
 		var v := plot.vertical_at(plot.current_floor, d.cell)
 		_info_title.text = reg.display_name(d.def_id)
 		_info_spark.visible = false
@@ -811,17 +1163,19 @@ func _refresh_info() -> void:
 			"liquid":
 				t += "Flüssigkeit, max. %.0f L pro min · %.0f L pro min" % [float(def.get("l_per_minute", 0)), d.meter.per_minute(now)]
 				if d.nets.is_empty():
-					t += "\n[color=#e04848]Keine Rohrleitung an diesem Ende.[/color]"
+					t += "\n[color={BAD}]Keine Rohrleitung an diesem Ende.[/color]"
 		if not d.is_input:
 			t += "\nUnterwegs: %d" % d.outbox.size()
 		elif d.blocked:
-			t += "\n[color=#e0a030]Rückstau: hier nimmt nichts ab.[/color]"
+			t += "\n[color={WAIT}]Rückstau: hier nimmt nichts ab.[/color]"
 		elif String(def.get("carries", "")) == "pieces" and d.output_belts.is_empty():
-			t += "\n[color=#e04848]Kein Band zeigt weg.[/color]"
-		_info_text.text = t
+			t += "\n[color={BAD}]Kein Band zeigt weg.[/color]"
+		_info_text.text = UiTheme.bb(t)
 		_set_extra("vertical|%d|%d|%s" % [d.cell.x, d.cell.y, up] if plot.edit_mode else "")
 	elif sel.get("kind", "") == "dock" and plot.sim.docks.has(sel["id"]):
 		var d: SimDock = plot.sim.docks[sel["id"]]
+		_info_icon.texture = ModelCatalog.icon(d.def_id)
+		_info_icon.visible = _info_icon.texture != null
 		_info_spark.visible = false
 		if d.is_input:
 			_info_title.text = "Spawnbox" if d.is_spawnbox else reg.display_name(d.def_id)
@@ -835,12 +1189,12 @@ func _refresh_info() -> void:
 			if d.linked:
 				t = "Gekoppelt mit [b]%s[/b]\nUnterwegs: %d · angekommen pro min: %.1f" % [_link_partner(plot, d), d.inbox.size(), d.meter.per_minute(now)]
 			if d.blocked:
-				t += "\n[color=#e0a030]Rückstau: das Band nimmt nicht alles ab.[/color]"
+				t += "\n[color={WAIT}]Rückstau: das Band nimmt nicht alles ab.[/color]"
 			if d.output_belts.is_empty() and plot.sim.warehouse.access.has("dock:%d" % d.id) and d.as_pallets:
 				t += "\nStapler holen ab · %d Paletten warten" % d.fork_out.size()
 			elif d.output_belts.is_empty():
-				t += "\n[color=#e04848]Kein Band zeigt vom Dock weg.[/color]"
-			_info_text.text = t
+				t += "\n[color={BAD}]Kein Band zeigt vom Dock weg.[/color]"
+			_info_text.text = UiTheme.bb(t)
 			if d.linked:
 				_set_extra("unlink:%d" % d.id)
 			else:
@@ -854,8 +1208,8 @@ func _refresh_info() -> void:
 			if d.linked:
 				t += "\nGekoppelt mit [b]%s[/b] · wartet auf Abfahrt: %d" % [_link_partner(plot, d), d.outbox.size()]
 				if d.outbox.size() >= d.link_cap:
-					t += "\n[color=#e0a030]Kopplung voll: die Empfänger-Fabrik nimmt nicht genug ab (läuft sie?).[/color]"
-			_info_text.text = t
+					t += "\n[color={WAIT}]Kopplung voll: die Empfänger-Fabrik nimmt nicht genug ab (läuft sie?).[/color]"
+			_info_text.text = UiTheme.bb(t)
 			_set_extra("linkout:%d:%s" % [d.id, d.linked] if plot.edit_mode else ("unlink:%d" % d.id if d.linked else ""))
 	elif sel.get("kind", "") == "converter" and plot.sim.converters.has(sel["id"]):
 		var cv: SimConverter = plot.sim.converters[sel["id"]]
@@ -873,12 +1227,12 @@ func _refresh_info() -> void:
 			"liquid_unpacker":
 				t = "Leert [b]%s[/b], noch %d L\nIns Rohr: %.0f L pro min\nRohrnetze: %d angeschlossen" % [what, int(cv.amount), cv.out_meter.per_minute(now), cv.nets.size()]
 		if cv.blocked:
-			t += "\n[color=#e0a030]Rückstau: Band oder Rohr nimmt nicht ab.[/color]"
+			t += "\n[color={WAIT}]Rückstau: Band oder Rohr nimmt nicht ab.[/color]"
 		if cv.kind != "liquid_unpacker" and cv.output_belts.is_empty():
-			t += "\n[color=#e04848]Kein Band zeigt weg.[/color]"
+			t += "\n[color={BAD}]Kein Band zeigt weg.[/color]"
 		if cv.kind.begins_with("liquid") and cv.nets.is_empty():
-			t += "\n[color=#e04848]Keine Rohrleitung angeschlossen.[/color]"
-		_info_text.text = t
+			t += "\n[color={BAD}]Keine Rohrleitung angeschlossen.[/color]"
+		_info_text.text = UiTheme.bb(t)
 		_set_extra("")
 	elif sel.get("kind", "") == "pipe" and plot.sim.net_of.has(sel["cell"]):
 		var n: SimPipeNet = plot.sim.net_of[sel["cell"]]
@@ -890,8 +1244,8 @@ func _refresh_info() -> void:
 		t += "%d Rohrstücke" % n.cells.size()
 		var full := int(reg.bal("pipe", "full_flow_cells", 16))
 		if n.cells.size() > full:
-			t += "\n[color=#e0a030]Länger als %d Stücke: Durchfluss sinkt. Kürzer bauen oder ein zweites Netz legen.[/color]" % full
-		_info_text.text = t
+			t += "\n[color={WAIT}]Länger als %d Stücke: Durchfluss sinkt. Kürzer bauen oder ein zweites Netz legen.[/color]" % full
+		_info_text.text = UiTheme.bb(t)
 		_set_extra("pipe:%d:%d" % [sel["cell"].x, sel["cell"].y] if plot.edit_mode else "")
 	elif sel.get("kind", "") == "rack" and plot.sim.racks.has(sel["id"]):
 		var r: SimRack = plot.sim.racks[sel["id"]]
@@ -906,8 +1260,8 @@ func _refresh_info() -> void:
 		for p: String in counts:
 			t += "\n%s: %d Paletten" % [reg.display_name(p), int(counts[p])]
 		if not plot.sim.warehouse.access.has("rack:%d" % r.id):
-			t += "\n[color=#e04848]Keine Stapler-Strecke am Regal.[/color]"
-		_info_text.text = t
+			t += "\n[color={BAD}]Keine Stapler-Strecke am Regal.[/color]"
+		_info_text.text = UiTheme.bb(t)
 		_set_extra("")
 	elif sel.get("kind", "") == "forklift" and _forklift(plot, sel["id"]) != null:
 		var f := _forklift(plot, sel["id"])
@@ -919,16 +1273,16 @@ func _refresh_info() -> void:
 			t += "Trägt: [b]%s[/b] (%d%s)\n" % [reg.display_name(f.cargo["p"]), int(f.cargo["n"]), reg.unit(f.cargo["p"])]
 		t += "Fahrten: %.1f pro min · Auslastung %d %%" % [f.trip_meter.per_minute(now), int(round(f.busy_meter.fraction(now) * 100.0))]
 		var why := {
-			"auftrag": "[color=#e04848]Kein Auftrag: unten Abholort und Ziel einstellen.[/color]",
-			"abholort": "[color=#e04848]Abholort fehlt oder ist nicht an der Strecke.[/color]",
-			"palette": "[color=#9aa6b2]Wartet, bis am Abholort eine Palette bereit ist.[/color]",
-			"ziel": "[color=#e0a030]Ziel nimmt gerade nichts an (voll oder falsche Ware).[/color]",
+			"auftrag": "[color={BAD}]Kein Auftrag: unten Abholort und Ziel einstellen.[/color]",
+			"abholort": "[color={BAD}]Abholort fehlt oder ist nicht an der Strecke.[/color]",
+			"palette": "[color={DIM}]Wartet, bis am Abholort eine Palette bereit ist.[/color]",
+			"ziel": "[color={WAIT}]Ziel nimmt gerade nichts an (voll oder falsche Ware).[/color]",
 		}
 		if f.state == SimForklift.State.IDLE and why.has(f.waiting_for):
 			t += "\n" + String(why[f.waiting_for])
 		if f.wait_t > 0.0:
-			t += "\n[color=#e0a030]Wartet auf anderen Stapler.[/color]"
-		_info_text.text = t
+			t += "\n[color={WAIT}]Wartet auf anderen Stapler.[/color]"
+		_info_text.text = UiTheme.bb(t)
 		var wh := plot.sim.warehouse
 		_set_extra("forklift|%d|%s|%s|%d|%d" % [f.id, f.src_key, f.dst_key, wh.pickup_places().size(), wh.target_places().size()])
 	else:
@@ -941,7 +1295,7 @@ func _refresh_info() -> void:
 			counts[m.health(now)] += 1
 		var t := ""
 		if plot.edit_mode:
-			t += "[color=#9aa6b2]Edit-Modus: Zeit steht. Tab startet die Fabrik.[/color]\n"
+			t += "[color={DIM}]Edit-Modus: Zeit steht. Tab startet die Fabrik.[/color]\n"
 		else:
 			t += "%s %d arbeiten  %s %d warten  %s %d blockiert\n" % [UiTheme.dot(UiTheme.OK), counts[SimMachine.State.WORKING], UiTheme.dot(UiTheme.WAIT), counts[SimMachine.State.STARVED], UiTheme.dot(UiTheme.BAD), counts[SimMachine.State.BLOCKED]]
 		var out := plot.sim.delivered_per_minute()
@@ -958,11 +1312,11 @@ func _refresh_info() -> void:
 		for fl: FactorySim in plot.floors:
 			pw += fl.power_kw()
 		if pw.x > 0.0:
-			t += "\n[b]Strom[/b]  %.0f kW jetzt / %.0f kW wenn alle arbeiten\n[color=#9aa6b2]Testareal: automatisch angeschlossen.[/color]\n" % [pw.y, pw.x]
+			t += "\n[b]Strom[/b]  %.0f kW jetzt / %.0f kW wenn alle arbeiten\n[color={DIM}]Testareal: automatisch angeschlossen.[/color]\n" % [pw.y, pw.x]
 		t += _warehouse_text(plot, now)
 		if plot.sim.machines.is_empty() and plot.sim.docks.is_empty():
 			t += "\nLeer. Links eine Maschine wählen und klicken, oder in der Konsole /demo eingeben."
-		_info_text.text = t
+		_info_text.text = UiTheme.bb(t)
 		_set_extra("plot:%d" % plot.id if not plot.sim.occupancy.is_empty() else "")
 
 
@@ -1039,15 +1393,15 @@ func _warehouse_text(plot: FactoryPlot, now: float) -> String:
 	t += "Stapler: %d · Auslastung %d %%\n" % [wh.forklifts.size(), int(round(util * 100.0))]
 	var unserved := wh.unserved_pickups()
 	for k: String in unserved:
-		t += "[color=#e0a030]%s: kein Stapler holt hier ab.[/color]\n" % _place_name(plot, k)
+		t += "[color={WAIT}]%s: kein Stapler holt hier ab.[/color]\n" % _place_name(plot, k)
 	if plot.edit_mode:
 		return t
 	if waiting > 0 and total > 0 and used >= total:
-		t += "[color=#e04848]Engpass: Regale voll, %d Paletten warten. Mehr Regale oder mehr Verlade-Docks.[/color]\n" % waiting
+		t += "[color={BAD}]Engpass: Regale voll, %d Paletten warten. Mehr Regale oder mehr Verlade-Docks.[/color]\n" % waiting
 	elif waiting > 0 and util >= 0.9:
-		t += "[color=#e0a030]Engpass: Stapler (%d Paletten warten). Mehr Stapler oder kürzere Wege.[/color]\n" % waiting
+		t += "[color={WAIT}]Engpass: Stapler (%d Paletten warten). Mehr Stapler oder kürzere Wege.[/color]\n" % waiting
 	elif out_max > 0.0 and out_rate >= out_max * 0.9:
-		t += "[color=#e0a030]Engpass: Verlade-Docks laufen am Limit.[/color]\n"
+		t += "[color={WAIT}]Engpass: Verlade-Docks laufen am Limit.[/color]\n"
 	return t
 
 

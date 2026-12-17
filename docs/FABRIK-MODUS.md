@@ -45,6 +45,8 @@ Beispiele bauen, dann Tab drücken (Live-Modus):
 | Live/Edit umschalten | Tab (Edit-Modus hält die Zeit an) |
 | Pause / Tempo | Leertaste, 1 / 2 / 3 |
 | Debug-Konsole | F1 oder ^ |
+| Alle Tasten anzeigen | H oder „?“ oben |
+| Dach (Binder, Lampen) ein/aus | U oder „Dach“ oben |
 
 ## Regeln, die man wissen muss
 - Ein Band, das in eine Maschine zeigt, liefert hinein. Ein Band direkt neben

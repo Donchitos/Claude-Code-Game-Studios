@@ -12,6 +12,9 @@ extends Node3D
 ##   --bottlenecks     turn on /showbottlenecks
 ##   --debugstats      turn on /debugstats
 ##   --console         open the console
+##   --keys            open the key help (H)
+##   --noroof          hide roof trusses and lamps (U)
+##   --card=<def_id>   show the build-menu card of a buildable (screenshots)
 ##   --tool=<def_id>   start with a build tool and show its ghost at the centre
 ##   --cmd=<line>      run a console command (repeatable, in order)
 ##   --focus=<x,y,d>   point the camera at plot cell x,y from distance d (metres)
@@ -329,6 +332,10 @@ func _on_action(a: String) -> void:
 			selection = {}
 		"toggle_console":
 			_hud.toggle_console()
+		"toggle_help":
+			_hud.toggle_help()
+		"toggle_roof":
+			_hud.toggle_roof()
 		"speed_1", "speed_2", "speed_4":
 			world.speed = int(a.split("_")[1])
 			world.paused = false
@@ -406,7 +413,7 @@ func _update_ghost() -> void:
 	var h := 0.3 if _reg.logistics_kind(tool_def) in ["belt", "crossing", "pipe", "track", "forklift"] else 1.6
 	bm.size = Vector3(fp.x * CELL - 0.1, h, fp.y * CELL - 0.1)
 	_ghost_box.position.y = h * 0.5
-	_ghost_box.material_override = VisualFactory.material(Color(0.25, 0.85, 0.45, 0.45) if err.is_empty() else Color(0.9, 0.25, 0.25, 0.45), true, true)
+	_ghost_box.material_override = VisualFactory.material(Color(UiTheme.OK, 0.45) if err.is_empty() else Color(UiTheme.BAD, 0.45), true, true)
 	if _ghost_arrow:
 		_ghost_arrow.queue_free()
 	_ghost_arrow = null
@@ -663,6 +670,12 @@ func _apply_cmdline() -> void:
 			world.show_bottlenecks = true
 		elif a == "--debugstats":
 			world.show_debugstats = true
+		elif a == "--noroof":
+			PlotView.show_roof = false
+		elif a == "--keys":
+			_hud.toggle_help.call_deferred()
+		elif a.begins_with("--card="):
+			_hud.show_card_for(a.split("=")[1])
 		elif a == "--console":
 			_hud.toggle_console()
 			_hud.log_line(_console.run("/help", current_plot, Vector2i(-1, -1)))

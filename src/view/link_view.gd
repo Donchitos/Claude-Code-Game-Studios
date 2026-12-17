@@ -6,7 +6,7 @@ extends Node3D
 const CELL := VisualFactory.CELL
 const ARC_SEGMENTS := 24
 const ARC_HEIGHT := 6.0
-const COLOR_LINK := Color("#4fc3c9")
+const COLOR_LINK := UiTheme.TEAL
 
 var world: WorldSim
 var _arcs: Node3D

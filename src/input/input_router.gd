@@ -84,6 +84,10 @@ func _key(k: InputEventKey) -> void:
 			action.emit("tool_track")
 		KEY_ESCAPE:
 			action.emit("tool_select")
+		KEY_H:
+			action.emit("toggle_help")
+		KEY_U:
+			action.emit("toggle_roof")
 		KEY_PAGEUP:
 			action.emit("floor_up")
 		KEY_PAGEDOWN:
