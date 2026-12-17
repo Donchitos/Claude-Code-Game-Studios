@@ -909,13 +909,14 @@
     "exposure": 0.9
   },
   "hall": {
-    "_doc": "Fabrikhalle um jedes Stockwerk: eine Wand pro Randzelle (über Docks ein Tor, alle window_every Zellen ein Fensterfeld), Stützen alle column_every Zellen, Dachbinder alle truss_every Zellen quer über die Halle, eine Hängelampe alle lamp_every Zellen an jedem Binder. cutaway: Wände auf der Kameraseite ausblenden.",
+    "_doc": "Fabrikhalle um jedes Stockwerk: eine Wand pro Randzelle (über Docks ein Tor, alle window_every Zellen ein Fensterfeld), Stützen alle column_every Zellen, Dachbinder alle truss_every Zellen quer über die Halle, eine Hängelampe alle lamp_every Zellen an jedem Binder. cutaway: Wände auf der Kameraseite ausblenden. facade: Fassade der Hallenwände: \"\" (grau), \"klinker\" oder \"paneel\".",
     "enabled": true,
     "column_every": 3,
     "window_every": 4,
     "truss_every": 5,
     "lamp_every": 4,
-    "cutaway": true
+    "cutaway": true,
+    "facade": "paneel"
   },
   "goods": {
     "_doc": "Ware: pallet_load_scale = Vergrösserung des Produktmodells auf einer Palette.",

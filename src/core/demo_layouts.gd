@@ -77,6 +77,33 @@ static func furnished_hall(world: WorldSim, plot: FactoryPlot) -> String:
 	])
 
 
+## Every decor piece taken over from the building kit (baukasten/), packed
+## row by row on an empty plot, to look at them in the game.
+static func decor_kit(world: WorldSim, plot: FactoryPlot) -> String:
+	plot.sim.clear()
+	var reg: DataRegistry = world.reg
+	var pos := Vector2i(1, 1)
+	var row_h := 0
+	for id: String in reg.logistics:
+		if reg.logistics_kind(id) != "decor":
+			continue
+		var e: Dictionary = ModelCatalog.entry(id)
+		if not String(e.get("file", "")).contains("/baukasten/"):
+			continue
+		var fp := reg.footprint(id, 0)
+		if pos.x + fp.x > plot.sim.size.x - 1:
+			pos = Vector2i(1, pos.y + row_h + 1)
+			row_h = 0
+		if pos.y + fp.y > plot.sim.size.y - 1:
+			return "Grundstück zu klein für alle Teile."
+		var err := world.build(plot, id, pos, 0)
+		if not err.is_empty():
+			return "%s: %s" % [id, err]
+		pos.x += fp.x + 1
+		row_h = maxi(row_h, fp.y)
+	return ""
+
+
 ## PC final assembly fed by five entry docks (chips, RAM, power supply, PC
 ## case, circuit board) and one exit dock. Needs a plot of at least 20x20.
 ## The routes never cross: the farthest column takes the outermost row.

@@ -116,7 +116,9 @@ static func instance(key: String, size_m: Vector2, tier: int = 0) -> Node3D:
 	holder.scale = s
 	# Centre on the footprint, base on the floor ("anchor": "origin" keeps
 	# the model's own origin, for models authored centred on their footprint).
-	if String(e.get("anchor", "bounds")) != "origin":
+	if String(e.get("anchor", "bounds")) == "origin":
+		pivot.position = _offset(e)
+	else:
 		var c := box.get_center()
 		pivot.position = Vector3(-c.x, -box.position.y, -c.z)
 	return holder
@@ -139,11 +141,20 @@ static func mesh(key: String) -> Array:
 		if model != null:
 			var found := _first_mesh(model, Transform3D.IDENTITY)
 			if not found.is_empty():
-				var yaw := Transform3D(Basis(Vector3.UP, deg_to_rad(float(e.get("yaw", 0.0)))), Vector3.ZERO)
+				var yaw := Transform3D(Basis(Vector3.UP, deg_to_rad(float(e.get("yaw", 0.0)))), _offset(e))
 				out = [found[0], yaw * (found[1] as Transform3D)]
 			model.free()
 	_meshes[key] = out
 	return out
+
+
+## "offset": [x, y, z] in metres (after yaw) for models whose origin is not
+## where the game expects it, e.g. a wall built from its left end.
+static func _offset(e: Dictionary) -> Vector3:
+	var o: Array = e.get("offset", [])
+	if o.size() < 3:
+		return Vector3.ZERO
+	return Vector3(float(o[0]), float(o[1]), float(o[2]))
 
 
 static func _first_mesh(n: Node, xf: Transform3D) -> Array:

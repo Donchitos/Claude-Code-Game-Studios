@@ -166,9 +166,20 @@ func _dock_outward(d: SimDock) -> Vector2i:
 func _belt_node(b: SimBelt) -> Node3D:
 	var n := Node3D.new()
 	n.position = cell_center(b.cell)
-	var model := ModelCatalog.instance("foerderband", Vector2(CELL, CELL))
+	var feed := _side_feed(b) if b.curved else -1
+	var model := ModelCatalog.instance("foerderband_kurve" if feed >= 0 else "foerderband", Vector2(CELL, CELL))
+	if model == null and feed >= 0:
+		model = ModelCatalog.instance("foerderband", Vector2(CELL, CELL))
+		feed = -1
 	if model != null:
 		model.rotation.y = yaw_toward(FactorySim.DIRS[b.dir])
+		if feed >= 0:
+			# The curve model turns right (in along -z, out along +x);
+			# a left turn uses its mirror image.
+			var o := FactorySim.DIRS[b.dir]
+			var i := FactorySim.DIRS[feed]
+			if o.x * i.y - o.y * i.x != -1:
+				model.scale.z = -model.scale.z
 		n.add_child(model)
 		return n
 	var base := MeshInstance3D.new()
@@ -190,6 +201,17 @@ func _belt_node(b: SimBelt) -> Node3D:
 	a.position.y = 0.19
 	n.add_child(a)
 	return n
+
+
+## Direction of travel of the belt that feeds [param b] from the side, or -1.
+func _side_feed(b: SimBelt) -> int:
+	for d in 4:
+		if d == b.dir or d == (b.dir + 2) % 4:
+			continue
+		var nb: SimBelt = sim.belts.get(b.cell - FactorySim.DIRS[d])
+		if nb != null and nb.dir == d:
+			return d
+	return -1
 
 
 ## Belt crossing: a square deck with arrows both ways along each axis.
@@ -651,6 +673,8 @@ func _build_hall() -> void:
 	var win_every := maxi(0, int(cfg.get("window_every", 4)))
 	var truss_every := maxi(1, int(cfg.get("truss_every", 3)))
 	var lamp_every := maxi(1, int(cfg.get("lamp_every", 3)))
+	var facade := String(cfg.get("facade", ""))
+	var suffix := ("_" + facade) if not facade.is_empty() else ""
 	var sides := {
 		Vector2i(0, -1): [0.0, sz.x], Vector2i(0, 1): [PI, sz.x],
 		Vector2i(-1, 0): [PI * 0.5, sz.y], Vector2i(1, 0): [-PI * 0.5, sz.y],
@@ -672,6 +696,8 @@ func _build_hall() -> void:
 				part = "halle:wand_tor"
 			elif win_every > 0 and i % win_every == win_every / 2:
 				part = "halle:wand_fenster"
+			if not suffix.is_empty() and not ModelCatalog.mesh(part + suffix).is_empty():
+				part += suffix
 			inst.add(part, Transform3D(basis, pos), Color("#b8bec4"))
 		inst.commit()
 	var inner := MeshInstancer.new()

@@ -38,6 +38,52 @@ def foerderband():
         box((0.24, 0.06, 0.008), (0.25 - 0.085, s * 0.085, top), "yellow", bevel=0.0, rz=-s * math.pi / 4)
 
 
+def foerderband_kurve():
+    """Curved belt (idea from the outside kit's band_kurve, built in our style):
+    goods come in on the -y edge and leave on the +x edge (quarter circle
+    round the cell corner (+C/2, -C/2)). The game mirrors it for the other side."""
+    W = 1.24
+    top = 0.28
+    cx, cy = C / 2, -C / 2
+    n = 16
+    t0, t1 = math.pi, math.pi / 2
+
+    def at(r, t):
+        return (cx + r * math.cos(t), cy + r * math.sin(t))
+
+    for i in range(n):
+        a = t0 + (t1 - t0) * (i + 0.5) / n
+        dt = abs(t1 - t0) / n
+        tang = a - math.pi / 2                      # direction of travel (angle decreasing)
+        for r, w, h, z, mat, bev in ((C / 2, W - 0.07, 0.035, top - 0.035, "rubber", 0.0),):
+            x, y = at(r, a)
+            box(((C / 2 + W / 2) * dt * 1.08, w, h), (x, y, z), mat, bevel=bev, rz=tang)
+        for s in (-1, 1):                            # side frames and guide rails
+            r = C / 2 + s * W / 2
+            x, y = at(r, a)
+            box((r * dt * 1.1 + 0.01, 0.07, 0.14), (x, y, top - 0.1), "steel", bevel=0.0, rz=tang)
+            r2 = C / 2 + s * (W / 2 - 0.02)
+            x, y = at(r2, a)
+            box((r2 * dt * 1.1 + 0.01, 0.02, 0.06), (x, y, top + 0.02), "yellow", bevel=0.0, rz=tang)
+        if i % 2 == 1:                               # cleats
+            x, y = at(C / 2, a)
+            box((0.03, W - 0.16, 0.006), (x, y, top), "black", bevel=0.0, rz=tang)
+    for a in (t0 + (t1 - t0) * 0.2, t0 + (t1 - t0) * 0.8):   # legs with foot plates
+        for s in (-1, 1):
+            x, y = at(C / 2 + s * (W / 2 - 0.02), a)
+            box((0.06, 0.06, top - 0.1), (x, y, 0.0), "steel_dark", bevel=0.006)
+            box((0.14, 0.14, 0.015), (x, y, 0.0), "steel_dark", bevel=0.003)
+        rod((*at(C / 2 - W / 2, a), 0.08), (*at(C / 2 + W / 2, a), 0.08), 0.015, "steel_dark", verts=6)
+    a = t0 + (t1 - t0) * 0.62                        # flow arrow along the curve
+    x, y = at(C / 2, a)
+    tang = a - math.pi / 2
+    box((0.34, 0.06, 0.008), (x, y, top), "yellow", bevel=0.0, rz=tang)
+    for s in (-1, 1):
+        hx = x + math.cos(tang) * 0.17 - math.cos(tang) * 0.085 - s * math.sin(tang) * 0.085
+        hy = y + math.sin(tang) * 0.17 - math.sin(tang) * 0.085 + s * math.cos(tang) * 0.085
+        box((0.24, 0.06, 0.008), (hx, hy, top), "yellow", bevel=0.0, rz=tang - s * math.pi / 4)
+
+
 def bandkreuzung():
     top = 0.28
     W = 1.24
@@ -355,6 +401,7 @@ def palette():
 LOGISTICS = {
     "logistik/palette": palette,
     "logistik/foerderband": foerderband,
+    "logistik/foerderband_kurve": foerderband_kurve,
     "logistik/bandkreuzung": bandkreuzung,
     "logistik/rohrleitung": rohrleitung,
     "logistik/palettierer": palettierer,
