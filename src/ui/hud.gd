@@ -367,6 +367,7 @@ const _LOGISTICS_TIPS := {
 	"liquid_palletizer": "Füllt Flüssigkeit aus dem angrenzenden Rohr in eine Tank-Palette.",
 	"liquid_unpacker": "Leert Tank-Paletten vom Band in das angrenzende Rohr.",
 	"track": "Fahrweg für Gabelstapler (beide Richtungen). Ziehen legt eine Strecke. Docks, Regale, Palettierer und Entpacker neben der Strecke werden angefahren.",
+	"decor": "Reine Deko ohne Funktion (Büro, Hof). Belegt nur ihre Zellen, R dreht.",
 	"rack": "Palettenregal mit 8 Plätzen für beliebige Paletten. Stapler erreichen es von einer angrenzenden Strecke.",
 	"vertikalband": "Bringt Stückgut ins Stockwerk darüber (oder, umgestellt, herunter). Band hinein auf der einen Seite, Band hinaus auf der anderen. Braucht ein Stockwerk darüber.",
 	"lastenaufzug": "Fährt Paletten ins Stockwerk darüber (oder herunter). Paletten kommen per Band oder Stapler, oben holt sie ein Band oder ein Stapler ab.",

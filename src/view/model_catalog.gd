@@ -10,7 +10,9 @@ extends RefCounted
 ## "fit": "footprint" (default: scale evenly until it fills the
 ## footprint), "stretch" (fill width and depth exactly) or "none" (keep
 ## "scale"), "fill": 0.92, "scale": 1.0, "height": optional metres,
-## "tiers": [file I, file II, file III] (optional, replaces "file" per tier)}.
+## "tiers": [file I, file II, file III] (optional, replaces "file" per tier),
+## "anchor": "bounds" (default: centre the bounding box on the footprint) or
+## "origin" (keep the model's own origin, for models authored centred)}.
 ## Without an entry or file the caller builds its placeholder shapes, so a
 ## model can be dropped in at any time without code changes.
 
@@ -20,12 +22,14 @@ static var catalog_path := DEFAULT_PATH
 static var _entries: Dictionary = {}
 static var _loaded_from := ""
 static var _scenes: Dictionary = {}   ## file -> PackedScene (null if unreadable)
+static var _meshes: Dictionary = {}   ## key -> [Mesh, Transform3D] or [] (no model)
 
 
 ## Reloads the catalog (call after changing [member catalog_path]).
 static func load_catalog() -> void:
 	_entries = {}
 	_scenes.clear()
+	_meshes.clear()
 	_loaded_from = catalog_path
 	if not FileAccess.file_exists(catalog_path):
 		return
@@ -79,10 +83,49 @@ static func instance(key: String, size_m: Vector2, tier: int = 0) -> Node3D:
 	if e.has("height") and box.size.y > 0.0001:
 		s.y = float(e["height"]) / box.size.y
 	holder.scale = s
-	# Centre on the footprint, base on the floor.
-	var c := box.get_center()
-	pivot.position = Vector3(-c.x, -box.position.y, -c.z)
+	# Centre on the footprint, base on the floor ("anchor": "origin" keeps
+	# the model's own origin, for models authored centred on their footprint).
+	if String(e.get("anchor", "bounds")) != "origin":
+		var c := box.get_center()
+		pivot.position = Vector3(-c.x, -box.position.y, -c.z)
 	return holder
+
+
+## The single mesh of the model for [param key] and the transform that puts
+## it where the model's own origin is (yaw included), for drawing many copies
+## with a MultiMesh: [Mesh, Transform3D], or [] without a model. Uses the
+## first mesh of the file (the build script joins every model into one).
+static func mesh(key: String) -> Array:
+	if _loaded_from != catalog_path:
+		load_catalog()
+	if _meshes.has(key):
+		return _meshes[key]
+	var out: Array = []
+	var e := entry(key)
+	var file := _file_for(e, 0)
+	if not file.is_empty():
+		var model := _instantiate(file)
+		if model != null:
+			var found := _first_mesh(model, Transform3D.IDENTITY)
+			if not found.is_empty():
+				var yaw := Transform3D(Basis(Vector3.UP, deg_to_rad(float(e.get("yaw", 0.0)))), Vector3.ZERO)
+				out = [found[0], yaw * (found[1] as Transform3D)]
+			model.free()
+	_meshes[key] = out
+	return out
+
+
+static func _first_mesh(n: Node, xf: Transform3D) -> Array:
+	var t := xf
+	if n is Node3D:
+		t = xf * (n as Node3D).transform
+	if n is MeshInstance3D and (n as MeshInstance3D).mesh != null:
+		return [(n as MeshInstance3D).mesh, t]
+	for ch in n.get_children():
+		var r := _first_mesh(ch, t)
+		if not r.is_empty():
+			return r
+	return []
 
 
 static func _file_for(e: Dictionary, tier: int) -> String:

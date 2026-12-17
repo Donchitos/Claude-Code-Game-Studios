@@ -63,11 +63,13 @@ func test_one_pipe_network_caps_the_flow() -> void:
 	# Two refineries want 2 x 1000 L/min, one network carries 1200 L/min.
 	var sim := _sim()
 	sim.add_spawnbox(Vector2i(1, 5), "rohoel", 6000.0)
-	_line(sim, "rohrleitung", Vector2i(2, 5), Vector2i(4, 5))
+	# refineries are 3x3: x 4..6, rows 3..5 and 6..8; the pipe touches both at x 3
+	_line(sim, "rohrleitung", Vector2i(2, 5), Vector2i(3, 5))
+	sim.place("rohrleitung", Vector2i(3, 6), 0)
 	sim.place("raffinerie_kunststoff", Vector2i(4, 3), 0)
 	sim.place("raffinerie_kunststoff", Vector2i(4, 6), 0)
 	for y: int in [3, 6]:
-		_line(sim, "foerderband", Vector2i(6, y), Vector2i(10, y))
+		_line(sim, "foerderband", Vector2i(7, y), Vector2i(10, y))
 		sim.place("dock_ausgang", Vector2i(11, y), 0)
 	run_sim(sim, 150.0)
 	var flow := float(sim.reg.bal("pipe", "max_flow_l_per_min"))

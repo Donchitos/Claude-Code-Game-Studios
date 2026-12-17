@@ -1,64 +1,1236 @@
 {
-  "_doc": "Echte 3D-Modelle (.glb). Schlüssel: machine:<id> für eine Maschine, sector:<sektor> für alle Maschinen eines Sektors ohne eigenes Modell, sonst die Bauteil-id (stapler, palettenregal, palettierer, ...). file: Pfad unter res://assets/models/. yaw: Drehung in Grad, damit die Vorderseite (Ausgang) nach +x zeigt; beim Stapler zeigt die Gabel nach +z. fit: footprint (gleichmässig skalieren bis die Grundfläche gefüllt ist, Standard), stretch (Breite und Tiefe genau füllen) oder none (scale behalten). fill: Anteil der Grundfläche (0.92). height: optionale Höhe in Metern. tiers: [Datei Stufe I, II, III] statt file. Fehlt die Datei, zeigt das Spiel die Platzhalter-Formen; ein Modell kann also jederzeit ohne Code-Änderung dazukommen. Die Modelle hier baut tools/blender/build_factory_models.py (blender --background --factory-startup --python ...); eigene Modelle ersetzen sie einfach unter demselben Pfad.",
+  "_doc": "Echte 3D-Modelle (.glb). Schlüssel: machine:<id> für eine Maschine, sector:<sektor> für alle Maschinen eines Sektors ohne eigenes Modell, sonst die Bauteil-id (foerderband, palettierer, stapler, dock_eingang, ...). file: Pfad unter res://assets/models/. yaw: Drehung in Grad, damit die Vorderseite (Ausgang) nach +x zeigt; beim Stapler zeigt die Gabel nach +z. fit: footprint (gleichmässig skalieren bis die Grundfläche gefüllt ist, Standard), stretch (Breite und Tiefe genau füllen) oder none (Massstab behalten). fill: Anteil der Grundfläche (0.92). height: optionale Höhe in Metern. anchor: bounds (Begrenzungsbox mittig, Standard) oder origin (Modell ist schon mittig gebaut). tiers: [Datei Stufe I, II, III] statt file. Fehlt die Datei, zeigt das Spiel die Platzhalter-Formen. Die Modelle hier baut tools/blender/build_factory_models.py; eigene Modelle ersetzen sie einfach unter demselben Pfad. Rohrleitungen zeichnet das Spiel selbst (Farbe je Flüssigkeit), logistik/rohrleitung.glb ist nur das Galerie-Stück. Weitere Schlüssel: produkt:<id> (Ware auf Band und Palette, je Produkt), palette (Europalette unter jeder Ladung), fahrzeug:<name> (Lkw an den Docks), zug:<wagentyp> (Lok mit Wagen am Zug-Dock, im Rahmen des Docks gebaut), halle:<teil> (Wand, Tor, Stütze, Dachbinder, Lampe der Fabrikhalle), deko_<name> (Deko zum Platzieren: Büro und Hof).",
   "models": {
-    "sector:metall": {
-      "file": "res://assets/models/maschinen/sektor_metall.glb",
-      "yaw": 0,
-      "fit": "stretch",
-      "fill": 0.96
+    "machine:hochofen": {
+      "file": "res://assets/models/maschinen/hochofen.glb",
+      "fit": "none",
+      "anchor": "origin"
     },
-    "sector:mineral": {
-      "file": "res://assets/models/maschinen/sektor_mineral.glb",
-      "yaw": 0,
-      "fit": "stretch",
-      "fill": 0.96
+    "machine:kupferschmelze": {
+      "file": "res://assets/models/maschinen/kupferschmelze.glb",
+      "fit": "none",
+      "anchor": "origin"
     },
-    "sector:chemie": {
-      "file": "res://assets/models/maschinen/sektor_chemie.glb",
-      "yaw": 0,
-      "fit": "stretch",
-      "fill": 0.96
+    "machine:aluminiumhuette": {
+      "file": "res://assets/models/maschinen/aluminiumhuette.glb",
+      "fit": "none",
+      "anchor": "origin"
     },
-    "sector:elektronik": {
-      "file": "res://assets/models/maschinen/sektor_elektronik.glb",
-      "yaw": 0,
-      "fit": "stretch",
-      "fill": 0.96
+    "machine:lithium_raffinerie": {
+      "file": "res://assets/models/maschinen/lithium_raffinerie.glb",
+      "fit": "none",
+      "anchor": "origin"
     },
-    "sector:fahrzeug": {
-      "file": "res://assets/models/maschinen/sektor_fahrzeug.glb",
-      "yaw": 0,
-      "fit": "stretch",
-      "fill": 0.96
+    "machine:seltene_erden_raffinerie": {
+      "file": "res://assets/models/maschinen/seltene_erden_raffinerie.glb",
+      "fit": "none",
+      "anchor": "origin"
     },
-    "sector:lebensmittel": {
-      "file": "res://assets/models/maschinen/sektor_lebensmittel.glb",
-      "yaw": 0,
-      "fit": "stretch",
-      "fill": 0.96
+    "machine:goldschmelze": {
+      "file": "res://assets/models/maschinen/goldschmelze.glb",
+      "fit": "none",
+      "anchor": "origin"
     },
-    "sector:holz_textil": {
-      "file": "res://assets/models/maschinen/sektor_holz_textil.glb",
-      "yaw": 0,
-      "fit": "stretch",
-      "fill": 0.96
+    "machine:silberschmelze": {
+      "file": "res://assets/models/maschinen/silberschmelze.glb",
+      "fit": "none",
+      "anchor": "origin"
     },
-    "sector:schwerbau": {
-      "file": "res://assets/models/maschinen/sektor_schwerbau.glb",
-      "yaw": 0,
-      "fit": "stretch",
-      "fill": 0.96
+    "machine:uran_anreicherungsanlage": {
+      "file": "res://assets/models/maschinen/uran_anreicherungsanlage.glb",
+      "fit": "none",
+      "anchor": "origin"
     },
-    "stapler": {
-      "file": "res://assets/models/lager/gabelstapler.glb",
-      "yaw": 0,
-      "fit": "footprint"
+    "machine:silizium_reiniger": {
+      "file": "res://assets/models/maschinen/silizium_reiniger.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "machine:raffinerie_kraftstoff": {
+      "file": "res://assets/models/maschinen/raffinerie_kraftstoff.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "machine:raffinerie_kunststoff": {
+      "file": "res://assets/models/maschinen/raffinerie_kunststoff.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "machine:zementwerk": {
+      "file": "res://assets/models/maschinen/zementwerk.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "machine:chemiewerk_ammoniak": {
+      "file": "res://assets/models/maschinen/chemiewerk_ammoniak.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "machine:chemiewerk_schwefelsaeure": {
+      "file": "res://assets/models/maschinen/chemiewerk_schwefelsaeure.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "machine:pflanzenextrakt_fabrik": {
+      "file": "res://assets/models/maschinen/pflanzenextrakt_fabrik.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "machine:saegewerk_verarbeitung": {
+      "file": "res://assets/models/maschinen/saegewerk_verarbeitung.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "machine:zellstofffabrik": {
+      "file": "res://assets/models/maschinen/zellstofffabrik.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "machine:spinnerei": {
+      "file": "res://assets/models/maschinen/spinnerei.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "machine:roestanlage": {
+      "file": "res://assets/models/maschinen/roestanlage.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "machine:kakaopresse": {
+      "file": "res://assets/models/maschinen/kakaopresse.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "machine:muehle": {
+      "file": "res://assets/models/maschinen/muehle.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "machine:kaeserei": {
+      "file": "res://assets/models/maschinen/kaeserei.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "machine:kautschuk_vulkanisierer": {
+      "file": "res://assets/models/maschinen/kautschuk_vulkanisierer.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "machine:ziegelei": {
+      "file": "res://assets/models/maschinen/ziegelei.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "machine:fliesenfabrik": {
+      "file": "res://assets/models/maschinen/fliesenfabrik.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "machine:wasseraufbereitungsanlage": {
+      "file": "res://assets/models/maschinen/wasseraufbereitungsanlage.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "machine:stahlwerk": {
+      "file": "res://assets/models/maschinen/stahlwerk.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "machine:kabelzieherei": {
+      "file": "res://assets/models/maschinen/kabelzieherei.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "machine:aluminiumwalzwerk": {
+      "file": "res://assets/models/maschinen/aluminiumwalzwerk.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "machine:lithium_zellen_fertiger": {
+      "file": "res://assets/models/maschinen/lithium_zellen_fertiger.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "machine:glaswerk": {
+      "file": "res://assets/models/maschinen/glaswerk.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "machine:betonmischer": {
+      "file": "res://assets/models/maschinen/betonmischer.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "machine:duengerfabrik": {
+      "file": "res://assets/models/maschinen/duengerfabrik.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "machine:pharma_labor": {
+      "file": "res://assets/models/maschinen/pharma_labor.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "machine:lackfabrik": {
+      "file": "res://assets/models/maschinen/lackfabrik.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "machine:weberei": {
+      "file": "res://assets/models/maschinen/weberei.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "machine:papierfabrik": {
+      "file": "res://assets/models/maschinen/papierfabrik.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "machine:diamantschleiferei": {
+      "file": "res://assets/models/maschinen/diamantschleiferei.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "machine:feinkontakt_fertiger": {
+      "file": "res://assets/models/maschinen/feinkontakt_fertiger.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "machine:baeckerei": {
+      "file": "res://assets/models/maschinen/baeckerei.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "machine:silizium_veredler": {
+      "file": "res://assets/models/maschinen/silizium_veredler.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "machine:kunststoff_spritzguss": {
+      "file": "res://assets/models/maschinen/kunststoff_spritzguss.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "machine:display_sensor_fertiger": {
+      "file": "res://assets/models/maschinen/display_sensor_fertiger.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "machine:glasfaser_weberei": {
+      "file": "res://assets/models/maschinen/glasfaser_weberei.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "machine:schraubenpresse": {
+      "file": "res://assets/models/maschinen/schraubenpresse.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "machine:blechwalzwerk": {
+      "file": "res://assets/models/maschinen/blechwalzwerk.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "machine:rohrwerk": {
+      "file": "res://assets/models/maschinen/rohrwerk.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "machine:werkzeugstahl_haerterei": {
+      "file": "res://assets/models/maschinen/werkzeugstahl_haerterei.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "machine:daemmstoff_fabrik": {
+      "file": "res://assets/models/maschinen/daemmstoff_fabrik.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "machine:linsenschleiferei": {
+      "file": "res://assets/models/maschinen/linsenschleiferei.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "machine:kunststoffverpackung_presse": {
+      "file": "res://assets/models/maschinen/kunststoffverpackung_presse.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "machine:kartonfabrik": {
+      "file": "res://assets/models/maschinen/kartonfabrik.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "machine:wafer_schneider": {
+      "file": "res://assets/models/maschinen/wafer_schneider.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "machine:reifenpresse": {
+      "file": "res://assets/models/maschinen/reifenpresse.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "machine:verbundwerkstoff_presse": {
+      "file": "res://assets/models/maschinen/verbundwerkstoff_presse.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "machine:akkupack_montage": {
+      "file": "res://assets/models/maschinen/akkupack_montage.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "machine:medikamenten_fabrik": {
+      "file": "res://assets/models/maschinen/medikamenten_fabrik.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "machine:moebelfabrik": {
+      "file": "res://assets/models/maschinen/moebelfabrik.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "machine:konfektionsfabrik": {
+      "file": "res://assets/models/maschinen/konfektionsfabrik.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "machine:schmuckmanufaktur": {
+      "file": "res://assets/models/maschinen/schmuckmanufaktur.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "machine:fischverarbeitung": {
+      "file": "res://assets/models/maschinen/fischverarbeitung.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "machine:kaffeeroesterei_endprodukt": {
+      "file": "res://assets/models/maschinen/kaffeeroesterei_endprodukt.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "machine:schokoladenfabrik": {
+      "file": "res://assets/models/maschinen/schokoladenfabrik.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "machine:motorenwerk": {
+      "file": "res://assets/models/maschinen/motorenwerk.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "machine:getriebefabrik": {
+      "file": "res://assets/models/maschinen/getriebefabrik.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "machine:elektromotorenwerk": {
+      "file": "res://assets/models/maschinen/elektromotorenwerk.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "machine:ram_fertiger": {
+      "file": "res://assets/models/maschinen/ram_fertiger.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "machine:netzteil_fertiger": {
+      "file": "res://assets/models/maschinen/netzteil_fertiger.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "machine:gehaeusefertigung": {
+      "file": "res://assets/models/maschinen/gehaeusefertigung.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "machine:kamerafabrik": {
+      "file": "res://assets/models/maschinen/kamerafabrik.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "machine:brillenmanufaktur": {
+      "file": "res://assets/models/maschinen/brillenmanufaktur.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "machine:fertighaus_montage": {
+      "file": "res://assets/models/maschinen/fertighaus_montage.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "machine:chip_fertigungsanlage": {
+      "file": "res://assets/models/maschinen/chip_fertigungsanlage.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "machine:platinenbestuecker": {
+      "file": "res://assets/models/maschinen/platinenbestuecker.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "machine:montageband_auto": {
+      "file": "res://assets/models/maschinen/montageband_auto.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "machine:montageband_elektroauto": {
+      "file": "res://assets/models/maschinen/montageband_elektroauto.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "machine:montageband_smartphone": {
+      "file": "res://assets/models/maschinen/montageband_smartphone.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "machine:montageband_pc": {
+      "file": "res://assets/models/maschinen/montageband_pc.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "machine:montageband_windkraftanlage": {
+      "file": "res://assets/models/maschinen/montageband_windkraftanlage.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "machine:montageband_flugzeug": {
+      "file": "res://assets/models/maschinen/montageband_flugzeug.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "machine:montageband_frachtschiff": {
+      "file": "res://assets/models/maschinen/montageband_frachtschiff.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "machine:kraftwerk_montage_kernkraftwerk": {
+      "file": "res://assets/models/maschinen/kraftwerk_montage_kernkraftwerk.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "machine:kraftwerk_montage_gaskraftwerk": {
+      "file": "res://assets/models/maschinen/kraftwerk_montage_gaskraftwerk.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "machine:gehaeusefertigung_pc": {
+      "file": "res://assets/models/maschinen/gehaeusefertigung_pc.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "foerderband": {
+      "file": "res://assets/models/logistik/foerderband.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "bandkreuzung": {
+      "file": "res://assets/models/logistik/bandkreuzung.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "palettierer": {
+      "file": "res://assets/models/logistik/palettierer.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "entpacker": {
+      "file": "res://assets/models/logistik/entpacker.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "fluessig_palettierer": {
+      "file": "res://assets/models/logistik/fluessig_palettierer.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "fluessig_entpacker": {
+      "file": "res://assets/models/logistik/fluessig_entpacker.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "staplerweg": {
+      "file": "res://assets/models/lager/staplerweg.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "vertikalband": {
+      "file": "res://assets/models/stockwerke/vertikalband.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "lastenaufzug": {
+      "file": "res://assets/models/stockwerke/lastenaufzug.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "steigleitung": {
+      "file": "res://assets/models/stockwerke/steigleitung.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "dock_eingang": {
+      "file": "res://assets/models/docks/dock_eingang.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "dock_ausgang": {
+      "file": "res://assets/models/docks/dock_ausgang.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "dock_zug_eingang": {
+      "file": "res://assets/models/docks/dock_zug_eingang.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "dock_zug_ausgang": {
+      "file": "res://assets/models/docks/dock_zug_ausgang.glb",
+      "fit": "none",
+      "anchor": "origin"
     },
     "palettenregal": {
       "file": "res://assets/models/lager/palettenregal.glb",
       "yaw": 0,
       "fit": "stretch",
       "fill": 0.98
+    },
+    "stapler": {
+      "file": "res://assets/models/lager/gabelstapler.glb",
+      "yaw": 0,
+      "fit": "footprint"
+    },
+    "produkt:eisenerz": {
+      "file": "res://assets/models/produkte/eisenerz.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:kupfererz": {
+      "file": "res://assets/models/produkte/kupfererz.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:bauxit": {
+      "file": "res://assets/models/produkte/bauxit.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:lithium_erz": {
+      "file": "res://assets/models/produkte/lithium_erz.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:seltene_erden_erz": {
+      "file": "res://assets/models/produkte/seltene_erden_erz.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:golderz": {
+      "file": "res://assets/models/produkte/golderz.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:silbererz": {
+      "file": "res://assets/models/produkte/silbererz.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:uran_erz": {
+      "file": "res://assets/models/produkte/uran_erz.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:titan_erz": {
+      "file": "res://assets/models/produkte/titan_erz.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:rohdiamanten": {
+      "file": "res://assets/models/produkte/rohdiamanten.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:kohle": {
+      "file": "res://assets/models/produkte/kohle.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:rohoel": {
+      "file": "res://assets/models/produkte/rohoel.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:erdgas": {
+      "file": "res://assets/models/produkte/erdgas.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:sand_quarz": {
+      "file": "res://assets/models/produkte/sand_quarz.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:kalkstein": {
+      "file": "res://assets/models/produkte/kalkstein.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:kalisalz": {
+      "file": "res://assets/models/produkte/kalisalz.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:schwefel": {
+      "file": "res://assets/models/produkte/schwefel.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:ton": {
+      "file": "res://assets/models/produkte/ton.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:rohwasser": {
+      "file": "res://assets/models/produkte/rohwasser.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:getreide": {
+      "file": "res://assets/models/produkte/getreide.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:heilpflanzen": {
+      "file": "res://assets/models/produkte/heilpflanzen.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:baumwolle": {
+      "file": "res://assets/models/produkte/baumwolle.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:gemuese": {
+      "file": "res://assets/models/produkte/gemuese.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:naturkautschuk": {
+      "file": "res://assets/models/produkte/naturkautschuk.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:kaffeebohnen": {
+      "file": "res://assets/models/produkte/kaffeebohnen.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:kakao": {
+      "file": "res://assets/models/produkte/kakao.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:holz": {
+      "file": "res://assets/models/produkte/holz.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:fisch": {
+      "file": "res://assets/models/produkte/fisch.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:rinder": {
+      "file": "res://assets/models/produkte/rinder.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:pferde": {
+      "file": "res://assets/models/produkte/pferde.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:schweine": {
+      "file": "res://assets/models/produkte/schweine.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:huehner": {
+      "file": "res://assets/models/produkte/huehner.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:laemmer": {
+      "file": "res://assets/models/produkte/laemmer.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:milch": {
+      "file": "res://assets/models/produkte/milch.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:wolle": {
+      "file": "res://assets/models/produkte/wolle.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:trauben": {
+      "file": "res://assets/models/produkte/trauben.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:zucker": {
+      "file": "res://assets/models/produkte/zucker.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:eisen": {
+      "file": "res://assets/models/produkte/eisen.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:kupfer": {
+      "file": "res://assets/models/produkte/kupfer.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:aluminium": {
+      "file": "res://assets/models/produkte/aluminium.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:lithium": {
+      "file": "res://assets/models/produkte/lithium.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:seltene_erden": {
+      "file": "res://assets/models/produkte/seltene_erden.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:gold": {
+      "file": "res://assets/models/produkte/gold.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:silber": {
+      "file": "res://assets/models/produkte/silber.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:angereichertes_uran": {
+      "file": "res://assets/models/produkte/angereichertes_uran.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:silizium": {
+      "file": "res://assets/models/produkte/silizium.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:benzin_diesel": {
+      "file": "res://assets/models/produkte/benzin_diesel.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:kunststoff_granulat": {
+      "file": "res://assets/models/produkte/kunststoff_granulat.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:zement": {
+      "file": "res://assets/models/produkte/zement.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:ammoniak": {
+      "file": "res://assets/models/produkte/ammoniak.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:schwefelsaeure": {
+      "file": "res://assets/models/produkte/schwefelsaeure.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:pflanzenextrakt": {
+      "file": "res://assets/models/produkte/pflanzenextrakt.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:schnittholz_bretter": {
+      "file": "res://assets/models/produkte/schnittholz_bretter.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:zellstoff": {
+      "file": "res://assets/models/produkte/zellstoff.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:garn": {
+      "file": "res://assets/models/produkte/garn.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:geroestete_kaffeebohnen": {
+      "file": "res://assets/models/produkte/geroestete_kaffeebohnen.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:kakaomasse": {
+      "file": "res://assets/models/produkte/kakaomasse.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:mehl": {
+      "file": "res://assets/models/produkte/mehl.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:kaese": {
+      "file": "res://assets/models/produkte/kaese.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:gummi": {
+      "file": "res://assets/models/produkte/gummi.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:ziegel": {
+      "file": "res://assets/models/produkte/ziegel.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:fliesen": {
+      "file": "res://assets/models/produkte/fliesen.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:trinkwasser": {
+      "file": "res://assets/models/produkte/trinkwasser.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:stahl": {
+      "file": "res://assets/models/produkte/stahl.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:kupferkabel": {
+      "file": "res://assets/models/produkte/kupferkabel.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:aluminiumbleche": {
+      "file": "res://assets/models/produkte/aluminiumbleche.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:lithium_zellen": {
+      "file": "res://assets/models/produkte/lithium_zellen.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:glas": {
+      "file": "res://assets/models/produkte/glas.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:beton": {
+      "file": "res://assets/models/produkte/beton.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:kunstduenger": {
+      "file": "res://assets/models/produkte/kunstduenger.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:pharmazeutische_wirkstoffe": {
+      "file": "res://assets/models/produkte/pharmazeutische_wirkstoffe.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:schutzlack": {
+      "file": "res://assets/models/produkte/schutzlack.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:stoff": {
+      "file": "res://assets/models/produkte/stoff.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:papier": {
+      "file": "res://assets/models/produkte/papier.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:geschliffene_diamanten": {
+      "file": "res://assets/models/produkte/geschliffene_diamanten.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:feinkontakte": {
+      "file": "res://assets/models/produkte/feinkontakte.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:brot": {
+      "file": "res://assets/models/produkte/brot.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:gereinigtes_silizium": {
+      "file": "res://assets/models/produkte/gereinigtes_silizium.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:kunststoffteile": {
+      "file": "res://assets/models/produkte/kunststoffteile.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:spezialkomponenten": {
+      "file": "res://assets/models/produkte/spezialkomponenten.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:glasfaser": {
+      "file": "res://assets/models/produkte/glasfaser.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:schrauben": {
+      "file": "res://assets/models/produkte/schrauben.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:stahlbleche": {
+      "file": "res://assets/models/produkte/stahlbleche.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:stahlrohre": {
+      "file": "res://assets/models/produkte/stahlrohre.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:werkzeugstahl": {
+      "file": "res://assets/models/produkte/werkzeugstahl.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:isoliermaterial": {
+      "file": "res://assets/models/produkte/isoliermaterial.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:linsen": {
+      "file": "res://assets/models/produkte/linsen.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:kunststoffverpackung": {
+      "file": "res://assets/models/produkte/kunststoffverpackung.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:kartonverpackung": {
+      "file": "res://assets/models/produkte/kartonverpackung.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:wafer": {
+      "file": "res://assets/models/produkte/wafer.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:reifen": {
+      "file": "res://assets/models/produkte/reifen.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:rotorblaetter": {
+      "file": "res://assets/models/produkte/rotorblaetter.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:akkupack": {
+      "file": "res://assets/models/produkte/akkupack.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:medikamente": {
+      "file": "res://assets/models/produkte/medikamente.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:moebel": {
+      "file": "res://assets/models/produkte/moebel.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:kleidung": {
+      "file": "res://assets/models/produkte/kleidung.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:schmuck": {
+      "file": "res://assets/models/produkte/schmuck.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:verarbeitete_meeresfruechte": {
+      "file": "res://assets/models/produkte/verarbeitete_meeresfruechte.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:kaffee": {
+      "file": "res://assets/models/produkte/kaffee.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:schokolade": {
+      "file": "res://assets/models/produkte/schokolade.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:motor": {
+      "file": "res://assets/models/produkte/motor.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:getriebe": {
+      "file": "res://assets/models/produkte/getriebe.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:elektromotor": {
+      "file": "res://assets/models/produkte/elektromotor.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:ram_speicher": {
+      "file": "res://assets/models/produkte/ram_speicher.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:netzteil": {
+      "file": "res://assets/models/produkte/netzteil.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:gehaeuse": {
+      "file": "res://assets/models/produkte/gehaeuse.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:computerchip": {
+      "file": "res://assets/models/produkte/computerchip.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:kamera": {
+      "file": "res://assets/models/produkte/kamera.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:brille": {
+      "file": "res://assets/models/produkte/brille.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:fertighaus_modul": {
+      "file": "res://assets/models/produkte/fertighaus_modul.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:platine": {
+      "file": "res://assets/models/produkte/platine.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:gehaeuse_pc": {
+      "file": "res://assets/models/produkte/gehaeuse_pc.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:auto": {
+      "file": "res://assets/models/produkte/auto.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:elektroauto": {
+      "file": "res://assets/models/produkte/elektroauto.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:smartphone": {
+      "file": "res://assets/models/produkte/smartphone.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:pc": {
+      "file": "res://assets/models/produkte/pc.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:windkraftanlage": {
+      "file": "res://assets/models/produkte/windkraftanlage.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:flugzeug": {
+      "file": "res://assets/models/produkte/flugzeug.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:frachtschiff": {
+      "file": "res://assets/models/produkte/frachtschiff.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:kernkraftwerk": {
+      "file": "res://assets/models/produkte/kernkraftwerk.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "produkt:gaskraftwerk": {
+      "file": "res://assets/models/produkte/gaskraftwerk.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "palette": {
+      "file": "res://assets/models/logistik/palette.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "fahrzeug:sattelzug": {
+      "file": "res://assets/models/fahrzeuge/sattelzug.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "fahrzeug:lieferwagen": {
+      "file": "res://assets/models/fahrzeuge/lieferwagen.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "fahrzeug:kipper": {
+      "file": "res://assets/models/fahrzeuge/kipper.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "zug:container": {
+      "file": "res://assets/models/fahrzeuge/zug_container.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "zug:kessel": {
+      "file": "res://assets/models/fahrzeuge/zug_kessel.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "zug:schuettgut": {
+      "file": "res://assets/models/fahrzeuge/zug_schuettgut.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "halle:wand": {
+      "file": "res://assets/models/gebaeude/wand.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "halle:wand_fenster": {
+      "file": "res://assets/models/gebaeude/wand_fenster.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "halle:wand_tor": {
+      "file": "res://assets/models/gebaeude/wand_tor.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "halle:stuetze": {
+      "file": "res://assets/models/gebaeude/stuetze.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "halle:dachbinder": {
+      "file": "res://assets/models/gebaeude/dachbinder.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "halle:haengelampe": {
+      "file": "res://assets/models/gebaeude/haengelampe.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "deko_buero_kabine": {
+      "file": "res://assets/models/deko/buero_kabine.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "deko_pausenraum": {
+      "file": "res://assets/models/deko/pausenraum.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "deko_spinde": {
+      "file": "res://assets/models/deko/spinde.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "deko_wartebereich": {
+      "file": "res://assets/models/deko/wartebereich.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "deko_pflanze": {
+      "file": "res://assets/models/deko/pflanze.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "deko_container_stapel": {
+      "file": "res://assets/models/deko/container_stapel.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "deko_wasserturm": {
+      "file": "res://assets/models/deko/wasserturm.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "deko_silo": {
+      "file": "res://assets/models/deko/silo.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "deko_schornstein": {
+      "file": "res://assets/models/deko/schornstein.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "deko_klimageraet": {
+      "file": "res://assets/models/deko/klimageraet.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "deko_warnbake": {
+      "file": "res://assets/models/deko/warnbake.glb",
+      "fit": "none",
+      "anchor": "origin"
+    },
+    "deko_bodenpfeil": {
+      "file": "res://assets/models/deko/bodenpfeil.glb",
+      "fit": "none",
+      "anchor": "origin"
     }
   }
 }

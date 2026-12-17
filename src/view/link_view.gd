@@ -10,7 +10,7 @@ const COLOR_LINK := Color("#4fc3c9")
 
 var world: WorldSim
 var _arcs: Node3D
-var _goods: MultiMeshInstance3D
+var _goods: MeshInstancer
 var _colors: Dictionary = {}
 var _travel := 8.0
 
@@ -22,17 +22,8 @@ func setup(w: WorldSim) -> void:
 		_colors[id] = Color(String(w.reg.products[id].get("color", "#cccccc")))
 	_arcs = Node3D.new()
 	add_child(_arcs)
-	_goods = MultiMeshInstance3D.new()
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_colors = true
-	var box := BoxMesh.new()
-	box.size = Vector3(0.8, 0.6, 0.8)
-	var mat := StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	box.material = mat
-	mm.mesh = box
-	_goods.multimesh = mm
+	_goods = MeshInstancer.new()
+	_goods.fallback_size = Vector3(0.8, 0.6, 0.8)
 	add_child(_goods)
 	w.links_changed.connect(rebuild)
 	w.plots_changed.connect(rebuild)
@@ -76,24 +67,20 @@ func rebuild() -> void:
 
 
 func _process(_delta: float) -> void:
-	var n := 0
-	for l: Dictionary in world.links:
-		var inn := world.link_dock(l, "to")
-		if inn != null:
-			n += inn.inbox.size()
-	var mm := _goods.multimesh
-	if mm.instance_count < n:
-		mm.instance_count = n + 16
-	var i := 0
+	_goods.begin()
 	for l: Dictionary in world.links:
 		var a: Variant = _dock_pos(l, "from")
 		var b: Variant = _dock_pos(l, "to")
 		var inn := world.link_dock(l, "to")
 		if a == null or b == null or inn == null:
 			continue
+		var yaw := atan2(-((b as Vector3) - (a as Vector3)).z, ((b as Vector3) - (a as Vector3)).x)
 		for e: Dictionary in inn.inbox:
 			var t := clampf(1.0 - float(e["wait"]) / _travel, 0.0, 1.0)
-			mm.set_instance_transform(i, Transform3D(Basis(), arc_point(a, b, t)))
-			mm.set_instance_color(i, _colors.get(e["item"]["p"], Color.WHITE))
-			i += 1
-	mm.visible_instance_count = i
+			var p := String(e["item"]["p"])
+			var xf := Transform3D(Basis(Vector3.UP, yaw), arc_point(a, b, t) - Vector3(0, 0.3, 0))
+			if bool(e["item"].get("pal", false)):
+				_goods.add("palette", xf, Color("#9a7448"))
+				xf = xf.translated_local(Vector3(0, 0.145, 0))
+			_goods.add("produkt:" + p, xf, _colors.get(p, Color.WHITE))
+	_goods.commit()
