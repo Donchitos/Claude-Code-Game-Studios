@@ -23,12 +23,17 @@ static var _entries: Dictionary = {}
 static var _loaded_from := ""
 static var _scenes: Dictionary = {}   ## file -> PackedScene (null if unreadable)
 static var _meshes: Dictionary = {}   ## key -> [Mesh, Transform3D] or [] (no model)
+static var _icons: Dictionary = {}    ## id -> Texture2D or null
+
+const ICON_DIR := "res://assets/ui/icons/"
+const _ICON_FOLDERS: Array[String] = ["maschinen", "logistik", "lager", "docks", "stockwerke", "deko", "produkte"]
 
 
 ## Reloads the catalog (call after changing [member catalog_path]).
 static func load_catalog() -> void:
 	_entries = {}
 	_scenes.clear()
+	_icons.clear()
 	_meshes.clear()
 	_loaded_from = catalog_path
 	if not FileAccess.file_exists(catalog_path):
@@ -42,6 +47,32 @@ static func entry(key: String) -> Dictionary:
 	if _loaded_from != catalog_path:
 		load_catalog()
 	return _entries.get(key, {})
+
+
+## Path of the 160 px icon rendered from the model of a machine, logistics
+## piece, dock or product id (tools/blender/build_factory_models.py --icons),
+## or "" if there is none. Icons are named "<model folder>__<model file>.png".
+static func icon_path(id: String) -> String:
+	for key: String in ["machine:" + id, id, "produkt:" + id]:
+		var f := String(entry(key).get("file", ""))
+		if f.is_empty():
+			continue
+		var p := ICON_DIR + f.get_base_dir().get_file() + "__" + f.get_file().get_basename() + ".png"
+		if ResourceLoader.exists(p):
+			return p
+	for folder: String in _ICON_FOLDERS:
+		var p := ICON_DIR + folder + "__" + id + ".png"
+		if ResourceLoader.exists(p):
+			return p
+	return ""
+
+
+## The icon texture of [param id] (see [method icon_path]), or null.
+static func icon(id: String) -> Texture2D:
+	if not _icons.has(id):
+		var p := icon_path(id)
+		_icons[id] = load(p) as Texture2D if not p.is_empty() else null
+	return _icons[id]
 
 
 ## True if [param key] has a model file that can be loaded.

@@ -7,6 +7,8 @@ assets/models/. Run headless:
 Names are output paths without .glb ("maschinen/hochofen", "lager/gabelstapler")
 or a bare machine id ("hochofen"). Without names every model is built.
 Options:
+    --icons DIR    also render a 160 px icon with transparent background per model
+                   into DIR (assets/ui/icons holds the build-menu icons)
     --render DIR   also render a preview PNG per model into DIR (needs a display:
                    run under xvfb-run in a container)
     --list         print the model names and exit
@@ -86,8 +88,9 @@ def build(name):
 
 
 # ---------------------------------------------------------------- preview renders
-def render(obj, path, size=(960, 720)):
-    """Three-quarter view from the front-left, soft studio light, neutral floor."""
+def render(obj, path, size=(960, 720), icon=False):
+    """Three-quarter view from the front-left, soft studio light, neutral floor.
+    icon=True: transparent background and no floor, framed tight (build-menu icons)."""
     from mathutils import Vector
     sc = bpy.context.scene
     sc.render.engine = "BLENDER_EEVEE"
@@ -100,21 +103,21 @@ def render(obj, path, size=(960, 720)):
     sc.view_settings.view_transform = "Filmic"
     sc.view_settings.look = "Medium High Contrast"
     sc.render.resolution_x, sc.render.resolution_y = size
-    sc.render.film_transparent = False
+    sc.render.film_transparent = icon
     world = bpy.data.worlds.get("World") or bpy.data.worlds.new("World")
     sc.world = world
     world.use_nodes = True
     bg = world.node_tree.nodes["Background"]
     bg.inputs["Color"].default_value = (0.42, 0.45, 0.5, 1.0)
     bg.inputs["Strength"].default_value = 0.55
-    # floor
-    bpy.ops.mesh.primitive_plane_add(size=200, location=(0, 0, -0.001))
-    floor = bpy.context.active_object
-    fm = bpy.data.materials.new("floor")
-    fm.use_nodes = True
-    fm.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = kit.hex_rgba("#5a5e63")
-    fm.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.9
-    floor.data.materials.append(fm)
+    if not icon:                                       # floor
+        bpy.ops.mesh.primitive_plane_add(size=200, location=(0, 0, -0.001))
+        floor = bpy.context.active_object
+        fm = bpy.data.materials.new("floor")
+        fm.use_nodes = True
+        fm.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = kit.hex_rgba("#5a5e63")
+        fm.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.9
+        floor.data.materials.append(fm)
     # lights
     sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN"))
     sun.data.energy = 3.2
@@ -137,7 +140,7 @@ def render(obj, path, size=(960, 720)):
     sc.collection.objects.link(cam)
     sc.camera = cam
     direction = Vector((0.55, -1.0, 0.75)).normalized()
-    dist = radius / math.tan(cam.data.angle / 2) * 1.12
+    dist = radius / math.tan(cam.data.angle / 2) * (0.98 if icon else 1.12)
     cam.location = center + direction * dist
     cam.rotation_euler = (center - cam.location).to_track_quat("-Z", "Y").to_euler()
     cam.data.clip_end = dist * 4
@@ -155,6 +158,11 @@ def main():
         i = args.index("--render")
         render_dir = args[i + 1]
         del args[i:i + 2]
+    icon_dir = None
+    if "--icons" in args:
+        i = args.index("--icons")
+        icon_dir = args[i + 1]
+        del args[i:i + 2]
     names = []
     for a in args:
         names.append(a if a in MODELS else "maschinen/" + a)
@@ -163,6 +171,9 @@ def main():
         if render_dir:
             os.makedirs(render_dir, exist_ok=True)
             render(obj, os.path.join(render_dir, n.replace("/", "__") + ".png"))
+        if icon_dir:
+            os.makedirs(icon_dir, exist_ok=True)
+            render(obj, os.path.join(icon_dir, n.replace("/", "__") + ".png"), size=(160, 160), icon=True)
 
 
 if __name__ == "__main__":

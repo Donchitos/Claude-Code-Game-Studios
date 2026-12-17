@@ -5,13 +5,13 @@ extends Node3D
 ## labels. Read-only on the sim.
 
 const CELL := VisualFactory.CELL
-const COLOR_OK := Color("#3fbf6a")
-const COLOR_WAIT := Color("#e0a030")
-const COLOR_BAD := Color("#e04848")
-const COLOR_IDLE := Color("#7a828c")
-const COLOR_ACCENT := Color("#2f6f86")
-const COLOR_TEAL := Color("#4fc3c9")
-const COLOR_MAGENTA := Color("#b04fc9")
+const COLOR_OK := UiTheme.OK
+const COLOR_WAIT := UiTheme.WAIT
+const COLOR_BAD := UiTheme.BAD
+const COLOR_IDLE := UiTheme.GREY
+const COLOR_ACCENT := UiTheme.ACCENT
+const COLOR_TEAL := UiTheme.TEAL
+const COLOR_MAGENTA := UiTheme.MAGENTA
 const BELT_TOP := 0.28           ## belt surface height (foerderband model)
 
 var world: WorldSim
@@ -22,6 +22,10 @@ var _entities: Node3D
 var _goods: MeshInstancer        ## products on belts and pallets, pallets themselves
 var _hall: Node3D                ## walls, columns, trusses, lamps (rebuilt with the layout)
 var _hall_sides: Dictionary = {} ## outward Vector2i -> Node3D (hidden when facing the camera)
+var _roof: Node3D                ## roof trusses and lamps (hidden with show_roof)
+
+## Roof trusses and hanging lamps on or off for every hall (key U, "Dach").
+static var show_roof := true
 var _fluid_sig := ""
 var _forklift_nodes: Dictionary = {}   ## forklift id -> Node3D
 var _sig_t := 0.0
@@ -533,6 +537,10 @@ func _dock_node(d: SimDock) -> Node3D:
 	label.pixel_size = 0.014
 	label.outline_size = 12
 	label.position.y = 2.2 if model == null else 4.3
+	label.outline_size = 22
+	label.outline_modulate = Color(UiTheme.PANEL, 0.95)
+	label.no_depth_test = true
+	label.render_priority = 2
 	label.text = world.reg.display_name(d.product) if d.is_input else "Ausgang"
 	if d.cells.size() > 1:
 		label.text = "Zug: " + label.text
@@ -677,13 +685,19 @@ func _build_hall() -> void:
 		for y in range(1, sz.y):
 			if y % col_every == 0:
 				inner.add("halle:stuetze", Transform3D(Basis(), _edge_point(o, y)), Color("#24506f"))
+	inner.commit()
+	var roof := MeshInstancer.new()
+	_hall.add_child(roof)
+	_roof = roof
+	roof.begin()
 	for row in range(truss_every, sz.y, truss_every):
 		for x in sz.x:
 			var p := Vector3((x + 0.5) * CELL, 0.0, row * CELL)
-			inner.add("halle:dachbinder", Transform3D(Basis(), p), Color("#24506f"))
+			roof.add("halle:dachbinder", Transform3D(Basis(), p), Color("#24506f"))
 			if x % lamp_every == lamp_every / 2:
-				inner.add("halle:haengelampe", Transform3D(Basis(), p), Color("#d3d7db"))
-	inner.commit()
+				roof.add("halle:haengelampe", Transform3D(Basis(), p), Color("#d3d7db"))
+	roof.commit()
+	roof.visible = show_roof
 
 
 ## Cell number [param i] along the edge facing [param o].
@@ -712,6 +726,8 @@ func _edge_point(o: Vector2i, t: float) -> Vector3:
 
 ## Hides the wall sides between the camera and the hall.
 func _update_cutaway() -> void:
+	if _roof != null and is_instance_valid(_roof):
+		_roof.visible = show_roof
 	if _hall_sides.is_empty():
 		return
 	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
