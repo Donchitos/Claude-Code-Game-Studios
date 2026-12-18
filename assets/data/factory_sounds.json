@@ -1,18 +1,81 @@
 {
-  "schema_version": 1,
-  "_doc": "Platzhalter-Klänge, im Spiel aus Zahlen erzeugt (keine Audiodateien). effects: wave sine|square|noise, notes = Töne in Hz nacheinander (glide true: gleitet von der ersten zur letzten), dur Sekunden, vol 0..1, decay = wie schnell der Ton ausklingt. min_interval_s: so oft höchstens. music: ruhiger Akkord-Teppich, chords in Hz, chord_s Sekunden pro Akkord. Echte Sounds können später einfach ersetzt werden.",
-  "mix_rate": 22050,
+  "schema_version": 2,
+  "_doc": "Klänge des Fabrik-Modus. Die Dateien baut tools/audio/make_sounds.py und make_music.py (Pfade relativ zu res://assets/audio/). effects: Ereignis -> files (eine davon zufällig), vol_db, pitch (zufällige Abweichung ±), min_interval_s (so oft höchstens), bus (Effekte, Oberflaeche). profiles: Klang einer laufenden Maschine: loop (Dauerklang im Raum), cycle (Effekt am Ende eines Arbeitsgangs, leer = keiner), vol_db. machine_profile: by_sector = Standard je Sektor, machines = Ausnahmen je Maschine. ambience: wie viele Maschinen gleichzeitig klingen (voices), wie lange eine wartende Maschine weiterbrummt (linger_s), wie weit man sie hört (radius_m, unit_size), Bänder, Stapler, Docks, Hallen- und Aussenklang. music: Stücke der Reihe nach gemischt, dazwischen pause_s (von, bis) Sekunden Ruhe.",
+  "root": "res://assets/audio/",
+  "buses": ["Effekte", "Umgebung", "Musik", "Oberflaeche"],
   "effects": {
-    "bauen": {"wave": "sine", "notes": [520, 780], "glide": true, "dur": 0.12, "vol": 0.45, "decay": 14, "min_interval_s": 0.06},
-    "abreissen": {"wave": "noise", "notes": [180, 70], "glide": true, "dur": 0.22, "vol": 0.4, "decay": 10, "min_interval_s": 0.08},
-    "alarm": {"wave": "square", "notes": [660, 440], "dur": 0.5, "vol": 0.18, "decay": 2, "min_interval_s": 3.0},
-    "lieferung": {"wave": "sine", "notes": [660, 880, 1320], "dur": 0.6, "vol": 0.3, "decay": 5, "min_interval_s": 1.0},
-    "klick": {"wave": "sine", "notes": [1200], "dur": 0.04, "vol": 0.2, "decay": 40, "min_interval_s": 0.03}
+    "bauen": {"files": ["sfx/bauen_1.ogg", "sfx/bauen_2.ogg", "sfx/bauen_3.ogg"], "vol_db": -5, "pitch": 0.06, "min_interval_s": 0.06, "bus": "Effekte"},
+    "band_legen": {"files": ["sfx/band_legen.ogg"], "vol_db": -9, "pitch": 0.08, "min_interval_s": 0.05, "bus": "Effekte"},
+    "rohr_legen": {"files": ["sfx/rohr_legen.ogg"], "vol_db": -11, "pitch": 0.08, "min_interval_s": 0.05, "bus": "Effekte"},
+    "abreissen": {"files": ["sfx/abreissen_1.ogg", "sfx/abreissen_2.ogg"], "vol_db": -6, "pitch": 0.06, "min_interval_s": 0.08, "bus": "Effekte"},
+    "drehen": {"files": ["sfx/drehen.ogg"], "vol_db": -12, "pitch": 0.03, "min_interval_s": 0.05, "bus": "Oberflaeche"},
+    "upgrade": {"files": ["sfx/upgrade.ogg"], "vol_db": -8, "pitch": 0.0, "min_interval_s": 0.3, "bus": "Effekte"},
+    "stockwerk": {"files": ["sfx/stockwerk.ogg"], "vol_db": -8, "pitch": 0.0, "min_interval_s": 0.3, "bus": "Effekte"},
+    "alarm": {"files": ["sfx/alarm.ogg"], "vol_db": -9, "pitch": 0.0, "min_interval_s": 3.0, "bus": "Effekte"},
+    "lieferung": {"files": ["sfx/lieferung.ogg"], "vol_db": -8, "pitch": 0.0, "min_interval_s": 1.0, "bus": "Effekte"},
+    "verkauf": {"files": ["sfx/verkauf.ogg"], "vol_db": -9, "pitch": 0.0, "min_interval_s": 0.2, "bus": "Effekte"},
+    "klick": {"files": ["sfx/ui_klick.ogg"], "vol_db": -14, "pitch": 0.04, "min_interval_s": 0.03, "bus": "Oberflaeche"},
+    "hover": {"files": ["sfx/ui_hover.ogg"], "vol_db": -26, "pitch": 0.05, "min_interval_s": 0.05, "bus": "Oberflaeche"},
+    "umschalten": {"files": ["sfx/ui_umschalten.ogg"], "vol_db": -13, "pitch": 0.03, "min_interval_s": 0.03, "bus": "Oberflaeche"},
+    "oeffnen": {"files": ["sfx/ui_oeffnen.ogg"], "vol_db": -16, "pitch": 0.0, "min_interval_s": 0.05, "bus": "Oberflaeche"},
+    "schliessen": {"files": ["sfx/ui_schliessen.ogg"], "vol_db": -16, "pitch": 0.0, "min_interval_s": 0.05, "bus": "Oberflaeche"},
+    "fehler": {"files": ["sfx/ui_fehler.ogg"], "vol_db": -12, "pitch": 0.0, "min_interval_s": 0.25, "bus": "Oberflaeche"},
+    "presse_schlag": {"files": ["sfx/presse_schlag.ogg"], "vol_db": -6, "pitch": 0.06, "min_interval_s": 0.15, "bus": "Umgebung"},
+    "stanzen": {"files": ["sfx/stanzen.ogg"], "vol_db": -8, "pitch": 0.08, "min_interval_s": 0.15, "bus": "Umgebung"},
+    "ofen_fauchen": {"files": ["sfx/ofen_fauchen.ogg"], "vol_db": -7, "pitch": 0.06, "min_interval_s": 0.3, "bus": "Umgebung"},
+    "saege_schnitt": {"files": ["sfx/saege_schnitt.ogg"], "vol_db": -10, "pitch": 0.06, "min_interval_s": 0.3, "bus": "Umgebung"},
+    "roboter_servo": {"files": ["sfx/roboter_servo.ogg"], "vol_db": -10, "pitch": 0.1, "min_interval_s": 0.2, "bus": "Umgebung"},
+    "dampf_zisch": {"files": ["sfx/dampf_zisch.ogg"], "vol_db": -12, "pitch": 0.1, "min_interval_s": 0.2, "bus": "Umgebung"},
+    "klirren": {"files": ["sfx/klirren.ogg"], "vol_db": -12, "pitch": 0.1, "min_interval_s": 0.2, "bus": "Umgebung"},
+    "lkw_ankunft": {"files": ["sfx/lkw_ankunft.ogg"], "vol_db": -8, "pitch": 0.05, "min_interval_s": 4.0, "bus": "Umgebung"},
+    "zug_ankunft": {"files": ["sfx/zug_ankunft.ogg"], "vol_db": -6, "pitch": 0.03, "min_interval_s": 8.0, "bus": "Umgebung"},
+    "stapler_piep": {"files": ["sfx/stapler_piep.ogg"], "vol_db": -16, "pitch": 0.0, "min_interval_s": 1.5, "bus": "Umgebung"},
+    "stapler_heben": {"files": ["sfx/stapler_heben.ogg"], "vol_db": -12, "pitch": 0.06, "min_interval_s": 0.5, "bus": "Umgebung"}
+  },
+  "profiles": {
+    "ofen": {"loop": "loops/loop_ofen.ogg", "cycle": "ofen_fauchen", "vol_db": -4},
+    "chemie": {"loop": "loops/loop_chemie.ogg", "cycle": "dampf_zisch", "vol_db": -5},
+    "presse": {"loop": "loops/loop_presse.ogg", "cycle": "stanzen", "vol_db": -6},
+    "saege": {"loop": "loops/loop_saege.ogg", "cycle": "saege_schnitt", "vol_db": -6},
+    "textil": {"loop": "loops/loop_textil.ogg", "cycle": "", "vol_db": -5},
+    "lebensmittel": {"loop": "loops/loop_lebensmittel.ogg", "cycle": "klirren", "vol_db": -5},
+    "elektronik": {"loop": "loops/loop_elektronik.ogg", "cycle": "roboter_servo", "vol_db": -7},
+    "montage": {"loop": "loops/loop_montage.ogg", "cycle": "presse_schlag", "vol_db": -4},
+    "mineral": {"loop": "loops/loop_mineral.ogg", "cycle": "", "vol_db": -4},
+    "turbine": {"loop": "loops/loop_turbine.ogg", "cycle": "", "vol_db": -6},
+    "motor": {"loop": "loops/loop_motor.ogg", "cycle": "", "vol_db": -6}
+  },
+  "machine_profile": {
+    "by_sector": {"metall": "presse", "mineral": "mineral", "elektronik": "elektronik", "chemie": "chemie", "holz_textil": "saege", "lebensmittel": "lebensmittel", "fahrzeug": "montage", "schwerbau": "montage"},
+    "machines": {
+      "hochofen": "ofen", "kupferschmelze": "ofen", "aluminiumhuette": "ofen", "goldschmelze": "ofen", "silberschmelze": "ofen", "stahlwerk": "ofen", "glaswerk": "ofen", "ziegelei": "ofen", "fliesenfabrik": "ofen", "zementwerk": "ofen", "werkzeugstahl_haerterei": "ofen",
+      "lithium_raffinerie": "chemie", "seltene_erden_raffinerie": "chemie", "silizium_reiniger": "chemie", "wasseraufbereitungsanlage": "chemie",
+      "uran_anreicherungsanlage": "turbine",
+      "kabelzieherei": "motor", "feinkontakt_fertiger": "elektronik",
+      "spinnerei": "textil", "weberei": "textil", "konfektionsfabrik": "textil", "glasfaser_weberei": "textil",
+      "kakaopresse": "presse", "kunststoff_spritzguss": "presse", "kunststoffverpackung_presse": "presse", "reifenpresse": "presse", "verbundwerkstoff_presse": "presse",
+      "wafer_schneider": "saege", "diamantschleiferei": "saege", "linsenschleiferei": "saege",
+      "muehle": "mineral", "betonmischer": "mineral",
+      "zellstofffabrik": "motor", "papierfabrik": "motor"
+    }
+  },
+  "ambience": {
+    "voices": 10,
+    "linger_s": 3.0,
+    "radius_m": 60,
+    "unit_size": 9.0,
+    "max_distance_m": 90,
+    "listener_height": 0.35,
+    "belt": {"loop": "loops/loop_band.ogg", "vol_db": -10, "full_at": 14, "radius_m": 22},
+    "forklift": {"loop": "loops/loop_stapler.ogg", "vol_db": -10, "voices": 2, "lift": "stapler_heben", "reverse": "stapler_piep"},
+    "dock": {"truck": "lkw_ankunft", "train": "zug_ankunft", "every_s": [25, 60]},
+    "hall": {"loop": "loops/loop_halle.ogg", "vol_db": -16, "idle_vol_db": -30},
+    "outside": {"loop": "loops/loop_aussen.ogg", "vol_db": -20, "far_vol_db": -12}
   },
   "music": {
-    "mix_rate": 16000,
-    "chords": [[220.0, 277.18, 329.63], [196.0, 246.94, 293.66], [174.61, 220.0, 261.63], [196.0, 246.94, 329.63]],
-    "chord_s": 6.0,
-    "vol": 0.16
+    "tracks": ["music/fruehschicht.ogg", "music/fliessband.ogg", "music/nachtschicht.ogg"],
+    "vol_db": -6,
+    "pause_s": [15, 40],
+    "first_delay_s": 2.0
   }
 }

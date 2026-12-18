@@ -19,6 +19,8 @@ extends Node3D
 ##   --cmd=<line>      run a console command (repeatable, in order)
 ##   --focus=<x,y,d>   point the camera at plot cell x,y from distance d (metres)
 ##   --problems        open the notification list
+##   --settings        open the settings menu
+##   --trader          open the trader list (Händler)
 ##   --floor=<n>       show and edit floor n of the current plot (0 = EG)
 
 const CELL := VisualFactory.CELL
@@ -49,6 +51,7 @@ var _autosave_t := 0.0
 var save_path := SaveGame.DEFAULT_PATH   ## tests point this elsewhere
 var settings: GameSettings
 var sound: SoundBoard
+var ambience: FactoryAmbience
 var problems := Problems.new()
 var _sun: DirectionalLight3D
 var _scan_t := 0.0
@@ -70,6 +73,9 @@ func _ready() -> void:
 	_build_environment()
 	_rig = CameraRig.new()
 	add_child(_rig)
+	ambience = FactoryAmbience.new()
+	add_child(ambience)
+	ambience.setup(world, _rig, sound)
 	_router = InputRouter.new()
 	add_child(_router)
 	_build_ghost()
@@ -171,6 +177,9 @@ func _connect_hud() -> void:
 		var err := world.upgrade(current_plot, id)
 		if not err.is_empty():
 			_hud.toast(err)
+			sound.play("fehler")
+		else:
+			sound.play("upgrade")
 		_hud.refresh())
 	_hud.dock_product_chosen.connect(func(id: int, prod: String) -> void:
 		current_plot.sim.set_dock_product(id, prod))
@@ -191,19 +200,23 @@ func _connect_hud() -> void:
 					_hud.toast(err)
 		_hud.refresh())
 	_hud.problem_clicked.connect(jump_to)
+	_hud.sell_requested.connect(func(prod: String, count: int, fl: int, rack: int) -> void:
+		_hud.toast(sell(prod, count, fl, rack)))
 	_hud.settings_changed.connect(func() -> void:
 		apply_settings()
 		settings.save())
 	_hud.save_requested.connect(func() -> void: _hud.toast(save_game()))
 	_hud.load_requested.connect(func() -> void: _hud.toast(load_game()))
 	_hud.floor_step_requested.connect(func(d: int) -> void: set_floor(current_plot.current_floor + d))
-	_hud.floor_add_requested.connect(func() -> void:
-		var err := world.add_floor(current_plot)
+	_hud.floor_add_requested.connect(func(office: bool) -> void:
+		var err := world.add_floor(current_plot, office)
 		if not err.is_empty():
 			_hud.toast(err)
+			sound.play("fehler")
 			return
+		sound.play("stockwerk")
 		set_floor(current_plot.floors.size() - 1)
-		_hud.toast("%s gebaut" % FactoryPlot.floor_name(current_plot.current_floor)))
+		_hud.toast("%s gebaut%s" % [FactoryPlot.floor_name(current_plot.current_floor), " (Büro, eingerichtet)" if office else ""]))
 	_hud.floor_remove_requested.connect(func() -> void:
 		var err := world.remove_top_floor(current_plot)
 		_hud.toast(err if not err.is_empty() else "Oberstes Stockwerk abgerissen")
@@ -309,6 +322,7 @@ func _on_action(a: String) -> void:
 	match a:
 		"rotate":
 			rotation_idx = (rotation_idx + 1) % 4
+			sound.play("drehen")
 			_update_ghost()
 		"toggle_mode":
 			if not _hud.console_open():
@@ -494,11 +508,22 @@ func _try_build(local: Vector2i, rot: int) -> void:
 		return
 	var err := world.build(current_plot, tool_def, local, rot)
 	if err.is_empty():
-		sound.play("bauen")
+		sound.play(build_sound(_reg.logistics_kind(tool_def)))
 		_hud.note_built(tool_def)
 	var quiet := (_drag_mode in ["belt", "pipe", "track"]) and not err.begins_with("Nicht genug") and not err.contains("mischen")
 	if not err.is_empty() and not quiet:
 		_hud.toast(err)
+		sound.play("fehler")
+
+
+## Sound for placing a buildable of logistics kind [param kind] ("" = machine).
+static func build_sound(kind: String) -> String:
+	match kind:
+		"belt", "crossing", "track":
+			return "band_legen"
+		"pipe":
+			return "rohr_legen"
+	return "bauen"
 
 
 func _demolish(local: Vector2i) -> void:
@@ -595,6 +620,17 @@ func jump_to(e: Dictionary) -> void:
 	_rig.focus(Vector3((p.origin.x + c.x + 0.5) * CELL, floor_y(), (p.origin.y + c.y + 0.5) * CELL), 30.0)
 
 
+## Händler-Notausgang: sells pallets of [param prod] from the racks of the
+## current plot. Returns the text for the toast.
+func sell(prod: String, count: int = -1, fl: int = -1, rack: int = -1) -> String:
+	var r: Array = world.sell_pallets(current_plot, prod, count, fl, rack)
+	if int(r[0]) == 0:
+		sound.play("fehler")
+		return "Keine freien Paletten %s im Lager" % _reg.display_name(prod)
+	sound.play("verkauf")
+	return "%d %s %s verkauft: +%s" % [int(r[0]), "Palette" if int(r[0]) == 1 else "Paletten", _reg.display_name(prod), WorldSim.format_money(float(r[1]))]
+
+
 ## Saves the test area. Returns the text for the toast.
 func save_game() -> String:
 	_autosave_t = 0.0
@@ -666,6 +702,10 @@ func _apply_cmdline() -> void:
 		elif a == "--problems":
 			_scan_problems()
 			_hud.open_problems()
+		elif a == "--settings":
+			_hud.open_settings()
+		elif a == "--trader":
+			_hud.open_trader()
 		elif a == "--bottlenecks":
 			world.show_bottlenecks = true
 		elif a == "--debugstats":

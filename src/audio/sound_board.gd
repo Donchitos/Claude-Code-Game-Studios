@@ -1,174 +1,203 @@
 class_name SoundBoard
 extends Node
-## Sound effects (build, demolish, alarm, delivery, click) and calm
-## background music. There are no audio files yet: every sound is made from
-## the numbers in assets/data/factory_sounds.json when the game starts, so
-## real recordings can replace them later without touching the callers.
+## Sound effects, 3D one-shots and the music playlist. Files and volumes come
+## from assets/data/factory_sounds.json; the files themselves are built by
+## tools/audio/make_sounds.py and make_music.py.
 ##
-## Usage: [code]sound.play("bauen")[/code]; volumes come from GameSettings.
+## Usage: [code]sound.play("bauen")[/code] (2D) or
+## [code]sound.play_at("stanzen", pos)[/code] (in the room). Volumes per bus
+## (Effekte, Umgebung, Musik, Oberflaeche) come from GameSettings.
 
 const DATA_PATH := "res://assets/data/factory_sounds.json"
-const POOL := 6
+const POOL_2D := 8
+const POOL_3D := 10
 
 var settings: GameSettings
+var data: Dictionary = {}
 var _defs: Dictionary = {}
-var _streams: Dictionary = {}      ## event -> AudioStreamWAV
+var _streams: Dictionary = {}      ## event -> Array[AudioStream]
 var _last: Dictionary = {}         ## event -> msec of the last play
 var _players: Array[AudioStreamPlayer] = []
+var _players_3d: Array[AudioStreamPlayer3D] = []
 var _next := 0
+var _next_3d := 0
 var _music: AudioStreamPlayer
-var _music_def: Dictionary = {}
-var _music_task := -1
+var _tracks: Array[AudioStream] = []
+var _order: Array[int] = []
+var _music_wait := -1.0            ## seconds until the next track; < 0 while one plays
+var _rng := RandomNumberGenerator.new()
 
 
-## Builds the sounds. [param s] supplies the volumes.
+## Loads the sounds. [param s] supplies the volumes.
 func setup(s: GameSettings) -> void:
 	settings = s
-	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(DATA_PATH))
-	if typeof(data) != TYPE_DICTIONARY:
+	_rng.seed = 11
+	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(DATA_PATH))
+	if typeof(d) != TYPE_DICTIONARY:
 		push_warning("Sounddaten fehlen: " + DATA_PATH)
 		return
-	var rate := int(data.get("mix_rate", 22050))
+	data = d
+	ensure_buses(data.get("buses", []))
 	_defs = data.get("effects", {})
 	for ev: String in _defs:
-		_streams[ev] = to_wav(synth_effect(_defs[ev], rate), rate, false)
-	for i in POOL:
+		var list: Array[AudioStream] = []
+		for f: String in _defs[ev].get("files", []):
+			var st := load_stream(f, false)
+			if st:
+				list.append(st)
+		_streams[ev] = list
+	for i in POOL_2D:
 		var p := AudioStreamPlayer.new()
 		add_child(p)
 		_players.append(p)
-	_music_def = data.get("music", {})
+	for i in POOL_3D:
+		var p3 := AudioStreamPlayer3D.new()
+		_tune_3d(p3)
+		add_child(p3)
+		_players_3d.append(p3)
+	var md: Dictionary = data.get("music", {})
+	for f: String in md.get("tracks", []):
+		var st := load_stream(f, false)
+		if st:
+			_tracks.append(st)
 	_music = AudioStreamPlayer.new()
+	_music.bus = "Musik"
+	_music.volume_db = float(md.get("vol_db", -6.0))
+	_music.finished.connect(_on_track_finished)
 	add_child(_music)
-	# The music loop takes a second to compute: do it on a worker thread.
-	if not _music_def.is_empty():
-		var def := _music_def.duplicate(true)
-		_music_task = WorkerThreadPool.add_task(func() -> void:
-			var mrate := int(def.get("mix_rate", 16000))
-			var wav := to_wav(synth_music(def, mrate), mrate, true)
-			_start_music.call_deferred(wav))
-
-
-func _exit_tree() -> void:
-	if _music_task >= 0:
-		WorkerThreadPool.wait_for_task_completion(_music_task)
-		_music_task = -1
-
-
-func _start_music(wav: AudioStreamWAV) -> void:
-	if not is_instance_valid(_music):
-		return
-	_music.stream = wav
+	_music_wait = float(md.get("first_delay_s", 2.0))
 	apply_volumes()
-	_music.play()
 
 
-## Plays [param event] unless it played less than its min_interval_s ago.
-func play(event: String) -> void:
-	if not _streams.has(event) or settings == null or settings.effects <= 0.0:
-		return
+## Path under the audio root -> stream (loops set to repeat), or null.
+func load_stream(rel: String, loop: bool) -> AudioStream:
+	var path := String(data.get("root", "res://assets/audio/")) + rel
+	if not ResourceLoader.exists(path):
+		push_warning("Sounddatei fehlt: " + path)
+		return null
+	var st: AudioStream = load(path)
+	if loop and st is AudioStreamOggVorbis:
+		(st as AudioStreamOggVorbis).loop = true
+	return st
+
+
+## Creates the named buses (sending to Master) if they do not exist yet.
+static func ensure_buses(names: Array) -> void:
+	for n: String in names:
+		if AudioServer.get_bus_index(n) >= 0:
+			continue
+		AudioServer.add_bus()
+		var idx := AudioServer.bus_count - 1
+		AudioServer.set_bus_name(idx, n)
+		AudioServer.set_bus_send(idx, "Master")
+
+
+## Shared 3D settings: audible across a hall, quiet beyond max_distance.
+func _tune_3d(p: AudioStreamPlayer3D) -> void:
+	var amb: Dictionary = data.get("ambience", {})
+	p.unit_size = float(amb.get("unit_size", 9.0))
+	p.max_distance = float(amb.get("max_distance_m", 90.0))
+	p.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+	p.attenuation_filter_cutoff_hz = 9000.0
+	p.attenuation_filter_db = -12.0
+	p.panning_strength = 0.8
+	p.bus = "Umgebung"
+
+
+## True and remembers the time when [param event] may play now.
+func _ready_to_play(event: String) -> bool:
+	if not _streams.has(event) or (_streams[event] as Array).is_empty():
+		return false
 	var now := Time.get_ticks_msec()
 	var gap := int(float(_defs[event].get("min_interval_s", 0.0)) * 1000.0)
 	if now - int(_last.get(event, -100000)) < gap:
-		return
+		return false
 	_last[event] = now
+	return true
+
+
+func _pick(event: String) -> AudioStream:
+	var list: Array = _streams[event]
+	return list[_rng.randi_range(0, list.size() - 1)]
+
+
+func _pitch(event: String) -> float:
+	var p := float(_defs[event].get("pitch", 0.0))
+	return 1.0 + _rng.randf_range(-p, p)
+
+
+## Plays [param event] (not positioned) unless it played less than its
+## min_interval_s ago.
+func play(event: String) -> void:
+	if not is_inside_tree() or not _ready_to_play(event):
+		return
 	var p := _players[_next]
 	_next = (_next + 1) % _players.size()
-	p.stream = _streams[event]
-	p.volume_db = linear_to_db(settings.effects)
+	p.stream = _pick(event)
+	p.bus = String(_defs[event].get("bus", "Effekte"))
+	p.volume_db = float(_defs[event].get("vol_db", 0.0))
+	p.pitch_scale = _pitch(event)
 	p.play()
 
 
-## Applies the music volume after a settings change.
-func apply_volumes() -> void:
-	if _music == null or settings == null:
+## Plays [param event] at a place in the factory (heard from the camera).
+func play_at(event: String, pos: Vector3, extra_db: float = 0.0) -> void:
+	if not is_inside_tree() or not _ready_to_play(event):
 		return
-	_music.volume_db = linear_to_db(maxf(settings.music, 0.0001))
-	_music.stream_paused = settings.music <= 0.0
+	var p := _players_3d[_next_3d]
+	_next_3d = (_next_3d + 1) % _players_3d.size()
+	p.position = pos
+	p.stream = _pick(event)
+	p.bus = String(_defs[event].get("bus", "Umgebung"))
+	p.volume_db = float(_defs[event].get("vol_db", 0.0)) + extra_db
+	p.pitch_scale = _pitch(event)
+	p.play()
 
 
-## Samples (-1..1) of one effect: notes one after another, or a glide from
-## the first to the last note; exponential decay per note.
-static func synth_effect(def: Dictionary, rate: int) -> PackedFloat32Array:
-	var dur := float(def.get("dur", 0.2))
-	var notes: Array = def.get("notes", [440.0])
-	var glide := bool(def.get("glide", false))
-	var vol := float(def.get("vol", 0.5))
-	var decay := float(def.get("decay", 8.0))
-	var wave := String(def.get("wave", "sine"))
-	var n := int(dur * rate)
-	var out := PackedFloat32Array()
-	out.resize(n)
-	var phase := 0.0
-	var seg := maxi(1, n / maxi(1, notes.size())) if not glide else n
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 7
-	var noise_hold := 0.0
-	for i in n:
-		var t := float(i) / rate
-		var f: float
-		var local_t: float
-		if glide:
-			f = lerpf(float(notes[0]), float(notes[-1]), float(i) / n)
-			local_t = t
-		else:
-			var k := mini(i / seg, notes.size() - 1)
-			f = float(notes[k])
-			local_t = float(i - k * seg) / rate
-		phase += TAU * f / rate
-		var s: float
-		match wave:
-			"square":
-				s = 1.0 if sin(phase) >= 0.0 else -1.0
-			"noise":
-				# Noise held for one period of f: lower f sounds duller.
-				if fmod(phase, TAU) < TAU * f / rate:
-					noise_hold = rng.randf_range(-1.0, 1.0)
-				s = noise_hold
-			_:
-				s = sin(phase)
-		var env := exp(-decay * local_t) * minf(1.0, local_t * 400.0)
-		out[i] = s * env * vol
-	# Short fade at the end against clicks.
-	var tail := mini(n, int(0.01 * rate))
-	for i in tail:
-		out[n - 1 - i] *= float(i) / tail
-	return out
+func _process(delta: float) -> void:
+	if _music_wait < 0.0 or _tracks.is_empty():
+		return
+	_music_wait -= delta
+	if _music_wait <= 0.0:
+		_music_wait = -1.0
+		_play_next_track()
 
 
-## Samples of the music loop: soft chords with a slow swell, each chord
-## fading into the next. Length = chords × chord_s, loops seamlessly.
-static func synth_music(def: Dictionary, rate: int) -> PackedFloat32Array:
-	var chords: Array = def.get("chords", [])
-	var chord_s := float(def.get("chord_s", 6.0))
-	var vol := float(def.get("vol", 0.15))
-	var per := int(chord_s * rate)
-	var out := PackedFloat32Array()
-	out.resize(per * chords.size())
-	for c in chords.size():
-		var tones: Array = chords[c]
-		for i in per:
-			var t := float(i) / rate
-			var swell := sin(PI * float(i) / per)   # 0 -> 1 -> 0 over the chord
-			var s := 0.0
-			for f: float in tones:
-				s += sin(TAU * f * t) + 0.3 * sin(TAU * f * 2.0 * t)
-			out[c * per + i] = s / (tones.size() * 1.3) * swell * vol
-	return out
+func _play_next_track() -> void:
+	if _order.is_empty():
+		for i in _tracks.size():
+			_order.append(i)
+		_order.shuffle()
+	_music.stream = _tracks[_order.pop_front()]
+	_music.play()
 
 
-## 16-bit mono WAV stream from samples (-1..1).
-static func to_wav(samples: PackedFloat32Array, rate: int, loop: bool) -> AudioStreamWAV:
-	var bytes := PackedByteArray()
-	bytes.resize(samples.size() * 2)
-	for i in samples.size():
-		bytes.encode_s16(i * 2, int(clampf(samples[i], -1.0, 1.0) * 32767.0))
-	var w := AudioStreamWAV.new()
-	w.format = AudioStreamWAV.FORMAT_16_BITS
-	w.mix_rate = rate
-	w.stereo = false
-	w.data = bytes
-	if loop:
-		w.loop_mode = AudioStreamWAV.LOOP_FORWARD
-		w.loop_begin = 0
-		w.loop_end = samples.size()
-	return w
+func _on_track_finished() -> void:
+	var ps: Array = data.get("music", {}).get("pause_s", [15, 40])
+	_music_wait = _rng.randf_range(float(ps[0]), float(ps[-1]))
+
+
+## The track playing now (file name without folder), or "" in a pause.
+func current_track() -> String:
+	if _music == null or not _music.playing or _music.stream == null:
+		return ""
+	return _music.stream.resource_path.get_file().get_basename()
+
+
+## Applies the volume sliders to the buses.
+func apply_volumes() -> void:
+	if settings == null:
+		return
+	_set_bus("Master", settings.master)
+	_set_bus("Effekte", settings.effects)
+	_set_bus("Umgebung", settings.ambience)
+	_set_bus("Musik", settings.music)
+	_set_bus("Oberflaeche", settings.ui)
+
+
+static func _set_bus(bus: String, v: float) -> void:
+	var idx := AudioServer.get_bus_index(bus)
+	if idx < 0:
+		return
+	AudioServer.set_bus_volume_db(idx, linear_to_db(maxf(v, 0.0001)))
+	AudioServer.set_bus_mute(idx, v <= 0.0)

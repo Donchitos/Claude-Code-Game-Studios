@@ -9,7 +9,7 @@ extends RefCounted
 ##  "converters": [{"def","x","y"}], "docks": [{"def","x","y","product","pallets"}],
 ##  "belts": [{"x","y","dir"}], "crossings": [[x, y]], "pipes": [[x, y]], "racks": [{"def","x","y","rot"}], "decor": [{"def","x","y","rot"}],
 ##  "tracks": [[x, y]], "forklifts": [{"x","y","src","dst"}],
-##  "upper_floors": [ {same keys as above, for OG 1, OG 2, ...} ],
+##  "upper_floors": [ {same keys as above, for OG 1, OG 2, ...; "office": true for the office floor} ],
 ##  "verticals": [{"def","x","y","lower","up"}]}
 ## The top-level keys are the ground floor (older blueprints have only that).
 ## A forklift's "src"/"dst" is "racks", "" or the [x, y] cell of the station.
@@ -22,7 +22,10 @@ static func capture(plot: FactoryPlot, name: String) -> Dictionary:
 	out["size_id"] = plot.size_id
 	out["upper_floors"] = []
 	for i in range(1, plot.floors.size()):
-		out["upper_floors"].append(_capture_floor(plot.floors[i]))
+		var fl := _capture_floor(plot.floors[i])
+		if plot.floors[i].office:
+			fl["office"] = true
+		out["upper_floors"].append(fl)
 	out["verticals"] = []
 	for v: Dictionary in plot.verticals:
 		out["verticals"].append({"def": v["def"], "x": v["cell"].x, "y": v["cell"].y, "lower": v["lower"], "up": v["up"]})
@@ -65,7 +68,9 @@ static func cost(reg: DataRegistry, layout: Dictionary) -> float:
 	var ups: Array = layout.get("upper_floors", [])
 	if not ups.is_empty() and reg.plot_sizes.has(String(layout.get("size_id", ""))):
 		var sz: Array = reg.plot_sizes[layout["size_id"]]["size"]
-		total += float(reg.bal("floors", "cost_per_cell", 20.0)) * float(sz[0]) * float(sz[1]) * ups.size()
+		for f: Dictionary in ups:
+			var fc := float(reg.bal("floors", "cost_per_cell", 20.0)) * float(sz[0]) * float(sz[1])
+			total += fc * float(reg.bal("floors", "office_cost_factor", 0.6)) if bool(f.get("office", false)) else fc
 	for f: Dictionary in ups:
 		total += _floor_cost(reg, f)
 	for v: Dictionary in layout.get("verticals", []):
@@ -96,7 +101,7 @@ static func build_into(plot: FactoryPlot, layout: Dictionary) -> String:
 	var layouts: Array = [layout]
 	layouts.append_array(layout.get("upper_floors", []))
 	while plot.floors.size() < layouts.size():
-		plot.add_floor(layouts.size())
+		plot.add_floor(layouts.size(), bool(layouts[plot.floors.size()].get("office", false)))
 	for i in layouts.size():
 		var e := _build_floor(plot.floors[i], layouts[i])
 		if not e.is_empty():

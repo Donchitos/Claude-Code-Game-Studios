@@ -86,7 +86,7 @@ func _scan_floor(reg: DataRegistry, p: FactoryPlot, fi: int, out: Array[Dictiona
 			free += r.free_places()
 		if free == 0 and wh.waiting_pallets() > 0:
 			var r0: SimRack = sim.racks.values()[0]
-			_add(out, "lager_voll", p, fi, r0.origin, "%s · Lager voll, %d Paletten warten" % [where, wh.waiting_pallets()])
+			_add(out, "lager_voll", p, fi, r0.origin, "%s · Lager voll, %d Paletten warten (Händler kauft ab)" % [where, wh.waiting_pallets()])
 	for k: String in wh.unserved_pickups():
 		var c := wh.cell_of(k)
 		_add(out, "warnung", p, fi, c, "%s · An %s holt kein Stapler ab" % [where, c])

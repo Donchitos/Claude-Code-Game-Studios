@@ -11,6 +11,7 @@ signal links_changed
 var reg: DataRegistry
 var plots: Array[FactoryPlot] = []
 var money := 0.0
+var trader_income := 0.0       ## total money from trader sales (this session)
 var speed := 1
 var paused := false
 var freebuild := false
@@ -179,20 +180,25 @@ func demolish(plot: FactoryPlot, local: Vector2i) -> String:
 	return removed
 
 
-## Price of one more floor on [param plot].
-func floor_cost(plot: FactoryPlot) -> float:
+## Price of one more floor on [param plot] ([param office]: furnished
+## office floor, office_cost_factor of a production floor).
+func floor_cost(plot: FactoryPlot, office: bool = false) -> float:
 	var sz := plot.ground().size
-	return float(reg.bal("floors", "cost_per_cell", 20.0)) * sz.x * sz.y
+	var c := float(reg.bal("floors", "cost_per_cell", 20.0)) * sz.x * sz.y
+	return c * float(reg.bal("floors", "office_cost_factor", 0.6)) if office else c
 
 
-## Adds a floor on top of [param plot]. Returns "" or an error text.
-func add_floor(plot: FactoryPlot) -> String:
-	var cost := floor_cost(plot)
+## Adds a floor on top of [param plot]; [param office] adds the cosmetic
+## office floor, already furnished. Returns "" or an error text.
+func add_floor(plot: FactoryPlot, office: bool = false) -> String:
+	var cost := floor_cost(plot, office)
 	if not _free() and money < cost:
 		return "Nicht genug Geld (%s benötigt)" % format_money(cost)
-	var err := plot.add_floor(int(reg.bal("floors", "max", 4)))
+	var err := plot.add_floor(int(reg.bal("floors", "max", 4)), office)
 	if not err.is_empty():
 		return err
+	if office:
+		OfficeLayout.furnish(plot.floors[-1])
 	if not _free():
 		_set_money(money - cost)
 	plots_changed.emit()
@@ -201,11 +207,12 @@ func add_floor(plot: FactoryPlot) -> String:
 
 ## Removes the empty top floor of [param plot] and refunds it.
 func remove_top_floor(plot: FactoryPlot) -> String:
+	var office := plot.floors[-1].office
 	var err := plot.remove_top_floor()
 	if not err.is_empty():
 		return err
 	if not _free():
-		_set_money(money + floor_cost(plot) * float(reg.bal("refund_factor", "", 1.0)))
+		_set_money(money + floor_cost(plot, office) * float(reg.bal("refund_factor", "", 1.0)))
 	plots_changed.emit()
 	return ""
 
@@ -307,6 +314,55 @@ func place_blueprint(layout: Dictionary, err: Array[String]) -> FactoryPlot:
 
 func _free() -> bool:
 	return freebuild or infinite_money
+
+
+## Pallets of [param product] in the racks of [param plot] (all floors)
+## that a trader could take now (not promised to a forklift).
+func sellable_pallets(plot: FactoryPlot) -> Dictionary:
+	var out := {}
+	for sim: FactorySim in plot.floors:
+		for r: SimRack in sim.racks.values():
+			for it: Dictionary in r.items:
+				if not bool(it.get("res", false)):
+					var p := String(it["p"])
+					out[p] = int(out.get(p, 0)) + 1
+	return out
+
+
+## Value one pallet [param pallet] brings at the trader.
+func pallet_value(pallet: Dictionary) -> float:
+	return reg.trader_price(String(pallet["p"])) * float(pallet.get("n", 1))
+
+
+## Händler-Notausgang: sells up to [param count] pallets of [param product]
+## from the racks of [param plot] (all floors, -1 = all) at the trader price.
+## Only [param rack_id] >= 0 on floor [param floor_idx] limits it to one
+## rack. Returns [pallets sold, money earned].
+func sell_pallets(plot: FactoryPlot, product: String, count: int = -1, floor_idx: int = -1, rack_id: int = -1) -> Array:
+	var sold := 0
+	var earned := 0.0
+	for f in plot.floors.size():
+		if floor_idx >= 0 and f != floor_idx:
+			continue
+		var sim: FactorySim = plot.floors[f]
+		for r: SimRack in sim.racks.values():
+			if rack_id >= 0 and r.id != rack_id:
+				continue
+			var i := 0
+			while i < r.items.size():
+				if count >= 0 and sold >= count:
+					break
+				var it: Dictionary = r.items[i]
+				if String(it["p"]) == product and not bool(it.get("res", false)):
+					earned += pallet_value(it)
+					r.items.remove_at(i)
+					sold += 1
+				else:
+					i += 1
+	if sold > 0:
+		_set_money(money + earned)
+		trader_income += earned
+	return [sold, earned]
 
 
 func _set_money(v: float) -> void:

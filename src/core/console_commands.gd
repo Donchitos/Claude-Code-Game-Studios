@@ -24,6 +24,8 @@ const HELP := {
 	"/unlink": "Kopplung des Docks unter dem Cursor lösen",
 	"/flush": "Rohrnetz unter dem Cursor leeren (Flüssigkeit wieder frei wählbar)",
 	"/addplot <klein|mittel|gross>": "Weiteres Fabrik-Grundstück ins Testareal setzen",
+	"/sell <produkt> [anzahl]": "Paletten aus dem Lager der aktuellen Fabrik an den Händler verkaufen (ohne Anzahl: alle)",
+	"/preis <produkt>": "Festen Preis und Händlerpreis eines Produkts zeigen",
 	"/help": "Diese Liste",
 }
 
@@ -147,6 +149,21 @@ func run(line: String, plot: FactoryPlot, cursor: Vector2i) -> String:
 			if plot == null or not plot.sim.flush_net_at(cursor):
 				return "Maus über eine Rohrleitung halten."
 			return "Rohrnetz geleert."
+		"/sell", "/verkaufen":
+			if plot == null or args.is_empty():
+				return "Welches Produkt? Im Lager: %s" % ", ".join(world.sellable_pallets(plot).keys()) if plot else "Keine Fabrik."
+			var pid := world.reg.find_product(args[0])
+			if pid.is_empty():
+				return "Produkt unbekannt: %s" % args[0]
+			var r: Array = world.sell_pallets(plot, pid, int(args[1]) if args.size() > 1 else -1)
+			if int(r[0]) == 0:
+				return "Keine freien Paletten %s im Lager." % world.reg.display_name(pid)
+			return "%d Paletten %s verkauft: +%s" % [int(r[0]), world.reg.display_name(pid), WorldSim.format_money(float(r[1]))]
+		"/preis", "/price":
+			var pid := world.reg.find_product(args[0]) if not args.is_empty() else ""
+			if pid.is_empty():
+				return "Produkt unbekannt."
+			return "%s: Preis %.2f $ pro %s, Händler zahlt %.2f $ (Palette: %s)" % [world.reg.display_name(pid), world.reg.price(pid), "Liter" if world.reg.is_liquid(pid) else "Stück", world.reg.trader_price(pid), WorldSim.format_money(world.reg.trader_price(pid) * world.reg.pallet_size(pid))]
 		"/addplot":
 			var sid := args[0].to_lower() if not args.is_empty() else "mittel"
 			if not world.reg.plot_sizes.has(sid):

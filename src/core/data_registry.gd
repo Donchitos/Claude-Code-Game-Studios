@@ -22,6 +22,7 @@ var plot_gap_cells: int = 4
 var balance: Dictionary = {}
 var visuals: Dictionary = {}         ## sector templates and palettes
 var errors: Array[String] = []
+var _prices: Dictionary = {}         ## product -> fixed unit price (memo)
 
 
 ## Loads all factory_*.json files from [param dir]. Returns false and fills
@@ -260,3 +261,52 @@ func bal(section: String, key: String = "", fallback: Variant = null) -> Variant
 	if typeof(sec) != TYPE_DICTIONARY:
 		return fallback
 	return sec.get(key, fallback)
+
+
+## Fixed price of one piece (liquids: one litre) of [param product_id]:
+## raw goods from balance "trader", made goods from the value of their
+## inputs plus machine time, over the cheapest machine; a product may set its
+## own "price". The city price in later phases; traders pay
+## [method trader_price].
+func price(product_id: String) -> float:
+	return _price(product_id, {})
+
+
+func _price(pid: String, visiting: Dictionary) -> float:
+	if _prices.has(pid):
+		return _prices[pid]
+	var prod: Dictionary = products.get(pid, {})
+	if prod.has("price"):
+		_prices[pid] = float(prod["price"])
+		return _prices[pid]
+	var raw := float(bal("trader", "raw_price_liquid_l", 0.05)) if is_liquid(pid) else float(bal("trader", "raw_price", 4.0))
+	if visiting.has(pid):
+		return raw
+	visiting[pid] = true
+	var best := -1.0
+	for mid: String in machine_order:
+		var recipe: Dictionary = machines[mid].get("recipe", {})
+		var outs: Dictionary = recipe.get("outputs", {})
+		if not outs.has(pid):
+			continue
+		var cost := float(recipe.get("craft_time", 1.0)) * float(bal("trader", "per_craft_second", 1.0))
+		for slot: String in recipe.get("inputs", {}):
+			var cheapest := INF
+			for alt in slot.split("|"):
+				cheapest = minf(cheapest, _price(alt, visiting))
+			cost += cheapest * float(recipe["inputs"][slot])
+		var total_out := 0.0
+		for o: String in outs:
+			total_out += float(outs[o])
+		var unit := cost * float(bal("trader", "markup", 1.2)) / maxf(total_out, 0.001)
+		if best < 0.0 or unit < best:
+			best = unit
+	visiting.erase(pid)
+	var result := best if best > 0.0 else raw
+	_prices[pid] = result
+	return result
+
+
+## What an outside trader pays for one piece (litre): sell_factor × price.
+func trader_price(product_id: String) -> float:
+	return price(product_id) * float(bal("trader", "sell_factor", 0.8))

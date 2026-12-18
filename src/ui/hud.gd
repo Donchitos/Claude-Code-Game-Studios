@@ -24,9 +24,10 @@ signal problem_clicked(problem: Dictionary)
 signal settings_changed
 signal load_requested
 signal floor_step_requested(delta: int)
-signal floor_add_requested
+signal floor_add_requested(office: bool)
 signal floor_remove_requested
 signal vertical_dir_chosen(cell: Vector2i, up: bool)
+signal sell_requested(product: String, count: int, floor_idx: int, rack_id: int)
 
 var game: Node   ## Main; read-only access to world, current plot, selection, tool
 var _root: Control
@@ -72,9 +73,14 @@ var _problems_panel: PanelContainer
 var _problems_box: VBoxContainer
 var _problems_sig := ""
 var _settings_panel: PanelContainer
+var _settings_btn: Button
+var _trader_btn: Button
+var _trader_panel: PanelContainer
+var _trader_box: VBoxContainer
+var _trader_sig := ""
 var _floor_up: Button
 var _floor_down: Button
-var _floor_add: Button
+var _floor_add: MenuButton
 var _floor_remove: Button
 var _card: PanelContainer
 var _card_icon: TextureRect
@@ -100,6 +106,7 @@ func setup(g: Node) -> void:
 	_build_floor_panel()
 	_build_problems_panel()
 	_build_settings_panel()
+	_build_trader_panel()
 	_build_tooltip()
 	_build_card()
 	_build_help_panel()
@@ -139,6 +146,35 @@ func setup(g: Node) -> void:
 	_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	tp.add_child(_toast)
 	rebuild_plot_list()
+	_hook_sounds()
+
+
+## Gives every button under the HUD its click sound, also buttons added
+## later (build list, info panel): klick, umschalten for toggles, a faint
+## hover tick.
+func _hook_sounds() -> void:
+	_hook_node(_root)
+	get_tree().node_added.connect(func(n: Node) -> void:
+		if is_instance_valid(_root) and _root.is_ancestor_of(n):
+			_hook_node(n))
+
+
+func _hook_node(n: Node) -> void:
+	if n is BaseButton and not n.has_meta("snd"):
+		n.set_meta("snd", true)
+		var b := n as BaseButton
+		b.pressed.connect(func() -> void: _sound("umschalten" if b.toggle_mode else "klick"))
+		b.mouse_entered.connect(func() -> void:
+			if not b.disabled:
+				_sound("hover"))
+	for c in n.get_children():
+		_hook_node(c)
+
+
+func _sound(event: String) -> void:
+	var sb: Variant = game.get("sound") if game else null
+	if sb is SoundBoard:
+		(sb as SoundBoard).play(event)
 
 
 func _panel(parent: Control) -> PanelContainer:
@@ -209,6 +245,15 @@ func _build_top_bar() -> void:
 	_money_lbl.add_theme_font_override("font", UiTheme.mono())
 	_money_lbl.add_theme_color_override("font_color", UiTheme.OK)
 	h.add_child(_money_lbl)
+	_trader_btn = _button("Händler", true)
+	_trader_btn.tooltip_text = "Paletten aus dem Lager an einen Händler verkaufen (80 % vom festen Preis). Hilft, wenn das Lager voll ist."
+	_trader_btn.toggled.connect(func(on: bool) -> void:
+		_trader_panel.visible = on
+		_trader_sig = ""
+		if on:
+			_refresh_trader()
+		_close_other_panels(_trader_btn, on))
+	h.add_child(_trader_btn)
 	h.add_child(VSeparator.new())
 	_roof_btn = _button("Dach", true)
 	_roof_btn.button_pressed = PlotView.show_roof
@@ -617,6 +662,7 @@ const _HELP := [
 
 func toggle_help() -> void:
 	_help_panel.visible = not _help_panel.visible
+	_sound("oeffnen" if _help_panel.visible else "schliessen")
 	_help_panel.reset_size()
 	_help_panel.position = (_root.get_viewport_rect().size - _help_panel.size) / 2.0
 
@@ -672,10 +718,15 @@ func _build_floor_panel() -> void:
 	p.add_child(h)
 	_problems_btn = _button("Meldungen", true)
 	_problems_btn.tooltip_text = "Alle Probleme in laufenden Fabriken, das wichtigste zuerst. Klick auf eine Meldung springt hin."
-	_problems_btn.toggled.connect(func(on: bool) -> void: _problems_panel.visible = on)
+	_problems_btn.toggled.connect(func(on: bool) -> void:
+		_problems_panel.visible = on
+		_close_other_panels(_problems_btn, on))
 	h.add_child(_problems_btn)
-	var st := _button("Einstellungen", true)
-	st.toggled.connect(func(on: bool) -> void: _settings_panel.visible = on)
+	_settings_btn = _button("Einstellungen", true)
+	var st := _settings_btn
+	st.toggled.connect(func(on: bool) -> void:
+		_settings_panel.visible = on
+		_close_other_panels(st, on))
 	h.add_child(st)
 	h.add_child(VSeparator.new())
 	var sv := _button("Speichern")
@@ -702,13 +753,118 @@ func _build_floor_panel() -> void:
 	_floor_up.pressed.connect(func() -> void: floor_step_requested.emit(1))
 	h.add_child(_floor_up)
 	h.add_child(VSeparator.new())
-	_floor_add = _button("+ Stockwerk")
-	_floor_add.pressed.connect(func() -> void: floor_add_requested.emit())
+	_floor_add = MenuButton.new()
+	_floor_add.text = "+ Stockwerk"
+	_floor_add.flat = false
+	_floor_add.focus_mode = Control.FOCUS_NONE
+	var fp := _floor_add.get_popup()
+	fp.add_item("Produktions-Stockwerk", 0)
+	fp.add_item("Büro-Stockwerk (eingerichtet, nur Deko)", 1)
+	fp.id_pressed.connect(func(id: int) -> void: floor_add_requested.emit(id == 1))
 	h.add_child(_floor_add)
 	_floor_remove = _button("−")
 	_floor_remove.tooltip_text = "Oberstes Stockwerk abreissen (nur wenn leer)"
 	_floor_remove.pressed.connect(func() -> void: floor_remove_requested.emit())
 	h.add_child(_floor_remove)
+
+
+## The three panels above the bottom-right bar share one place: opening one
+## closes the others.
+func _close_other_panels(opened: Button, on: bool) -> void:
+	if not on:
+		return
+	for b: Button in [_problems_btn, _trader_btn, _settings_btn]:
+		if b != null and b != opened and b.button_pressed:
+			b.button_pressed = false
+
+
+## Händler-Notausgang (concept "Volles Lager"): pallets in the racks of the
+## current plot, sold at the trader price.
+func _build_trader_panel() -> void:
+	_trader_panel = _panel(_root)
+	_trader_panel.anchor_left = 1.0
+	_trader_panel.anchor_right = 1.0
+	_trader_panel.anchor_top = 1.0
+	_trader_panel.anchor_bottom = 1.0
+	_trader_panel.offset_left = -560
+	_trader_panel.offset_right = -12
+	_trader_panel.offset_bottom = -96
+	_trader_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_trader_panel.visible = false
+	_trader_box = VBoxContainer.new()
+	_trader_box.custom_minimum_size.x = 530
+	_trader_panel.add_child(_trader_box)
+
+
+## Rebuilds the trader list when the stock changed.
+func _refresh_trader() -> void:
+	if _trader_panel == null or not _trader_panel.visible:
+		return
+	var w: WorldSim = game.world
+	var plot: FactoryPlot = game.current_plot
+	var stock: Dictionary = w.sellable_pallets(plot)
+	var sig := "%d|%s|%s" % [plot.id, str(stock), WorldSim.format_money(w.trader_income)]
+	if sig == _trader_sig:
+		return
+	_trader_sig = sig
+	for c in _trader_box.get_children():
+		c.queue_free()
+	var title := Label.new()
+	title.text = "Händler · %s" % plot.name
+	title.add_theme_font_size_override("font_size", 18)
+	_trader_box.add_child(title)
+	var sub := Label.new()
+	sub.text = "Kauft Paletten aus den Regalen zu %d %% vom festen Preis." % int(round(float(w.reg.bal("trader", "sell_factor", 0.8)) * 100.0))
+	sub.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
+	_trader_box.add_child(sub)
+	if stock.is_empty():
+		var e := Label.new()
+		e.text = "Keine Paletten im Lager. Der Händler nimmt nur Ware aus Palettenregalen."
+		e.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		e.custom_minimum_size.x = 500
+		_trader_box.add_child(e)
+	var ids: Array = stock.keys()
+	ids.sort_custom(func(a: String, b: String) -> bool: return w.reg.display_name(a) < w.reg.display_name(b))
+	for pid: String in ids:
+		var n := int(stock[pid])
+		var per := w.reg.trader_price(pid) * float(w.reg.pallet_size(pid))
+		var row := HBoxContainer.new()
+		var nm := Label.new()
+		nm.text = w.reg.display_name(pid)
+		nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		nm.clip_text = true
+		row.add_child(nm)
+		var info := Label.new()
+		info.text = "%d Pal. · %s je Pal." % [n, WorldSim.format_money(per)]
+		info.add_theme_font_override("font", UiTheme.mono())
+		info.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
+		row.add_child(info)
+		var one := _button("1 verkaufen")
+		one.pressed.connect(func() -> void: sell_requested.emit(pid, 1, -1, -1))
+		row.add_child(one)
+		var all := _button("Alle · %s" % WorldSim.format_money(per * n))
+		all.add_theme_font_override("font", UiTheme.mono())
+		all.pressed.connect(func() -> void: sell_requested.emit(pid, -1, -1, -1))
+		row.add_child(all)
+		_trader_box.add_child(row)
+	if w.trader_income > 0.0:
+		var tot := Label.new()
+		tot.text = "Bisher verkauft: %s" % WorldSim.format_money(w.trader_income)
+		tot.add_theme_color_override("font_color", UiTheme.OK)
+		tot.add_theme_font_override("font", UiTheme.mono())
+		_trader_box.add_child(tot)
+	_fit_trader.call_deferred()
+
+
+## Grows the trader panel upward from above the bottom bar to its content.
+func _fit_trader() -> void:
+	var h := _trader_box.get_combined_minimum_size().y + 24.0
+	_trader_panel.offset_top = _trader_panel.offset_bottom - h
+
+
+## Opens the trader list (screenshots, /haendler).
+func open_trader() -> void:
+	_trader_btn.button_pressed = true
 
 
 ## The notification list, above the bottom-right bar.
@@ -730,6 +886,11 @@ func _build_problems_panel() -> void:
 	_problems_box = VBoxContainer.new()
 	_problems_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sc.add_child(_problems_box)
+
+
+## Opens the settings menu (screenshots).
+func open_settings() -> void:
+	_settings_panel.visible = true
 
 
 func open_problems() -> void:
@@ -791,7 +952,7 @@ func _build_settings_panel() -> void:
 	title.text = "Einstellungen"
 	title.add_theme_font_size_override("font_size", 18)
 	v.add_child(title)
-	for row: Array in [["Effekte", "effects"], ["Musik", "music"]]:
+	for row: Array in [["Gesamt", "master"], ["Effekte", "effects"], ["Fabrik", "ambience"], ["Musik", "music"], ["Klicks", "ui"]]:
 		var h := HBoxContainer.new()
 		var l := Label.new()
 		l.text = row[0]
@@ -843,12 +1004,16 @@ func _build_settings_panel() -> void:
 func _refresh_floor_panel(plot: FactoryPlot) -> void:
 	var w: WorldSim = game.world
 	var n := plot.floors.size()
-	_floor_lbl.text = "%s / %d" % [FactoryPlot.floor_name(plot.current_floor), n]
+	_floor_lbl.text = "%s%s / %d" % [FactoryPlot.floor_name(plot.current_floor), " Büro" if plot.sim.office else "", n]
 	_floor_up.disabled = plot.current_floor >= n - 1
 	_floor_down.disabled = plot.current_floor <= 0
 	var max_f := int(w.reg.bal("floors", "max", 4))
-	_floor_add.disabled = not plot.edit_mode or n >= max_f
-	_floor_add.tooltip_text = "Neues Stockwerk obendrauf: %s" % WorldSim.format_money(w.floor_cost(plot))
+	var top_office := plot.floors[-1].office
+	_floor_add.disabled = not plot.edit_mode or n >= max_f or top_office
+	_floor_add.tooltip_text = "Stockwerk obendrauf: Produktion oder Büro (eingerichtet, nur Deko, bleibt das oberste)"
+	var fp := _floor_add.get_popup()
+	fp.set_item_text(0, "Produktions-Stockwerk · %s" % WorldSim.format_money(w.floor_cost(plot)))
+	fp.set_item_text(1, "Büro-Stockwerk, eingerichtet · %s" % WorldSim.format_money(w.floor_cost(plot, true)))
 	_floor_remove.disabled = not plot.edit_mode or n <= 1
 
 
@@ -1014,6 +1179,7 @@ func console_open() -> bool:
 
 func toggle_console() -> void:
 	_console.visible = not _console.visible
+	_sound("oeffnen" if _console.visible else "schliessen")
 	if _console.visible:
 		_console_input.grab_focus.call_deferred()
 		_console_input.clear.call_deferred()
@@ -1063,6 +1229,7 @@ func _process(delta: float) -> void:
 func refresh() -> void:
 	var w: WorldSim = game.world
 	var plot: FactoryPlot = game.current_plot
+	_refresh_trader()
 	_money_lbl.text = "Geld unbegrenzt" if w.infinite_money else WorldSim.format_money(w.money)
 	if w.freebuild and not w.infinite_money:
 		_money_lbl.text += " (frei)"
@@ -1262,7 +1429,11 @@ func _refresh_info() -> void:
 		if not plot.sim.warehouse.access.has("rack:%d" % r.id):
 			t += "\n[color={BAD}]Keine Stapler-Strecke am Regal.[/color]"
 		_info_text.text = UiTheme.bb(t)
-		_set_extra("")
+		var free := {}
+		for it: Dictionary in r.items:
+			if not bool(it.get("res", false)):
+				free[it["p"]] = int(free.get(it["p"], 0)) + 1
+		_set_extra("rack|%d|%d|%s" % [plot.current_floor, r.id, str(free)] if not free.is_empty() else "")
 	elif sel.get("kind", "") == "forklift" and _forklift(plot, sel["id"]) != null:
 		var f := _forklift(plot, sel["id"])
 		_info_title.text = "Gabelstapler"
@@ -1314,7 +1485,9 @@ func _refresh_info() -> void:
 		if pw.x > 0.0:
 			t += "\n[b]Strom[/b]  %.0f kW jetzt / %.0f kW wenn alle arbeiten\n[color={DIM}]Testareal: automatisch angeschlossen.[/color]\n" % [pw.y, pw.x]
 		t += _warehouse_text(plot, now)
-		if plot.sim.machines.is_empty() and plot.sim.docks.is_empty():
+		if plot.sim.office:
+			t += "\n[color={DIM}]Büro-Stockwerk: nur Einrichtung, keine Produktion. Deko-Teile lassen sich verschieben (abreissen und neu setzen).[/color]"
+		elif plot.sim.machines.is_empty() and plot.sim.docks.is_empty():
 			t += "\nLeer. Links eine Maschine wählen und klicken, oder in der Konsole /demo eingeben."
 		_info_text.text = UiTheme.bb(t)
 		_set_extra("plot:%d" % plot.id if not plot.sim.occupancy.is_empty() else "")
@@ -1482,6 +1655,30 @@ func _set_extra(key: String) -> void:
 		cb.tooltip_text = "Paletten brauchen einen Entpacker. Flüssigkeiten kommen immer als Tank-Paletten."
 		cb.toggled.connect(func(on: bool) -> void: dock_pallets_toggled.emit(id, on))
 		_info_extra.add_child(cb)
+	elif key.begins_with("rack|"):
+		var parts := key.split("|")
+		var fl := int(parts[1])
+		var rid := int(parts[2])
+		var plot: FactoryPlot = game.current_plot
+		var r: SimRack = plot.floors[fl].racks.get(rid)
+		var free := {}
+		for it: Dictionary in r.items:
+			if not bool(it.get("res", false)):
+				free[it["p"]] = int(free.get(it["p"], 0)) + 1
+		var l := Label.new()
+		l.text = "An Händler verkaufen (80 %):"
+		_info_extra.add_child(l)
+		for pid: String in free:
+			var value := 0.0
+			for it: Dictionary in r.items:
+				if it["p"] == pid and not bool(it.get("res", false)):
+					value += game.world.pallet_value(it)
+			var b := _button("%s · %d Pal. · %s" % [game.world.reg.display_name(pid), int(free[pid]), WorldSim.format_money(value)])
+			b.tooltip_text = "Alle freien Paletten dieser Ware aus diesem Regal verkaufen."
+			b.pressed.connect(func() -> void:
+				sell_requested.emit(pid, -1, fl, rid)
+				_extra_key = "")
+			_info_extra.add_child(b)
 	elif key.begins_with("unlink:"):
 		var id := int(key.split(":")[1])
 		var b := _button("Kopplung lösen")

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "_doc": "Globale Tuning-Werte der Fabrik-Simulation. Band: 0.5 Zellen/s bei Abstand 0.5 = 60 Stück/min gerade, Kurve 60% = 36/min. Alles Platzhalter. default_tiers: Stufen I-III, upgrade_cost = Anteil des Grundpreises. pipe: Rohrnetz – Inhalt pro Zelle, Durchfluss pro Netz (L/min), ab full_flow_cells Zellen sinkt der Durchfluss pro Zelle um flow_loss_per_cell bis min_flow_factor; Maschinen puffern machine_buffer_batches Rezeptmengen Flüssigkeit. pallet: Stück pro Palette nach Produktart, Liter pro Flüssigkeits-Palette. dock_link: Kopplung Ausgangs-Dock -> Eingangs-Dock einer anderen Fabrik (Testareal): Fahrzeit in Sekunden, höchstens buffer_items Stücke/Paletten unterwegs. warehouse: Paletten, die ein Dock ohne Band für Stapler bereithält (dock_pallet_queue), wie viele Paletten ein Ausgangs-Dock gleichzeitig vorgemerkt bekommt (dock_reservations), Wartezeit bis ein Stapler eine andere Route sucht (reroute_after_s). floors: höchstens max Stockwerke pro Fabrik (inkl. Erdgeschoss), ein Stockwerk kostet cost_per_cell pro Rasterzelle, height_m Abstand in der Ansicht. save: automatisch speichern alle autosave_s Sekunden (Echtzeit). power: Strombedarf einer Maschine beim Arbeiten = power_kw aus ihren Daten oder kw_per_cell × Zellen, Stufen ziehen speed^tier_exponent mal so viel; im Testareal ist jede Fabrik automatisch angeschlossen. belt.crossing_speed_factor: Band-Kreuzung im Verhältnis zum geraden Band.",
+  "_doc": "Globale Tuning-Werte der Fabrik-Simulation. Band: 0.5 Zellen/s bei Abstand 0.5 = 60 Stück/min gerade, Kurve 60% = 36/min. Alles Platzhalter. default_tiers: Stufen I-III, upgrade_cost = Anteil des Grundpreises. pipe: Rohrnetz – Inhalt pro Zelle, Durchfluss pro Netz (L/min), ab full_flow_cells Zellen sinkt der Durchfluss pro Zelle um flow_loss_per_cell bis min_flow_factor; Maschinen puffern machine_buffer_batches Rezeptmengen Flüssigkeit. pallet: Stück pro Palette nach Produktart, Liter pro Flüssigkeits-Palette. dock_link: Kopplung Ausgangs-Dock -> Eingangs-Dock einer anderen Fabrik (Testareal): Fahrzeit in Sekunden, höchstens buffer_items Stücke/Paletten unterwegs. warehouse: Paletten, die ein Dock ohne Band für Stapler bereithält (dock_pallet_queue), wie viele Paletten ein Ausgangs-Dock gleichzeitig vorgemerkt bekommt (dock_reservations), Wartezeit bis ein Stapler eine andere Route sucht (reroute_after_s). floors: höchstens max Stockwerke pro Fabrik (inkl. Erdgeschoss), ein Stockwerk kostet cost_per_cell pro Rasterzelle (Büro-Stockwerk: office_cost_factor davon, eingerichtet), height_m Abstand in der Ansicht. save: automatisch speichern alle autosave_s Sekunden (Echtzeit). power: Strombedarf einer Maschine beim Arbeiten = power_kw aus ihren Daten oder kw_per_cell × Zellen, Stufen ziehen speed^tier_exponent mal so viel; im Testareal ist jede Fabrik automatisch angeschlossen. belt.crossing_speed_factor: Band-Kreuzung im Verhältnis zum geraden Band. trader: Händler-Notausgang (Verkauf aus dem Lager). Fester Preis pro Stück (Flüssigkeit: pro Liter): Rohstoffe raw_price bzw. raw_price_liquid_l, sonst (Wert der Zutaten + craft_time × per_craft_second) × markup, geteilt durch die Ausgabemenge, über die billigste Maschine; ein Produkt kann mit \"price\" einen eigenen Preis haben. Der Händler zahlt sell_factor davon (80 % wie im Konzept).",
   "cell_size_m": 2.0,
   "start_money": 50000,
   "power": {
@@ -71,9 +71,17 @@
   "floors": {
     "max": 4,
     "cost_per_cell": 20,
+    "office_cost_factor": 0.6,
     "height_m": 6.0
   },
   "save": {
     "autosave_s": 300
+  },
+  "trader": {
+    "sell_factor": 0.8,
+    "raw_price": 4.0,
+    "raw_price_liquid_l": 0.05,
+    "per_craft_second": 1.0,
+    "markup": 1.2
   }
 }

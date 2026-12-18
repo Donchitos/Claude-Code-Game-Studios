@@ -26,6 +26,9 @@ var tracks: Dictionary = {}     ## Vector2i -> true (forklift track cells)
 var racks: Dictionary = {}      ## int -> SimRack
 var decor: Dictionary = {}      ## int -> {"id", "def", "origin": Vector2i, "rotation", "size": Vector2i} (cosmetic only)
 var warehouse: ForkliftSystem
+## Cosmetic office floor (concept "Mehrstöckige Fabriken": Büro,
+## Pausenraum): no production, only decor may be built here.
+var office := false
 var occupancy: Dictionary = {}  ## Vector2i -> {"kind": "machine"|"dock"|"belt"|"crossing"|"converter"|"track"|"rack"|"decor", "id": int}
 var _next_id := 1
 var _belt_order: Array[Vector2i] = []
@@ -61,6 +64,8 @@ func placement_error(def_id: String, origin: Vector2i, rotation: int) -> String:
 	var def := reg.get_def(def_id)
 	if def.is_empty() and def_id != SPAWNBOX_ID:
 		return "Unbekannter Bautyp"
+	if office and reg.logistics_kind(def_id) != "decor":
+		return "Büro-Stockwerk: nur Einrichtung (Kategorie Deko)"
 	if reg.logistics_kind(def_id) == "pipe":
 		return _pipe_error(origin)
 	if reg.logistics_kind(def_id) == "forklift":

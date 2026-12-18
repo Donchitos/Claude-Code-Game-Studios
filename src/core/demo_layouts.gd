@@ -55,7 +55,8 @@ static func steel_chain(world: WorldSim, plot: FactoryPlot) -> String:
 ## The steel chain inside a furnished hall: office corner (glass office,
 ## break room, lockers, waiting area, plants) and a yard strip with
 ## containers, water tower, silo, chimney, air conditioning and barriers
-## (concept "Deko-Elemente"). Needs a plot of at least 20x20.
+## (concept "Deko-Elemente"), plus a furnished office floor (OG 1) on top.
+## Needs a plot of at least 20x20.
 static func furnished_hall(world: WorldSim, plot: FactoryPlot) -> String:
 	if plot.sim.size.x < 20 or plot.sim.size.y < 20:
 		return "Braucht mindestens ein mittleres Grundstück."
@@ -74,7 +75,14 @@ static func furnished_hall(world: WorldSim, plot: FactoryPlot) -> String:
 		["deko_klimageraet", Vector2i(9, 17), 0], ["deko_warnbake", Vector2i(5, 11), 0],
 		["deko_warnbake", Vector2i(6, 11), 0], ["deko_bodenpfeil", Vector2i(11, 11), 0],
 		["deko_bodenpfeil", Vector2i(11, 12), 1],
-	])
+	]) + _office_on_top(world, plot)
+
+
+## Adds the furnished office floor (OG 1) and goes back to the ground floor.
+static func _office_on_top(world: WorldSim, plot: FactoryPlot) -> String:
+	var err := world.add_floor(plot, true)
+	plot.current_floor = 0
+	return err
 
 
 ## Every decor piece taken over from the building kit (baukasten/), packed

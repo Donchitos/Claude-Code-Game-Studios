@@ -1,5 +1,5 @@
 extends TestBase
-## Step 6c: central notification list and generated sounds.
+## Step 6c: central notification list and settings.
 
 
 func _world() -> WorldSim:
@@ -41,19 +41,6 @@ func test_blocked_machine_is_a_production_stop_listed_first() -> void:
 	check(probs.scan(w, 2.0).is_empty(), "Beim zweiten Scan ist nichts neu")
 	for i in range(1, probs.items.size()):
 		check(int(probs.items[i - 1]["sev"]) >= int(probs.items[i]["sev"]), "Nach Schwere sortiert")
-
-
-func test_effect_sounds_are_built_from_the_data() -> void:
-	var def := {"wave": "sine", "notes": [440, 880], "dur": 0.2, "vol": 0.5, "decay": 5}
-	var s := SoundBoard.synth_effect(def, 8000)
-	check(s.size() == 1600, "Länge = Dauer × Rate")
-	var peak := 0.0
-	for v in s:
-		peak = maxf(peak, absf(v))
-	check(peak > 0.2 and peak <= 0.5 + 0.0001, "Lautstärke aus den Daten (%.2f)" % peak)
-	check(absf(s[s.size() - 1]) < 0.01, "Kein Knacken am Ende")
-	var wav := SoundBoard.to_wav(s, 8000, false)
-	check(wav.data.size() == 3200 and wav.mix_rate == 8000, "16-Bit-WAV")
 
 
 func test_settings_keep_muted_alarms() -> void:

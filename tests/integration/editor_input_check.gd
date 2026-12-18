@@ -100,7 +100,7 @@ func _initialize() -> void:
 	# Floors: "+ Stockwerk" in the floor panel, build a vertical belt from
 	# EG, then click on OG 1 (the click plane rises with the floor).
 	var hud2: Node = main.get("_hud")
-	hud2.emit_signal("floor_add_requested")
+	hud2.emit_signal("floor_add_requested", false)
 	_check(plot.floors.size() == 2 and plot.current_floor == 1, "+ Stockwerk baut OG 1 und zeigt es")
 	main.call("_on_action", "floor_down")
 	_check(plot.current_floor == 0, "Bild ab: zurück ins EG")

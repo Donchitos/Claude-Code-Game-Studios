@@ -50,12 +50,17 @@ static func floor_name(i: int) -> String:
 	return "EG" if i == 0 else "OG %d" % i
 
 
-## Adds a floor on top. Returns "" or an error text (money is the caller's).
-func add_floor(max_floors: int) -> String:
+## Adds a floor on top; [param office] makes it a cosmetic office floor,
+## which must stay the top one. Returns "" or an error text (money is the
+## caller's).
+func add_floor(max_floors: int, office: bool = false) -> String:
 	if floors.size() >= max_floors:
 		return "Höchstens %d Stockwerke" % max_floors
+	if floors[-1].office:
+		return "Über dem Büro-Stockwerk geht es nicht weiter"
 	floors.append(FactorySim.new(floors[0].reg, floors[0].size))
 	floors[-1].time = floors[0].time
+	floors[-1].office = office
 	return ""
 
 
@@ -64,7 +69,12 @@ func remove_top_floor() -> String:
 	if floors.size() <= 1:
 		return "Das Erdgeschoss bleibt"
 	var top := floors[-1]
-	if not top.occupancy.is_empty() or not top.pipes.is_empty():
+	var only_decor := true
+	for c: Vector2i in top.occupancy:
+		if String(top.occupancy[c]["kind"]) != "decor":
+			only_decor = false
+	# An office floor goes with its furniture; a production floor must be empty.
+	if not (top.office and only_decor) and (not top.occupancy.is_empty() or not top.pipes.is_empty()):
 		return "Das oberste Stockwerk ist nicht leer"
 	floors.pop_back()
 	current_floor = mini(current_floor, floors.size() - 1)
@@ -76,6 +86,8 @@ func remove_top_floor() -> String:
 func vertical_error(def_id: String, cell: Vector2i, lower: int) -> String:
 	if lower + 1 >= floors.size():
 		return "Erst ein Stockwerk darüber bauen"
+	if floors[lower + 1].office:
+		return "Ins Büro-Stockwerk führt keine Förderung"
 	for f in [lower, lower + 1]:
 		var e := floors[f].placement_error(def_id, cell, 0)
 		if not e.is_empty():

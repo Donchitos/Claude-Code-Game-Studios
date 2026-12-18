@@ -147,6 +147,22 @@ Beispiele bauen, dann Tab drücken (Live-Modus):
 - Richtung: zuerst rauf. Verbindung anklicken → "Richtung umdrehen"
   (Ware, die gerade unterwegs ist, geht dabei verloren).
 - Blueprints nehmen alle Stockwerke und Verbindungen mit.
+- "+ Stockwerk" → "Büro-Stockwerk" baut ein Büro obendrauf (60 % vom Stockwerk-Preis):
+  schon eingerichtet mit Büro-Kabinen, Pausenraum, Spinden, Wartebereich,
+  Pflanzen und Klimageräten. Dort geht nur Deko, keine Maschinen und keine
+  Verbindungen hinein. Es bleibt das oberste Stockwerk und lässt sich samt
+  Einrichtung wieder abreissen. `/demo halle` hat eins im OG 1.
+
+### Händler (wenn das Lager voll ist)
+- Unten rechts "Händler": alle freien Paletten in den Regalen der Fabrik
+  (alle Stockwerke), je Ware "1 verkaufen" oder "Alle". Beim Klick auf ein
+  Regal gibt es dieselben Knöpfe nur für dieses Regal.
+- Jedes Produkt hat einen festen Preis: Rohstoffe 4 $ pro Stück (Flüssiges
+  0.05 $ pro Liter), alles andere aus dem Wert der Zutaten plus Maschinenzeit,
+  mal 1.2. Der Händler zahlt 80 % davon. Werte in `factory_balance.json`
+  unter `trader`; ein Produkt kann mit `"price"` einen eigenen Preis haben.
+- Paletten, die ein Stapler schon abholt, bleiben liegen.
+- Konsole: `/sell <produkt> [anzahl]`, `/preis <produkt>`.
 
 ### Meldungen, Sound, Einstellungen
 - "Meldungen" unten rechts listet Probleme in laufenden Fabriken, das
@@ -155,11 +171,25 @@ Beispiele bauen, dann Tab drücken (Live-Modus):
   die halbe Minute auf eine Zutat), Warnungen (Stapler ohne Auftrag,
   Abholort ohne Stapler). Klick springt hin und wählt die Stelle aus. Die
   Liste nennt nur das Problem, nie die Lösung.
-- Töne: Bauen, Abreissen, Alarm bei neuen Problemen, erste Lieferung eines
-  Produkts; dazu ruhige Hintergrundmusik. Alles Platzhalter, im Spiel aus
-  `assets/data/factory_sounds.json` erzeugt.
-- "Einstellungen": Lautstärke Effekte und Musik, Vollbild, Schatten,
-  Alarm-Ton pro Meldungsart an/aus. Gespeichert in `user://settings.json`.
+- Effekte: Bauen (Bänder und Rohre klingen eigen), Abreissen, Drehen (R),
+  Ausbau, neues Stockwerk, Fehler, Alarm bei neuen Problemen, erste Lieferung
+  eines Produkts. Knöpfe klicken leise.
+- Fabrik-Klang: laufende Maschinen in der Nähe der Kamera brummen im Raum,
+  je nach Art (Ofen, Presse, Chemie, Säge, Textil, Lebensmittel, Elektronik,
+  Montage, Mineralien, Turbine, Motor); am Ende eines Arbeitsgangs gibt es
+  einen Schlag, ein Zischen oder ein Klirren. Höchstens 10 Maschinen auf
+  einmal, die nächsten. Dazu Bänder mit Ware, fahrende Stapler (Heben,
+  Rückfahr-Piepen), ab und zu ein Lastwagen oder Zug an aktiven Docks,
+  Hallenklang und Wind (lauter beim Herauszoomen). Im Edit-Modus ist es
+  still, weil die Zeit steht.
+- Musik: drei ruhige Stücke (Frühschicht, Fliessband, Nachtschicht),
+  gemischt, mit Pausen dazwischen.
+- Alle Klänge sind selbst erzeugt: `python3 tools/audio/make_sounds.py` und
+  `make_music.py` bauen die Dateien in `assets/audio/` neu. Welche Datei wo
+  klingt und wie laut, steht in `assets/data/factory_sounds.json`.
+- "Einstellungen": Lautstärke Gesamt, Effekte, Fabrik, Musik und Klicks,
+  Vollbild, Schatten, Alarm-Ton pro Meldungsart an/aus. Gespeichert in
+  `user://settings.json`.
 - Das Baumenü zeigt oben "Zuletzt verwendet" (die letzten 6 Bauteile).
 
 ### Zug-Docks, Band-Kreuzungen, Strom
