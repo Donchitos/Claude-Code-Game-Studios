@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "_doc": "Fabrik-Grundstücke im Testareal (Zellen à 2x2 m).",
+  "plot_sizes": [
+    { "id": "klein",  "name": "Klein",  "size": [10, 10], "cost": 0 },
+    { "id": "mittel", "name": "Mittel", "size": [20, 20], "cost": 0 },
+    { "id": "gross",  "name": "Gross",  "size": [30, 30], "cost": 0 }
+  ],
+  "start_plot": "mittel",
+  "plot_gap_cells": 4
+}

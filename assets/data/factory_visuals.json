@@ -1,0 +1,925 @@
+{
+  "schema_version": 1,
+  "_doc": "Baukasten-Bauformen pro Sektor (bis echte .glb-Modelle da sind). size/pos: x und z als Anteil der Grundfläche (-0.5..0.5), y in Metern. color: base, dark, light, accent (= Farbe des Hauptprodukts) oder #hex. min_tier: Teil erscheint erst ab Stufe II (1) bzw. III (2). Zylinder: size[0] = Durchmesser als Anteil der kleineren Seite.",
+  "palette": {
+    "metall": {
+      "base": "#4c5259",
+      "dark": "#33373d",
+      "light": "#7d858e"
+    },
+    "mineral": {
+      "base": "#6e665c",
+      "dark": "#4a443d",
+      "light": "#a39886"
+    },
+    "chemie": {
+      "base": "#a3abb3",
+      "dark": "#6f7a84",
+      "light": "#c2c8ce"
+    },
+    "elektronik": {
+      "base": "#aeb5bd",
+      "dark": "#3c4652",
+      "light": "#cdd2d7"
+    },
+    "fahrzeug": {
+      "base": "#3f4955",
+      "dark": "#262c33",
+      "light": "#e0a030"
+    },
+    "lebensmittel": {
+      "base": "#9aa3ab",
+      "dark": "#7d868f",
+      "light": "#bfc6cc"
+    },
+    "holz_textil": {
+      "base": "#7b5f45",
+      "dark": "#4b3a2b",
+      "light": "#b8a27f"
+    },
+    "schwerbau": {
+      "base": "#56616b",
+      "dark": "#353c43",
+      "light": "#b0b7bd"
+    }
+  },
+  "templates": {
+    "metall": [
+      {
+        "shape": "box",
+        "size": [
+          0.92,
+          1.2,
+          0.92
+        ],
+        "pos": [
+          0,
+          0.6,
+          0
+        ],
+        "color": "base"
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.5,
+          1.0,
+          0.6
+        ],
+        "pos": [
+          -0.15,
+          1.7,
+          0
+        ],
+        "color": "light"
+      },
+      {
+        "shape": "cylinder",
+        "size": [
+          0.18,
+          3.2,
+          0
+        ],
+        "pos": [
+          0.32,
+          2.2,
+          0.3
+        ],
+        "color": "dark"
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.25,
+          0.4,
+          0.25
+        ],
+        "pos": [
+          0.3,
+          1.4,
+          -0.3
+        ],
+        "color": "accent"
+      },
+      {
+        "shape": "cylinder",
+        "size": [
+          0.18,
+          3.8,
+          0
+        ],
+        "pos": [
+          0.32,
+          2.5,
+          -0.05
+        ],
+        "color": "dark",
+        "min_tier": 1
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.3,
+          0.6,
+          0.3
+        ],
+        "pos": [
+          -0.3,
+          2.5,
+          -0.25
+        ],
+        "color": "dark",
+        "min_tier": 2
+      }
+    ],
+    "mineral": [
+      {
+        "shape": "box",
+        "size": [
+          0.92,
+          1.0,
+          0.92
+        ],
+        "pos": [
+          0,
+          0.5,
+          0
+        ],
+        "color": "base"
+      },
+      {
+        "shape": "cylinder",
+        "size": [
+          0.55,
+          2.6,
+          0
+        ],
+        "pos": [
+          -0.18,
+          2.3,
+          0
+        ],
+        "color": "light"
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.35,
+          1.2,
+          0.5
+        ],
+        "pos": [
+          0.28,
+          1.6,
+          0.1
+        ],
+        "color": "dark"
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.2,
+          0.3,
+          0.2
+        ],
+        "pos": [
+          0.3,
+          1.15,
+          -0.35
+        ],
+        "color": "accent"
+      },
+      {
+        "shape": "cylinder",
+        "size": [
+          0.4,
+          2.0,
+          0
+        ],
+        "pos": [
+          0.25,
+          2.0,
+          -0.25
+        ],
+        "color": "light",
+        "min_tier": 1
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.9,
+          0.2,
+          0.1
+        ],
+        "pos": [
+          0,
+          3.2,
+          0
+        ],
+        "color": "dark",
+        "min_tier": 2
+      }
+    ],
+    "chemie": [
+      {
+        "shape": "box",
+        "size": [
+          0.92,
+          0.6,
+          0.92
+        ],
+        "pos": [
+          0,
+          0.3,
+          0
+        ],
+        "color": "dark"
+      },
+      {
+        "shape": "cylinder",
+        "size": [
+          0.42,
+          2.4,
+          0
+        ],
+        "pos": [
+          -0.24,
+          1.8,
+          -0.2
+        ],
+        "color": "base"
+      },
+      {
+        "shape": "cylinder",
+        "size": [
+          0.42,
+          2.0,
+          0
+        ],
+        "pos": [
+          0.24,
+          1.6,
+          -0.2
+        ],
+        "color": "base"
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.85,
+          0.12,
+          0.06
+        ],
+        "pos": [
+          0,
+          2.1,
+          0.12
+        ],
+        "color": "light"
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.5,
+          0.9,
+          0.35
+        ],
+        "pos": [
+          0,
+          1.05,
+          0.25
+        ],
+        "color": "light"
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.2,
+          0.25,
+          0.2
+        ],
+        "pos": [
+          0,
+          1.62,
+          0.25
+        ],
+        "color": "accent"
+      },
+      {
+        "shape": "cylinder",
+        "size": [
+          0.3,
+          2.8,
+          0
+        ],
+        "pos": [
+          0.3,
+          2.0,
+          0.3
+        ],
+        "color": "base",
+        "min_tier": 1
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.06,
+          0.12,
+          0.85
+        ],
+        "pos": [
+          -0.3,
+          2.6,
+          0
+        ],
+        "color": "light",
+        "min_tier": 2
+      }
+    ],
+    "elektronik": [
+      {
+        "shape": "box",
+        "size": [
+          0.94,
+          1.1,
+          0.94
+        ],
+        "pos": [
+          0,
+          0.55,
+          0
+        ],
+        "color": "base"
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.94,
+          0.08,
+          0.2
+        ],
+        "pos": [
+          0,
+          1.14,
+          0.3
+        ],
+        "color": "dark"
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.3,
+          0.35,
+          0.3
+        ],
+        "pos": [
+          -0.25,
+          1.28,
+          -0.2
+        ],
+        "color": "light"
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.3,
+          0.35,
+          0.3
+        ],
+        "pos": [
+          0.15,
+          1.28,
+          -0.2
+        ],
+        "color": "light",
+        "min_tier": 1
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.6,
+          0.05,
+          0.05
+        ],
+        "pos": [
+          0,
+          0.8,
+          0.48
+        ],
+        "color": "accent"
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.2,
+          0.5,
+          0.2
+        ],
+        "pos": [
+          0.33,
+          1.35,
+          -0.25
+        ],
+        "color": "dark",
+        "min_tier": 2
+      }
+    ],
+    "fahrzeug": [
+      {
+        "shape": "box",
+        "size": [
+          0.96,
+          0.4,
+          0.5
+        ],
+        "pos": [
+          0,
+          0.2,
+          0
+        ],
+        "color": "dark"
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.96,
+          2.4,
+          0.06
+        ],
+        "pos": [
+          0,
+          1.2,
+          -0.4
+        ],
+        "color": "base"
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.06,
+          2.4,
+          0.86
+        ],
+        "pos": [
+          -0.46,
+          1.2,
+          0
+        ],
+        "color": "base"
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.06,
+          2.4,
+          0.86
+        ],
+        "pos": [
+          0.46,
+          1.2,
+          0
+        ],
+        "color": "base"
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.96,
+          0.18,
+          0.12
+        ],
+        "pos": [
+          0,
+          2.45,
+          0.38
+        ],
+        "color": "light"
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.96,
+          0.18,
+          0.12
+        ],
+        "pos": [
+          0,
+          2.45,
+          -0.38
+        ],
+        "color": "light"
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.22,
+          0.45,
+          0.3
+        ],
+        "pos": [
+          -0.25,
+          0.62,
+          0
+        ],
+        "color": "accent"
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.22,
+          0.45,
+          0.3
+        ],
+        "pos": [
+          0.2,
+          0.62,
+          0
+        ],
+        "color": "accent"
+      },
+      {
+        "shape": "cylinder",
+        "size": [
+          0.08,
+          1.4,
+          0
+        ],
+        "pos": [
+          -0.05,
+          1.6,
+          0.25
+        ],
+        "color": "light",
+        "min_tier": 1
+      },
+      {
+        "shape": "cylinder",
+        "size": [
+          0.08,
+          1.4,
+          0
+        ],
+        "pos": [
+          0.35,
+          1.6,
+          0.25
+        ],
+        "color": "light",
+        "min_tier": 2
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.1,
+          0.8,
+          0.1
+        ],
+        "pos": [
+          0.05,
+          2.0,
+          0
+        ],
+        "color": "light"
+      }
+    ],
+    "lebensmittel": [
+      {
+        "shape": "box",
+        "size": [
+          0.92,
+          0.9,
+          0.6
+        ],
+        "pos": [
+          0,
+          0.45,
+          0.18
+        ],
+        "color": "light"
+      },
+      {
+        "shape": "cylinder",
+        "size": [
+          0.4,
+          2.6,
+          0
+        ],
+        "pos": [
+          -0.25,
+          1.3,
+          -0.28
+        ],
+        "color": "base"
+      },
+      {
+        "shape": "cylinder",
+        "size": [
+          0.4,
+          2.6,
+          0
+        ],
+        "pos": [
+          0.25,
+          1.3,
+          -0.28
+        ],
+        "color": "base",
+        "min_tier": 1
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.6,
+          0.06,
+          0.4
+        ],
+        "pos": [
+          0,
+          0.93,
+          0.18
+        ],
+        "color": "dark"
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.2,
+          0.2,
+          0.2
+        ],
+        "pos": [
+          0.3,
+          1.05,
+          0.3
+        ],
+        "color": "accent"
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.12,
+          0.8,
+          0.12
+        ],
+        "pos": [
+          0,
+          1.5,
+          0.3
+        ],
+        "color": "dark",
+        "min_tier": 2
+      }
+    ],
+    "holz_textil": [
+      {
+        "shape": "box",
+        "size": [
+          0.92,
+          1.4,
+          0.92
+        ],
+        "pos": [
+          0,
+          0.7,
+          0
+        ],
+        "color": "base"
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.96,
+          0.25,
+          0.55
+        ],
+        "pos": [
+          0,
+          1.5,
+          -0.2
+        ],
+        "color": "dark"
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.96,
+          0.25,
+          0.55
+        ],
+        "pos": [
+          0,
+          1.5,
+          0.2
+        ],
+        "color": "dark"
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.25,
+          0.35,
+          0.25
+        ],
+        "pos": [
+          0.3,
+          1.8,
+          0
+        ],
+        "color": "accent"
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.2,
+          1.0,
+          0.2
+        ],
+        "pos": [
+          -0.3,
+          2.0,
+          0
+        ],
+        "color": "light",
+        "min_tier": 1
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.5,
+          0.3,
+          0.3
+        ],
+        "pos": [
+          0,
+          0.15,
+          0.55
+        ],
+        "color": "light",
+        "min_tier": 2
+      }
+    ],
+    "schwerbau": [
+      {
+        "shape": "box",
+        "size": [
+          0.96,
+          0.5,
+          0.96
+        ],
+        "pos": [
+          0,
+          0.25,
+          0
+        ],
+        "color": "dark"
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.06,
+          3.6,
+          0.06
+        ],
+        "pos": [
+          -0.45,
+          2.05,
+          -0.45
+        ],
+        "color": "light"
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.06,
+          3.6,
+          0.06
+        ],
+        "pos": [
+          0.45,
+          2.05,
+          -0.45
+        ],
+        "color": "light"
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.06,
+          3.6,
+          0.06
+        ],
+        "pos": [
+          -0.45,
+          2.05,
+          0.45
+        ],
+        "color": "light"
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.06,
+          3.6,
+          0.06
+        ],
+        "pos": [
+          0.45,
+          2.05,
+          0.45
+        ],
+        "color": "light"
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.96,
+          0.2,
+          0.96
+        ],
+        "pos": [
+          0,
+          3.9,
+          0
+        ],
+        "color": "base"
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.5,
+          1.2,
+          0.5
+        ],
+        "pos": [
+          0,
+          1.1,
+          0
+        ],
+        "color": "accent"
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.1,
+          0.8,
+          0.1
+        ],
+        "pos": [
+          0.1,
+          3.3,
+          0
+        ],
+        "color": "dark",
+        "min_tier": 1
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.3,
+          0.3,
+          0.3
+        ],
+        "pos": [
+          -0.25,
+          0.65,
+          0.3
+        ],
+        "color": "base",
+        "min_tier": 2
+      }
+    ]
+  },
+  "scene": {
+    "_doc": "Licht und Boden (ruhiger, heller Industrie-Look laut Konzept). Farben als #hex.",
+    "sky_top": "#7f93a6",
+    "sky_horizon": "#c9d2da",
+    "ground_horizon": "#8a9096",
+    "ground_bottom": "#4a4f55",
+    "ambient_energy": 0.35,
+    "sun_color": "#fff3e2",
+    "sun_energy": 0.8,
+    "sun_pitch": -52,
+    "sun_yaw": -35,
+    "shadow_blur": 1.5,
+    "ground": "#2f3337",
+    "floor": "#5a5e63",
+    "floor_edit": "#53606b",
+    "floor_line": "#474b50",
+    "floor_edge": "#7d7250",
+    "exposure": 0.9
+  },
+  "hall": {
+    "_doc": "Fabrikhalle um jedes Stockwerk: eine Wand pro Randzelle (über Docks ein Tor, alle window_every Zellen ein Fensterfeld), Stützen alle column_every Zellen, Dachbinder alle truss_every Zellen quer über die Halle, eine Hängelampe alle lamp_every Zellen an jedem Binder. cutaway: Wände auf der Kameraseite ausblenden. facade: Fassade der Hallenwände: \"\" (grau), \"klinker\" oder \"paneel\".",
+    "enabled": true,
+    "column_every": 3,
+    "window_every": 4,
+    "truss_every": 5,
+    "lamp_every": 4,
+    "cutaway": true,
+    "facade": "paneel"
+  },
+  "goods": {
+    "_doc": "Ware: pallet_load_scale = Vergrösserung des Produktmodells auf einer Palette.",
+    "pallet_load_scale": 1.5
+  }
+}

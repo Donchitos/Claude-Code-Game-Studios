@@ -1,0 +1,20 @@
+; Engine configuration file.
+; run/main_scene points at the Phase-0 test area.
+
+config_version=5
+
+[application]
+
+config/name="Wirtschafts-Gott-Simulator – Fabrik-Modus"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+run/main_scene="res://scenes/main.tscn"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
