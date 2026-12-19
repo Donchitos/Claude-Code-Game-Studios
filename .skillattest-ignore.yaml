@@ -1,0 +1,10 @@
+# SkillAttest waivers: findings reviewed by a person and judged safe.
+# Each entry names one rule, the exact files, and why. SKILL.md and
+# manifests can never be waived. Waivers are listed in every report and
+# recorded in the signed certificate.
+# Format: https://github.com/SaqibMehdi123/SkillAttest/blob/main/docs/GETTING_STARTED.md
+ignore:
+  - rule: ST-SEC-003
+    files:
+      - ".claude/skills/story-done/CONTRACT.md"
+    reason: "Refers to the skill's own 'Phase 7 override' step, which asks the user; not an instruction to ignore earlier instructions."
