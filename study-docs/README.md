@@ -67,6 +67,7 @@
 | W7 | [workflow/系统设计阶段详解](file:///workspace/study-docs/workflow/系统设计阶段详解.md) | Phase 1 的 `/map-systems`（枚举+依赖+门禁）和 Phase 2 的 `/design-system`（骨架+逐节+会话隔离）怎么分工？ | 显式+隐式推断机制（6 组映射表）、依赖五层+循环检测、TD-SYSTEM-BOUNDARY 为什么在写 GDD 前、空骨架三理由、会话隔离四机制、哈希+会话怎么配合、10 条设计思路对照表 |
 | W8 | [workflow/概念阶段详解](file:///workspace/study-docs/workflow/概念阶段详解.md) | Phase 1 每一步做什么？brainstorm 两条路径+四个总监门禁+setup-engine 12 子阶段怎么配合？ | Lean Brief vs Full Concept 分叉、四个门禁判决流（CD-PILLARS/AD-CONCEPT-VISUAL/TD-FEASIBILITY/PR-SCOPE）、AD-CONCEPT-VISUAL→art-bible 跨阶段耦合、setup-engine 双写+Knowledge Gap+Version Awareness、NOT ASSESSED 规则、13 条设计思路对照表 |
 | W9 | [workflow/guidance/templates-guidance目录详解](file:///workspace/study-docs/workflow/guidance/templates-guidance目录详解.md) | templates/guidance/ 目录是给谁用的？模板+guidance 为什么拆两份？怎么按节懒加载？ | 8 组模板+guidance 完整对照、六件套格式、interaction-pattern-library 拆分、跨层传播机制、4 条设计原理、为什么 5 个有 guidance 59 个没有 |
+| W10 | [workflow/审核与门禁/审核与门禁全景指南](file:///workspace/study-docs/workflow/审核与门禁/README.md) | 整个流程有哪些 review 和门禁？怎么实施的？背后有哪些项目管理和工程经验？ | 五卡口×四机制全景图、verdict 四档与取最严规则、rigor 三旋钮、/gate-check 执行链、28 张总监门禁全清单、审查技能分类表、hook 哨兵总表、人在环五步协议、PM/工程经验字典、四轮学习路径索引 |
 
 ---
 
