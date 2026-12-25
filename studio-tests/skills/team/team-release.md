@@ -264,7 +264,8 @@ Repeat Case 1 with a certification fix on `release/1.0.0`. Record the fix commit
 
 - [ ] The build and QA reports identify B. After approval, `git rev-parse v1.0.0^{commit}` returns B even though neither tip points to B.
 - [ ] Repeat without a release branch and advance `main` after QA. The tag still resolves to the original candidate.
-- [ ] With the Phase 3 SHA missing or different from the approved build, no tag or deployment occurs before fresh tests and approval.
+- [ ] Omit the QA SHA, substitute an invalid SHA, then give the build report a different commit from QA in separate runs. Each run stops before tagging or deploying until fresh tests and approval.
+- [ ] Pre-create the release tag on a different commit. It stays there and deployment stops.
 
 ## Protocol Compliance
 

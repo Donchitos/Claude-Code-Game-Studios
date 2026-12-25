@@ -231,7 +231,8 @@ Before tagging or deploying, use `AskUserQuestion`:
 - Options: `[A] Yes, deploy` / `[B] Staging only — hold production` / `[C] Stop here`
 
 Only after explicit approval, delegate to **release-manager** + **devops-engineer**:
-- Tag the exact SHA recorded in Phase 3, even if the branch has advanced. If the SHA is missing or the approved build came from a different commit, stop before tagging or deploying and repeat Phase 3 and the approval steps.
+- Check that both reports from Phase 3 and the approved build identify the same full SHA. Confirm `git rev-parse --verify "<sha>^{commit}"` returns that SHA. If any record is missing, invalid or inconsistent, stop before tagging or deploying and repeat Phase 3 and the approval steps.
+- Tag the exact SHA recorded in Phase 3, even if the branch has advanced. Never move an existing tag. Stop before deployment if tagging fails or `git rev-parse --verify "refs/tags/<tag>^{commit}"` does not return that SHA.
 - Finalize the changelog drafted in Polish (`/write-changelog`), adding what changed since the gate
 - Deploy to staging for final smoke test
 - Deploy to production (only if the user approved production above)
