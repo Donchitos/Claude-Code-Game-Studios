@@ -46,7 +46,7 @@ session's model.
 | `world-builder` | World/lore design | World rules, faction design, history, geography |
 | `qa-tester` | Test execution | Writing test cases, bug reports, test checklists |
 | `performance-analyst` | Performance | Profiling, optimization recs, memory analysis |
-| `devops-engineer` | Build/deploy | CI/CD, build scripts, version control workflow |
+| `devops-engineer` | Build/deploy | CI/CD, build scripts, version control workflow, release tag verification |
 | `analytics-engineer` | Telemetry | Event tracking, dashboards, A/B test design |
 | `ux-designer` | UX flows | User flows, wireframes, accessibility, input handling |
 | `prototyper` | Rapid prototyping | Throwaway prototypes, mechanic testing, feasibility validation |

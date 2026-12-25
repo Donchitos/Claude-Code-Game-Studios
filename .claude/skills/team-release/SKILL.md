@@ -163,12 +163,14 @@ Delegate to **producer**:
 
 ### Phase 2: Release Candidate
 Delegate to **release-manager**:
-- Bump version numbers in all relevant files on `main`; the commit carrying the bump is the release candidate. Development is trunk-based — a release is a tag on `main` (applied in Phase 6), not a branch
+- Bump version numbers in all relevant files on `main`; the commit carrying the bump is the release candidate.
 - Confirm the release checklist from Polish (`/release-checklist`, run before `/gate-check release`) is complete for this candidate; run it now only if none exists
 - Cut a `release/[version]` branch from the candidate only if this release needs stabilising (a freeze, platform certification) — bug fixes only there, and every fix lands on `main` as well
 - Output: release candidate commit (plus the `release/*` branch, if one was cut) and checklist
 
 ### Phase 3: Quality Gate (parallel)
+Record the full commit SHA of the stabilised tip of `release/[version]` if Phase 2 cut one, otherwise the Phase 2 candidate on `main`. Give every agent that same SHA to build and test. Include it in both the build and QA reports.
+
 Delegate in parallel:
 - **qa-lead**: Execute full regression test suite. Test all critical paths. Verify no open bugs at the severities `/gate-check release` blocks for this `workflow`: S1 at every tier, S2 and S3 too at `full`. Sign off on quality.
 - **devops-engineer**: Build release artifacts for all target platforms. Verify builds are clean and reproducible. Run automated tests in CI.
@@ -229,7 +231,8 @@ Before tagging or deploying, use `AskUserQuestion`:
 - Options: `[A] Yes, deploy` / `[B] Staging only — hold production` / `[C] Stop here`
 
 Only after explicit approval, delegate to **release-manager** + **devops-engineer**:
-- Tag the release in version control
+- Check that both reports from Phase 3 and the approved build identify the same full SHA. Confirm `git rev-parse --verify "<sha>^{commit}"` returns that SHA. If any record is missing, invalid or inconsistent, stop before tagging or deploying and repeat Phase 3 and the approval steps.
+- Tag the exact SHA recorded in Phase 3, even if the branch has advanced. Never move an existing tag. Stop before deployment if tagging fails or `git rev-parse --verify "refs/tags/<tag>^{commit}"` does not return that SHA.
 - Finalize the changelog drafted in Polish (`/write-changelog`), adding what changed since the gate
 - Deploy to staging for final smoke test
 - Deploy to production (only if the user approved production above)
