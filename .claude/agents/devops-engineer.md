@@ -91,9 +91,11 @@ names a different model, follow that one and say which you followed.
   a day or two through a pull request that passes CI. There is no long-lived
   integration branch beside `main`; unfinished work ships dark behind a
   feature flag rather than waiting on a branch.
-- A release is a tag on `main`. Cut a `release/*` branch from that commit only
+- Cut a `release/*` branch from the candidate on `main` only
   when a release needs stabilising (a freeze, platform certification): bug
   fixes only, and every fix lands on `main` as well (`/team-release`).
+  Tag the commit built and tested in Phase 3 on that branch, or the candidate
+  on `main` if no branch was cut. Use the recorded SHA even if the tip moves.
 - A `hotfix/*` branch starts from the release it fixes — its tag, or its
   `release/*` branch if one exists — and merges back to `main`, and to that
   `release/*` branch only if it exists; the patch release is tagged (`/hotfix`).

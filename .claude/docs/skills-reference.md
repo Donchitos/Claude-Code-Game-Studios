@@ -144,6 +144,8 @@ Coordinate multiple agents on a single feature area:
 | `/team-live-ops` | live-ops-designer + economy-designer + community-manager + analytics-engineer |
 | `/team-qa` | qa-lead + qa-tester + gameplay-programmer + producer |
 
+`/team-release` tags the commit built and tested in Phase 3, whether it came from `main` or a stabilisation branch.
+
 ## Overlap with Claude Code's bundled skills
 
 Claude Code ships its own skills, and one name collides with Claude Code Game Studios'.
