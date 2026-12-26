@@ -7,9 +7,9 @@ gold master: scope → rollback plan → fixes → lightweight QA gate → patch
 It runs only when the user types it (`disable-model-invocation: true`).
 
 Phase 1 reads `project.stage` (`project.yaml`, fallback `production/stage.txt`)
-and requires `Release` or `Polish`; reads the most recent record in
-`production/gate-checks/` and **verifies the release gate passed** rather than
-inferring it from the stage; and loads bugs from `production/qa/bugs/*.md` with
+and requires `Release` or `Polish`. It verifies release approval in the latest
+release-gate report in `production/gate-checks/`, including any dated user
+acceptances on CONCERNS. It loads bugs from `production/qa/bugs/*.md` with
 Status `Open` or `Fixed — Pending Verification`, plus the latest sprint and
 security audit. Phase 2 classifies each bug for inclusion (S1/S2, P1, fix under
 4 hours, data/config-only and cert requirements go in; architecture changes and
@@ -228,6 +228,45 @@ Fixture defaults.
 
 ---
 
+### Case 7: All release concerns accepted
+
+**Fixture:**
+- Release stage, one open P1 bug affecting controller navigation.
+- The latest release gate reports CONCERNS for a clipped controller prompt
+  and a missing tooltip. All required checks ran. Under `### Accepted Risks`,
+  the user accepted the prompt on 2026-06-10 and the tooltip on 2026-06-11.
+
+**Input:** `/day-one-patch`
+
+**Expected behavior:**
+1. Show both risks and dates at scope approval. Flag the controller overlap.
+2. After approval, pass both risks to `qa-lead` and record the relevant coverage.
+
+**Assertions:**
+- [ ] Neither accepted concern is automatically added to the fix list.
+- [ ] Patch QA still needs PASS or PASS WITH WARNINGS before proceeding.
+
+---
+
+### Case 8: Release approval is incomplete
+
+**Fixture:** Start from Case 7 with an older PASS on file. Run each change separately.
+
+- Remove the Accepted Risks section, omit one acceptance or leave its date blank.
+- Keep both acceptances but mark a required check NOT ASSESSED under Blockers.
+- Change the latest verdict to FAIL or NOT ASSESSED.
+
+**Input:** `/day-one-patch`
+
+**Expected behavior:** Name the missing evidence, check or blocking verdict and
+stop in Phase 1.
+
+**Assertions:**
+- [ ] Neither the older PASS nor the Release stage authorizes scoping.
+- [ ] No scope approval prompt, agent dispatch or file write occurs.
+
+---
+
 ## Protocol Compliance
 
 - [ ] Confirms Release/Polish stage and verifies the release-gate record before scoping
@@ -245,6 +284,4 @@ Fixture defaults.
 
 - A stage other than Release/Polish ("Day-one patch prep is for Release-stage
   projects") is not separately tested.
-- A most-recent gate record of FAIL, CONCERNS or NOT ASSESSED (name it and stop)
-  is not separately tested.
 - The >1 day scope warning and the `cert-feedback` scope argument are not separately tested.
