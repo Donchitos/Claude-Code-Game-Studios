@@ -145,9 +145,9 @@ First check the Test Framework package:
 `-runTests` does not fail — it hangs. If absent, ask to add
 `"com.unity.test-framework"` to `dependencies` at the version your editor
 bundles. Unity 6 releases bundle different ones — 1.6.0 in 6000.3.23f1, 1.5.1 in
-6000.1.0f1 — so read it rather than copy a number: on Windows it is the
+6000.1.0f1 — so read it rather than copy a number: it is the
 `version` in `Data/Resources/PackageManager/BuiltInPackages/com.unity.test-framework/package.json`
-under the folder that holds `Unity.exe`.
+under the folder that holds the editor executable (`Unity.exe` on Windows, `Unity` on Linux; 1.9.0 in 6000.7.1f1 on Linux).
 
 Create `Assets/Tests/EditMode/EditModeTests.asmdef` — unit tests, no Play Mode:
 ```json
