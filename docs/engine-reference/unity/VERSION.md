@@ -37,6 +37,18 @@ version-qualified claim** — `NOT DETERMINED` means the gap is unknown, not abs
 
 ## Newer Releases After the Pin (6.4 to 6.7)
 
+> **Updated 2026-12-26.** `changes-6.4-to-6.7.md` in this folder lists the compile
+> errors, behavior changes and deprecations for 6.4 to 6.7, from Unity's own upgrade
+> guides. Read it whenever the project's editor is newer than 6.3. The table below was
+> last refreshed 2026-10-17 and the 6.7 row was updated 2026-12-26.
+>
+> **Is 6.7 an LTS?** Sources disagree. Unity's 6.6 post called it "the 6.7 LTS", and the
+> version selector on the 6.7 docs labels 6000.7 "LTS". But Unity's support page
+> (https://unity.com/releases/unity-6/support), read 2026-12-26, still names 6.3 the
+> "Latest LTS release" (supported until December 2027) and gives no support dates for
+> 6.7. Treat 6.7's LTS status and support end date as unconfirmed until that page says
+> otherwise. The docs also list a 7000.0 beta; nothing read ties 6.7 to it.
+
 **The pin does not change: it stays Unity 6.3 LTS, the newest LTS.** These are
 Supported Update releases that shipped after it. Nothing else in this directory
 covers their APIs, so treat any 6.4+ API as unconfirmed until checked against
@@ -47,7 +59,7 @@ Unity's docs for that release. 6.0 LTS support ended in October 2026.
 | 6.4 | Mar 2026 | Reached end of life | ECS (Entities, Collections, Mathematics, Entities Graphics) ships as Core packages, Project Auditor built into the Editor, DirectStorage on Windows, `EntityId` replaces `InstanceID`, URP Compatibility Mode removed in favor of Render Graph |
 | 6.5 | Jun 2026 | Reached end of life | Entity unification (`InstanceID` to `EntityId`), Editor Lifecycle API toward a CoreCLR Editor, 2D (custom lights and shadows, `RenderSprite` API, Physics Core 2D), on-tile post-processing for mobile, Built-In Render Pipeline deprecated |
 | 6.6 | Sep 2026 | Supported until 6.7 ships | Final supported release of the Unity 6 family: Play Mode skips domain reloads by default for new projects, Content Directories, Build Analysis window, WebGPU as a production Web option |
-| 6.7 | Beta | Not released | 6000.7.0b1 on Sep 17, 2026, latest 6000.7.0b5 on Oct 15, 2026; Unity's 6.6 post calls it the 6.7 LTS |
+| 6.7 | Dec 2026 | Released: editor 6000.7.0f1 on Dec 9, 2026; 6000.7.1f1 seen in use | Navigation rewrite (`NavWorld`), Netcode 7 / NGO 3, obsolete audio APIs removed, Surface Cache GI, 2D Physics Core components. See `changes-6.4-to-6.7.md` |
 
 Dates and status, verified 2026-10-17: 6.4 (announced Mar 17, 2026; editor
 6000.4.0f1 Mar 18) https://discussions.unity.com/t/unity-6-4-is-now-available/1713245
@@ -121,5 +133,6 @@ October 2026, 6.3 LTS until December 2027).
 - Unity 6.4 announcement: https://discussions.unity.com/t/unity-6-4-is-now-available/1713245
 - Unity 6.5 announcement: https://discussions.unity.com/t/unity-6-5-is-now-available/1723176
 - Unity 6.6 announcement: https://discussions.unity.com/t/unity-6-6-is-now-available/1735357
+- Upgrade guides and What's new, 6.4 to 6.7: see the Sources list in `changes-6.4-to-6.7.md`
 - Editor release API: https://services.api.unity.com/unity/editor/release/v1/releases
 - C# API reference: https://docs.unity3d.com/6000.0/Documentation/ScriptReference/index.html

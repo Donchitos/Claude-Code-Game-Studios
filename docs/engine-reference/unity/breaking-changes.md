@@ -2,6 +2,8 @@
 
 **Last verified:** 2026-02-13
 
+> **Editor newer than 6.3?** This file covers 2022 LTS to 6.3. Also read `changes-6.4-to-6.7.md` in this folder for 6.4 to 6.7.
+
 This document tracks breaking API changes and behavioral differences between Unity 2022 LTS
 (likely in model training) and Unity 6.3 LTS (current version). Organized by risk level.
 

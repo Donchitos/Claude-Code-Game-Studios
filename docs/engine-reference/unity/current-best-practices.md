@@ -2,6 +2,8 @@
 
 **Last verified:** 2026-02-13
 
+> **Editor newer than 6.3?** Read `changes-6.4-to-6.7.md` in this folder too; some patterns below changed after 6.3.
+
 Modern Unity 6 patterns that may not be in the LLM's training data.
 These are production-ready recommendations as of Unity 6.3 LTS.
 

@@ -2,6 +2,8 @@
 
 **Last verified:** 2026-02-13
 
+> **Editor newer than 6.3?** This file covers 2022 LTS to 6.3. Also read `changes-6.4-to-6.7.md` in this folder for 6.4 to 6.7.
+
 Quick lookup table for deprecated APIs and their replacements.
 Format: **Don't use X** → **Use Y instead**
 
