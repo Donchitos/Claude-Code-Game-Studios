@@ -134,5 +134,6 @@ October 2026, 6.3 LTS until December 2027).
 - Unity 6.5 announcement: https://discussions.unity.com/t/unity-6-5-is-now-available/1723176
 - Unity 6.6 announcement: https://discussions.unity.com/t/unity-6-6-is-now-available/1735357
 - Upgrade guides and What's new, 6.4 to 6.7: see the Sources list in `changes-6.4-to-6.7.md`
+- Editor vs Unity CLI (`Unity` vs `unity`) and the official agent plugin: see `unity-cli.md`
 - Editor release API: https://services.api.unity.com/unity/editor/release/v1/releases
 - C# API reference: https://docs.unity3d.com/6000.0/Documentation/ScriptReference/index.html
