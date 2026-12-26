@@ -19,7 +19,7 @@ ships. It is a mini-sprint — not a hotfix, not a full sprint.
 - After the gold master build is locked (cert approved or launch candidate tagged)
 - When known bugs exist that are too risky to address in the gold master
 - When cert feedback requires minor fixes post-submission
-- When a pre-launch playtest surfaces must-fix issues after the release gate passed
+- When a pre-launch playtest surfaces must-fix issues after release approval
 
 **Day-one patch scope rules:**
 - Only P1/P2 bugs that are SAFE to fix quickly
@@ -35,7 +35,7 @@ ships. It is a mini-sprint — not a hotfix, not a full sprint.
 
 Read:
 - `project.stage` in `project.yaml` (fallback `production/stage.txt`) — confirm project is in Release stage
-- The most recent file in `production/gate-checks/` — read the release gate verdict
+- The most recent release-gate report in `production/gate-checks/`, including its checks and blockers
 - `production/qa/bugs/*.md` — load all bugs with Status: Open or Fixed — Pending Verification
 - `production/sprints/` most recent — understand what shipped
 - `production/security/security-audit-*.md` most recent — check for any open security items
@@ -43,22 +43,22 @@ Read:
 If the resolved stage (project.yaml → stage.txt) is not `Release` or `Polish`:
 > "Day-one patch prep is for Release-stage projects. Current stage: [stage]. This skill is not appropriate until you are approaching launch."
 
-**Check the premise, do not assume it.** This whole skill rests on there being a
-gold master that already passed a release gate — that premise is what justifies
-its lightweight QA pass instead of a full one. So verify it rather than inferring
-it from the stage value:
+**Verify release approval.** The stage alone cannot justify a lighter QA pass.
+Use the latest release-gate report for the gold master.
 
 - **No file in `production/gate-checks/`**, or none recording a release-gate
   verdict: report `Release gate: NOT ASSESSED — no gate-check record found`. Do
   not proceed silently. Say plainly that the reduced QA scope below is justified
   by a gate nobody can find, and ask whether to run `/gate-check` first or
   proceed with a full QA pass instead.
-- **The most recent record is FAIL, CONCERNS or NOT ASSESSED**: name it and stop.
-  A day-one patch on top of a build that never passed its gate is not a day-one
-  patch; it is the release gate, arriving late and scoped to the wrong changes.
-- `project.stage: Release` on its own does **not** establish this. The stage is a
-  claim about where the project is; the gate record is the evidence that it earned
-  the position.
+- **FAIL or NOT ASSESSED** — name the verdict and stop. Also stop if any
+  required check is NOT ASSESSED, even under a CONCERNS verdict. Name the
+  missing check and what would let it run.
+- **CONCERNS** — compare the concerns with `### Accepted Risks` in this same
+  report. Continue only if every concern has a dated, explicit acceptance
+  by the user and no required check is NOT ASSESSED. Otherwise name what is
+  missing and stop. An earlier report or a scope approval cannot fill the gap.
+- **PASS** — proceed to scoping.
 
 ---
 
@@ -85,6 +85,8 @@ Use `AskUserQuestion`:
 - Prompt: "Based on open bugs and cert feedback, here is the proposed day-one patch scope. Does this look right?"
 - Show: table of included bugs (ID, severity, description, estimated effort)
 - Show: table of deferred bugs (ID, severity, reason deferred)
+- Show any accepted release risks and their dates alongside the proposed scope.
+  Flag fixes that touch those risks. Acceptance alone adds no fixes to the patch.
 - Options: `[A] Approve this scope` / `[B] Adjust — I want to add or remove items` / `[C] No day-one patch needed`
 
 If [C]: output "No day-one patch required. Proceed to `/launch-checklist`." Stop.
@@ -143,14 +145,17 @@ For config/data-only fixes: make the change directly (no programmer agent needed
 
 ## Phase 5: Patch QA Gate
 
-This is a lightweight QA pass — not a full `/team-qa`. The patch is already QA-approved from the release gate; we are only re-verifying the changed areas.
+Verify the changed areas and any accepted risks they affect. Release approval
+never substitutes for patch QA.
 
 Spawn `qa-lead` via `Agent` with:
 - List of all changed files
 - List of bugs fixed (with verification status from Phase 4)
 - The smoke check scope for the affected systems
+- Any accepted release risks, their dates and which fixes could affect them
 
-Ask qa-lead to determine: **Is a targeted smoke check sufficient, or do any fixes touch systems that require a broader regression?**
+Ask qa-lead whether a targeted smoke check covers the fixes and affected risks
+or a broader regression is needed. Keep any full QA commitment from Phase 1.
 
 Run the required QA scope:
 - **Targeted smoke check** — run `/smoke-check` (it takes no system argument)
@@ -196,7 +201,8 @@ one, which is the worst possible audience for an unverified change.
 
 ## QA Sign-Off
 
-**QA scope**: [Targeted smoke / Broader regression]
+**Accepted release risks**: [each concern, acceptance date and relevant QA coverage, or "None"]
+**QA scope**: [Targeted smoke / Broader regression / Full QA]
 **Verdict**: [PASS / PASS WITH WARNINGS / NOT ASSESSED]
 **QA lead**: qa-lead agent
 **Date**: [date]

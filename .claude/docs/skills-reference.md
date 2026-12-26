@@ -117,7 +117,7 @@
 | `/write-changelog` | Auto-generate changelog from git commits and sprint data |
 | `/patch-notes` | Generate player-facing patch notes from git history and internal data |
 | `/hotfix` | Emergency fix workflow with audit trail, bypassing normal sprint process |
-| `/day-one-patch` | Prepare a focused day-one patch for known issues discovered after gold master but before or at public launch |
+| `/day-one-patch` | Prepare a focused patch after gold master. A CONCERNS gate requires dated user acceptance of every risk and no unassessed required checks. |
 
 ## Creative & Content
 
