@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check that Codex can discover this project's prototype skill."""
+"""Check that Codex can find this project's prototype skill."""
 
 import json
 import os
@@ -28,15 +28,15 @@ def isolated_env(profile):
 def check_rows(result, root, locations):
     rows = result.get('data')
     if not isinstance(rows, list) or len(rows) != len(locations):
-        raise CheckError('Codex did not return every requested location.')
+        raise CheckError('Codex did not return a result for every folder.')
     for location in locations:
         matches = [row for row in rows if isinstance(row, dict) and row.get('cwd') == str(location)]
         if (len(matches) != 1 or not isinstance(matches[0].get('errors'), list)
                 or matches[0]['errors'] or not isinstance(matches[0].get('skills'), list)):
-            raise CheckError('Codex reported a skill error or an ambiguous location.')
+            raise CheckError('Codex reported a skill error or an unclear result for a folder.')
         if any(not isinstance(item, dict) or item.get('scope') not in ('repo', 'system', 'admin')
                for item in matches[0]['skills']):
-            raise CheckError('Codex exposed user skills or an unknown scope; isolation is not confirmed.')
+            raise CheckError('Codex listed personal skills or an unknown scope; personal skills may not be kept out.')
         found = []
         for skill in matches[0]['skills']:
             if not isinstance(skill, dict) or skill.get('name') != 'prototype' or not skill.get('enabled'):
@@ -47,7 +47,7 @@ def check_rows(result, root, locations):
                 continue
             found.append(skill)
         if len(found) != 1:
-            raise CheckError('One enabled project prototype skill was not found at ' + str(location))
+            raise CheckError('Expected one enabled project prototype skill in ' + str(location))
 
 
 def main():
@@ -56,7 +56,7 @@ def main():
         return 2
     root = Path(sys.argv[1]).resolve()
     if not (root / '.claude/skills/prototype/SKILL.md').is_file() or not (root / 'docs').is_dir():
-        print('Choose a CCGS checkout with the prototype workflow and docs folder.', file=sys.stderr)
+        print('Choose a CCGS project folder with the prototype workflow and docs folder.', file=sys.stderr)
         return 2
     codex = shutil.which('codex')
     if not codex:
@@ -74,8 +74,8 @@ def main():
             check_rows(result, root, locations)
         finally:
             server.close()
-    print('PASS: Codex discovers the project prototype skill from the root and docs folder.')
-    print('This checks discovery only; it does not run the workflow or test a game.')
+    print('PASS: Codex finds the project prototype skill from the project and docs folders.')
+    print('This only checks if Codex finds the skill; it does not run the workflow or test a game.')
     return 0
 
 

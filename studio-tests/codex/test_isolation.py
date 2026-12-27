@@ -1,4 +1,4 @@
-"""Verify that the real Codex check does not load a simulated personal skill."""
+"""Check that the real Codex check does not load a sample personal skill."""
 
 import importlib.util
 import json

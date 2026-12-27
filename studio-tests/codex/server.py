@@ -1,4 +1,4 @@
-"""Use a short-lived Codex app-server for the discovery check."""
+"""Use a temporary Codex app-server to check for the skill."""
 
 import json
 import queue
@@ -26,7 +26,7 @@ class Server:
                 if not line:
                     break
                 if not line.endswith(b'\n'):
-                    raise CheckError('Codex returned an oversized message.')
+                    raise CheckError('Codex returned a message that was too large.')
                 self.messages.put(json.loads(line))
         except (OSError, ValueError, CheckError):
             self.messages.put({'read_error': True})
@@ -48,7 +48,7 @@ class Server:
             if not isinstance(message, dict) or message.get('read_error') or message.get('closed'):
                 raise CheckError('Codex closed the connection or sent invalid data.')
             if 'id' in message and 'method' in message:
-                raise CheckError('Codex requested interactive input.')
+                raise CheckError('Codex asked for a reply.')
             if message.get('id') == number:
                 if 'error' in message or not isinstance(message.get('result'), dict):
                     raise CheckError('Codex could not list the skills.')
@@ -68,5 +68,5 @@ class Server:
                 self.process.wait()
         self.reader.join(timeout=3)
         if self.reader.is_alive():
-            raise CheckError('Codex output remains open after the server stopped.')
+            raise CheckError('Codex output is still open after the server stopped.')
         self.process.stdout.close()

@@ -1,4 +1,4 @@
-"""Check that discovery rejects missing, disabled and foreign skills."""
+"""Check for skills that are missing, disabled, or from another project."""
 
 import importlib.util
 from pathlib import Path
