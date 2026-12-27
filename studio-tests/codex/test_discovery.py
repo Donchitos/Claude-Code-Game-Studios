@@ -29,11 +29,14 @@ class DiscoveryTests(unittest.TestCase):
         CHECK.check_rows(self.reply(), self.root, self.locations)
 
     def test_temporary_environment_does_not_inherit_credentials(self):
-        with patch.dict('os.environ', {'OPENAI_API_KEY': 'secret', 'CODEX_THREAD_ID': 'private'}):
+        with patch.dict('os.environ', {'OPENAI_API_KEY': 'secret', 'CODEX_THREAD_ID': 'private',
+                                      'HOME': '/outside', 'USERPROFILE': '/outside'}):
             env = CHECK.isolated_env(self.root)
         self.assertNotIn('OPENAI_API_KEY', env)
         self.assertNotIn('CODEX_THREAD_ID', env)
         self.assertEqual(env['CODEX_HOME'], str(self.root))
+        self.assertEqual(env['HOME'], str(self.root))
+        self.assertEqual(env['USERPROFILE'], str(self.root))
 
     def test_disabled_missing_and_foreign_skills_are_refused(self):
         foreign = str(self.root.parent / 'other-project/prototype/SKILL.md')

@@ -13,9 +13,14 @@ from server import CheckError, Server
 
 
 def isolated_env(profile):
-    names = ('PATH', 'HOME', 'USER', 'LOGNAME', 'SHELL', 'TMPDIR', 'TEMP', 'TMP',
-             'SYSTEMROOT', 'WINDIR', 'HOMEDRIVE', 'HOMEPATH', 'LANG', 'LC_ALL', 'LC_CTYPE')
+    names = ('PATH', 'USER', 'LOGNAME', 'SHELL', 'TMPDIR', 'TEMP', 'TMP',
+             'SYSTEMROOT', 'WINDIR', 'LANG', 'LC_ALL', 'LC_CTYPE')
     env = {name: os.environ[name] for name in names if name in os.environ}
+    env['HOME'] = str(profile)
+    env['USERPROFILE'] = str(profile)
+    drive, path = os.path.splitdrive(str(profile))
+    if drive:
+        env['HOMEDRIVE'], env['HOMEPATH'] = drive, path
     env['CODEX_HOME'] = str(profile)
     return env
 
