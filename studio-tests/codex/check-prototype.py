@@ -34,6 +34,9 @@ def check_rows(result, root, locations):
         if (len(matches) != 1 or not isinstance(matches[0].get('errors'), list)
                 or matches[0]['errors'] or not isinstance(matches[0].get('skills'), list)):
             raise CheckError('Codex reported a skill error or an ambiguous location.')
+        if any(not isinstance(item, dict) or item.get('scope') not in ('repo', 'system', 'admin')
+               for item in matches[0]['skills']):
+            raise CheckError('Codex exposed user skills or an unknown scope; isolation is not confirmed.')
         found = []
         for skill in matches[0]['skills']:
             if not isinstance(skill, dict) or skill.get('name') != 'prototype' or not skill.get('enabled'):

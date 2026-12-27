@@ -19,7 +19,7 @@ class DiscoveryTests(unittest.TestCase):
         self.locations = [self.root, self.root / 'docs']
 
     def reply(self, **changes):
-        skill = {'name': 'prototype', 'enabled': True,
+        skill = {'name': 'prototype', 'enabled': True, 'scope': 'repo',
                  'path': str(self.root / '.agents/skills/prototype/SKILL.md')}
         skill.update(changes)
         return {'data': [{'cwd': str(location), 'skills': [skill], 'errors': []}
@@ -56,3 +56,8 @@ class DiscoveryTests(unittest.TestCase):
         for reply in (duplicate, error, missing, invalid):
             with self.subTest(reply=reply), self.assertRaises(CHECK.CheckError):
                 CHECK.check_rows(reply, self.root, self.locations)
+
+    def test_user_or_unknown_skill_scope_is_refused(self):
+        for scope in ('user', None):
+            with self.subTest(scope=scope), self.assertRaises(CHECK.CheckError):
+                CHECK.check_rows(self.reply(scope=scope), self.root, self.locations)

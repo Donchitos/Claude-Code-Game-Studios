@@ -39,6 +39,7 @@ class IsolationTests(unittest.TestCase):
                 server.send({'method': 'initialized', 'params': {}})
                 rows = server.request(2, 'skills/list', {'cwds': [str(root)], 'forceReload': True})['data']
                 names = [item['name'] for item in rows[0]['skills']]
+                CHECK.check_rows({'data': rows}, root, [root])
                 self.assertIn('prototype', names)
                 self.assertNotIn('personal-sentinel', names)
             finally:
