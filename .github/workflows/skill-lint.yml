@@ -1,0 +1,23 @@
+name: Skill lint (report only)
+
+# Report-only: surfaces SKILL.md frontmatter/reference issues in the job
+# summary without failing PRs while existing findings are triaged.
+on:
+  pull_request:
+    paths:
+      - ".claude/skills/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  skill-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lint design-system skill
+        continue-on-error: true
+        uses: xiaoyuzhou21/pipefit@v0.2.34
+        with:
+          skill-dir: .claude/skills/design-system

@@ -261,7 +261,7 @@ The [formula_name] formula is defined as:
 Do not write `[Formula TBD]` or describe a formula in prose without the variable
 table. A formula without defined variables cannot be implemented without guesswork.
 
-> **These columns match `templates/guidance/game-design-document-guide.md`
+> **These columns match `.claude/docs/templates/guidance/game-design-document-guide.md`
 > exactly; do not rename them.** The `Source` column carries
 > the coding-standards rule *"gameplay values must be data-driven (external
 > config), never hardcoded"* into the design document — a variable marked
@@ -429,7 +429,7 @@ Visual/Audio and Game Feel are **REQUIRED** for some categories — not optional
 Determine the requirement level before asking:
 
 **Keyed on the `Category` column of `systems-index.md`** — the nine values
-`templates/systems-index.md` defines. Every one of the nine appears below
+`.claude/docs/templates/systems-index.md` defines. Every one of the nine appears below
 exactly once, so nothing falls through:
 
 **Visual/Audio is REQUIRED (mandatory — do not offer to skip) for:**
