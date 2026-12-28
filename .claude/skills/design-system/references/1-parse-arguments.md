@@ -107,7 +107,7 @@ readers depend on. Read every list below as "`## Summary`, plus:".
 
   > **Do not gate this on a category token.** A test such as "the category is
   > combat / economy / progression / AI" matches tokens `/map-systems` does not
-  > write — `templates/systems-index.md` defines the categories as `Core ·
+  > write — `.claude/docs/templates/systems-index.md` defines the categories as `Core ·
   > Gameplay · Progression · Economy · Persistence · UI · Audio · Narrative ·
   > Meta` and lists **combat and AI as example systems under `Gameplay`**. A
   > combat system categorised exactly as the template instructs matches none of

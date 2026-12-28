@@ -45,7 +45,7 @@ mode) and Read those ranges with offset and limit.
 > `standard` or `full`, so "skip the index" leaves them with no input at all.
 > Derive from the brief instead:
 >
-> - **`Category`** — one of the nine in `templates/systems-index.md`
+> - **`Category`** — one of the nine in `.claude/docs/templates/systems-index.md`
 >   (`Core · Gameplay · Progression · Economy · Persistence · UI · Audio ·
 >   Narrative · Meta`), chosen from what the brief says the system *does*.
 > - **`Layer`** — `Foundation` if other systems depend on it, else `Feature`.
@@ -152,7 +152,7 @@ constraints or knowledge gaps that will shape the design.
 Map the system's category (from systems-index.md) to an engine domain:
 
 Keyed on the `Category` column of `systems-index.md`. All nine categories
-`templates/systems-index.md` defines appear here; where a category spans several
+`.claude/docs/templates/systems-index.md` defines appear here; where a category spans several
 engine domains, pick the row matching what the system actually does and say
 which you picked.
 
